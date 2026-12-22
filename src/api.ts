@@ -1,5 +1,6 @@
 import type { Ask } from '../shared/coach.ts';
 import type { Making } from '../shared/tutor.ts';
+import { connect, type Store } from './progress.ts';
 import type { Step, Course, Listed, Session } from '../shared/course.ts';
 
 export type Status = { canCreate: boolean; canAsk: boolean; canPublish: boolean; planner?: string };
@@ -12,7 +13,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body ?? {}),
   }).catch(() => {
-    throw new Error('连不上本地服务，确认 npm run dev 还在运行');
+    throw new Error('连不上本地服务，确认启动它的终端还开着');
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error ?? `请求失败（${res.status}）`);
@@ -36,7 +37,30 @@ export const removeCourse = (id: string) => call<Ref>('DELETE', `/courses/${id}`
 export const openExample = (id: string) => call<Ref>('POST', `/examples/${id}`);
 export const importCourse = (course: unknown) => call<Ref>('POST', '/import', course);
 
-export const boot = (start: () => void) => start();
+/** 先接上存在本机文件里的进度再显示。读不到就只用浏览器里的，也不往回写，免得盖掉文件。 */
+export function boot(start: () => void) {
+  void syncProgress().finally(start);
+}
+
+async function syncProgress() {
+  const saved = await call<{ progress: Partial<Store> | null }>('GET', '/progress').then(r => r.progress, () => null);
+  if (saved) {
+    // 一次只写一份，写的时候又有变化就再写最新的。
+    let next: Store | null = null;
+    let busy = false;
+    connect(saved, async s => {
+      next = s;
+      if (busy) return;
+      busy = true;
+      while (next) {
+        const now: Store = next;
+        next = null;
+        await call('PUT', '/progress', now).catch(e => console.warn('进度没有存到文件:', e.message));
+      }
+      busy = false;
+    });
+  }
+}
 
 export async function saveFile(name: string, content: string) {
   const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));

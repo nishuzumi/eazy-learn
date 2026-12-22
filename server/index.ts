@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { getConnInfo } from '@hono/node-server/conninfo';
 import { serve } from '@hono/node-server';
@@ -10,7 +10,7 @@ import { Ask, coach } from '../shared/coach.ts';
 import { createTutor, importCopy, newCourse } from '../shared/tutor.ts';
 import { generateObject } from './agent.ts';
 import { deeptutorConfigured, draftOutline } from './deeptutor.ts';
-import { appendChat, list, listExamples, load, loadChat, loadLevels, remove, save, saveLevels } from './store.ts';
+import { appendChat, list, listExamples, load, loadChat, loadLevels, loadProgress, remove, save, saveLevels, saveProgress } from './store.ts';
 
 const { thinking, isBuilding, startTurn, startBuild, view, level, levelProgress } = createTutor({
   generate: generateObject,
@@ -54,6 +54,26 @@ const session = async (c: Context, course: Course): Promise<Session> => ({
 const MISSING = { error: '没有找到这门课' };
 
 app.get('/api/status', c => c.json({ canCreate: isOwner(c), canAsk: isOwner(c), canPublish: false, planner: deeptutorConfigured ? 'DeepTutor' : '本机 agent' }));
+
+/** 主人的学习进度存在本机文件里；访客的只留在他们自己的浏览器。 */
+app.get('/api/progress', async c => c.json({ progress: isOwner(c) ? await loadProgress() : null }));
+
+const Progress = z.object({
+  marks: z.record(z.string(), z.record(z.string(), z.object({
+    state: z.enum(['done', 'skipped']),
+    accuracy: z.number().optional(),
+    levels: z.array(z.number()).optional(),
+    pass: z.boolean().optional(),
+  }))),
+  xp: z.number(),
+  days: z.array(z.string()),
+});
+app.put('/api/progress', async c => {
+  const p = Progress.safeParse(await c.req.json().catch(() => null));
+  if (!p.success) return c.json({ error: '进度格式不对' }, 400);
+  await saveProgress(p.data);
+  return c.json({ ok: true });
+});
 
 app.get('/api/courses', async c => c.json((await list()).map(k => ({ ...view(k), mine: isOwner(c) }))));
 
@@ -158,6 +178,35 @@ app.onError((e, c) => {
 
 if (existsSync('dist')) app.use('*', serveStatic({ root: './dist' }));
 
-serve({ fetch: app.fetch, port: PORT, hostname: HOST }, () => {
-  console.log(`API http://${HOST}:${PORT} · 大纲：${deeptutorConfigured ? 'DeepTutor' : '本机 agent'}`);
-});
+/** 用默认浏览器打开；打不开也没关系，地址已经印在终端里。 */
+function openBrowser(url: string) {
+  if (!process.argv.includes('--open')) return;
+  const [cmd, ...args] = process.platform === 'darwin' ? ['open', url] : process.platform === 'win32' ? ['cmd', '/c', 'start', '', url] : ['xdg-open', url];
+  spawn(cmd, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+}
+
+/** 这个端口上是不是已经开着一个柿学。 */
+const alreadyOpen = (port: number) =>
+  fetch(`http://127.0.0.1:${port}/api/status`, { signal: AbortSignal.timeout(1500) })
+    .then(r => r.json())
+    .then(s => typeof s?.planner === 'string' && 'canPublish' in s, () => false);
+
+function listen(port: number, tries: number) {
+  const server = serve({ fetch: app.fetch, port, hostname: HOST }, () => {
+    console.log(`柿学已启动：http://localhost:${port}\n大纲：${deeptutorConfigured ? 'DeepTutor' : '本机 agent'}，按 Ctrl+C 退出`);
+    openBrowser(`http://localhost:${port}`);
+  });
+  server.on('error', async (e: NodeJS.ErrnoException) => {
+    if (e.code !== 'EADDRINUSE') throw e;
+    if (await alreadyOpen(port)) {
+      console.log(`柿学已经在运行：http://localhost:${port}`);
+      openBrowser(`http://localhost:${port}`);
+      process.exit(0);
+    }
+    if (tries > 0) return listen(port + 1, tries - 1);
+    console.error(`端口 ${port} 被别的程序占用了，换一个再试，比如 PORT=9000`);
+    process.exit(1);
+  });
+}
+// 指定了 PORT 就只用它；没指定时，端口被占就往后找。
+listen(PORT, process.env.PORT ? 0 : 10);

@@ -30,10 +30,10 @@ npm install
 ```
 
 ```bash
-npm run dev
+npm start
 ```
 
-打开 http://localhost:5173 。想先看看成品，点首页的「打开示例：量子计算入门」。
+浏览器会自动打开，默认是 http://localhost:8787 ，被占用时会换下一个端口。课程、对话和学习进度都存在 `data/`，备份或换电脑时复制这个文件夹就行。改代码时用 `npm run dev`，界面会热更新。
 
 第一次生成课程时，AI SDK 会把配套版本的 Claude Code 装到 `~/.ai-sdk-harness`，会多等一会儿。
 
@@ -42,7 +42,7 @@ npm run dev
 不配置也能用，那时大纲由本机 agent 规划。要让 [DeepTutor](https://github.com/HKUDS/DeepTutor) 负责大纲，先按它的文档配好模型并启动（`deeptutor serve --port 8001`），再运行：
 
 ```bash
-DEEPTUTOR_URL=http://127.0.0.1:8001 npm run dev
+DEEPTUTOR_URL=http://127.0.0.1:8001 npm start
 ```
 
 DeepTutor 连不上时会自动退回本机 agent，课程文件的 `outlineBy` 字段记录了实际是谁规划的。
@@ -63,17 +63,18 @@ DeepTutor 连不上时会自动退回本机 agent，课程文件的 `outlineBy` 
 - `src/Scene.tsx`：柿子园的风景，七种地貌，浅色是白天，深色是夜晚。
 - `src/Canvas.tsx`、`src/layout.ts`：知识图画布（React Flow）和排版。
 - `src/api.ts` / `src/cloud.ts`：本地版和云端版的数据层，接口相同。
-- `data/`：你的课程和对话，只留在本机，不进 Git。学习进度只存在浏览器里。
+- `data/`：你的课程和对话，只留在本机，不进 Git。学习进度也在里面（`progress.json`）。
 
 ## 分享课程
 
 - **发文件**：出完题后点「分享」保存 `.shixue.json`，对方点侧栏的「导入课程」。文件不含你的对话和进度。
-- **发链接**：`npm run build`，再用 `HOST=0.0.0.0 npm start` 启动，同一网络的人就能打开 `http://你的IP:8787`。访客只能学习，不能对话、生成或导入课程，也看不到你的对话。不要在它前面加反向代理，否则所有访客都会被当成本机。
+- **发链接**：用 `HOST=0.0.0.0 npm start` 启动，同一网络的人就能打开 `http://你的IP:8787`。访客只能学习，不能对话、生成或导入课程，也看不到你的对话。不要在它前面加反向代理，否则所有访客都会被当成本机。
 
 ## 环境变量
 
 | 变量 | 默认 | 作用 |
 | --- | --- | --- |
+| `PORT` | `8787` | 端口；指定后不会自动换 |
 | `DEEPTUTOR_URL` | 无 | DeepTutor 后端地址 |
 | `DEEPTUTOR_TOKEN` | 无 | DeepTutor 开了登录时用的 Bearer token |
 | `AGENT_MODEL` | `claude-sonnet-5-6` | 对话和出题用的模型 |

@@ -9,9 +9,10 @@ const LEVELS = join(DATA, 'levels');
 const EXAMPLES = resolve('examples');
 const file = (id: string) => join(DIR, `${id}.json`);
 
+let writes = 0;
 async function writeJson(path: string, value: unknown) {
   await mkdir(dirname(path), { recursive: true });
-  const tmp = `${path}.${process.pid}.tmp`;
+  const tmp = `${path}.${process.pid}.${writes++}.tmp`;
   await writeFile(tmp, JSON.stringify(value, null, 2) + '\n');
   await rename(tmp, path);
 }
@@ -58,6 +59,18 @@ export async function loadLevels(id: string, concept: string): Promise<MoreLevel
   }
 }
 export const saveLevels = (id: string, concept: string, levels: MoreLevels) => writeJson(levelFile(id, concept), levels);
+
+/** 主人的学习进度。文件坏了就报错，不当成空的，免得把它盖掉。 */
+const PROGRESS = join(DATA, 'progress.json');
+export async function loadProgress(): Promise<unknown> {
+  try {
+    return JSON.parse(await readFile(PROGRESS, 'utf8'));
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return {};
+    throw e;
+  }
+}
+export const saveProgress = (p: unknown) => writeJson(PROGRESS, p);
 
 /** 对话和课程分开存：导出的课程文件里不会带上你和 agent 说过的话。 */
 export async function loadChat(id: string): Promise<Message[]> {

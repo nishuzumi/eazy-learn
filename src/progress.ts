@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { allConcepts, LEVELS, type Concept, type Course } from '../shared/course.ts';
 
-/** 学习进度和课程文件分开，所以分享课程不会带上进度。存在浏览器里；云端版还会同步到学习者自己的私有数据。 */
+/** 学习进度和课程文件分开，所以分享课程不会带上进度。浏览器里留一份，再同步到本机文件（本地版）或学习者自己的私有数据（云端版）。 */
 /** levels：每一级最好的首次答对率，学到第几级就有几项；accuracy 是它们的平均。没有 levels 的旧记录算学完第 1 级。
  * done 只表示做过题；三级全过才算通关。没通关但主动跳过的，pass 为真。 */
 type Mark = { state: 'done' | 'skipped'; accuracy?: number; levels?: number[]; pass?: boolean };

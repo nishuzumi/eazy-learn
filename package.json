@@ -7,7 +7,7 @@
     "dev": "concurrently -k -n api,web -c yellow,green \"tsx watch --clear-screen=false --exclude 'data/**' server/index.ts\" \"vite\"",
     "build": "tsc --noEmit && vite build",
     "build:cloud": "tsc --noEmit && vite build --mode cloud",
-    "start": "tsx server/index.ts",
+    "start": "vite build --logLevel error && tsx server/index.ts --open",
     "test": "node --import tsx --test 'test/*.test.ts'"
   },
   "dependencies": {
