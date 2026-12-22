@@ -1,0 +1,35 @@
+{
+  "name": "shixue",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c yellow,green \"tsx watch --clear-screen=false --exclude 'data/**' server/index.ts\" \"vite\"",
+    "build": "tsc --noEmit && vite build",
+    "start": "tsx server/index.ts",
+    "test": "node --import tsx --test 'test/*.test.ts'",
+    "build:demo": "vite build --mode demo"
+  },
+  "dependencies": {
+    "@ai-sdk/harness": "^2.0.11",
+    "@ai-sdk/harness-claude-code": "^2.0.11",
+    "@fontsource-variable/nunito": "^5.3.1",
+    "@hono/node-server": "^2.1.13",
+    "ai": "^7.1.17",
+    "hono": "^5.0.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsx": "^4.23.16",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}

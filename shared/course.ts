@@ -1,0 +1,158 @@
+import { z } from 'zod';
+
+/**
+ * 课程文件格式（v1）。这就是「可保存、可分享」的东西：
+ * 一个自包含的 JSON，不含任何学习者的进度。
+ * 正文支持三种轻量标记：[[关键词]]、`代码`、**强调**。
+ */
+
+const code = z.string().optional().describe('可选代码片段，纯文本，不要 markdown 围栏');
+const explain = z.string().describe('答完后显示的解释，1-2 句，说清为什么');
+
+export const Card = z.object({
+  kind: z.literal('card'),
+  title: z.string(),
+  body: z.string().describe('60-120 字；至少用 [[关键词]] 标出一个 keywords 里的术语'),
+  analogy: z.string().optional().describe('用学习者已有的背景打一个比方，一句话'),
+  code,
+});
+export const Choice = z.object({
+  kind: z.literal('choice'),
+  prompt: z.string(),
+  code,
+  options: z.array(z.string()).describe('3-4 个选项，长度相近'),
+  answer: z.number().describe('正确选项下标，从 0 开始'),
+  explain,
+});
+export const Judge = z.object({
+  kind: z.literal('judge'),
+  statement: z.string().describe('一句可以判断对错的陈述'),
+  answer: z.boolean(),
+  explain,
+});
+export const Cloze = z.object({
+  kind: z.literal('cloze'),
+  prompt: z.string().describe('这句话要表达什么，简短提示'),
+  text: z.string().describe('含 1-3 个空的句子，每个空写成 ___（三个下划线）'),
+  answers: z.array(z.string()).describe('按空的顺序给出答案'),
+  distractors: z.array(z.string()).describe('2-3 个干扰词，不能与答案重复'),
+  explain,
+});
+export const Match = z.object({
+  kind: z.literal('match'),
+  prompt: z.string(),
+  pairs: z.array(z.object({ left: z.string(), right: z.string() })).describe('3-4 对，左右各不超过 14 字，一一对应无歧义'),
+  explain,
+});
+export const Order = z.object({
+  kind: z.literal('order'),
+  prompt: z.string(),
+  items: z.array(z.string()).describe('3-5 个步骤，按正确顺序给出，顺序必须唯一'),
+  explain,
+});
+export const Slider = z.object({
+  kind: z.literal('slider'),
+  prompt: z.string().describe('答案是一个数值的问题'),
+  min: z.number(),
+  max: z.number(),
+  step: z.number(),
+  unit: z.string(),
+  answer: z.number(),
+  tolerance: z.number().describe('允许误差'),
+  explain,
+});
+
+export const Step = z.discriminatedUnion('kind', [Card, Choice, Judge, Cloze, Match, Order, Slider]);
+
+export const Keyword = z.object({
+  term: z.string(),
+  def: z.string().describe('一句大白话解释，不超过 40 字'),
+});
+
+export const Concept = z.object({
+  id: z.string(),
+  name: z.string(),
+  type: z.enum(['memory', 'concept', 'procedure', 'design']),
+  summary: z.string(),
+  prereqs: z.array(z.string()),
+  keywords: z.array(Keyword),
+  lesson: z.array(Step).optional(),
+});
+
+export const Module = z.object({
+  id: z.string(),
+  name: z.string(),
+  objective: z.string(),
+  concepts: z.array(Concept),
+});
+
+export const Build = z.object({
+  phase: z.enum(['outline', 'lessons', 'ready', 'paused', 'error']),
+  message: z.string(),
+});
+
+export const Course = z.object({
+  format: z.literal('shixue-course@1'),
+  id: z.string().regex(/^[a-z0-9-]{3,64}$/),
+  title: z.string().min(1),
+  subtitle: z.string(),
+  topic: z.string(),
+  audience: z.string(),
+  createdAt: z.string(),
+  outlineBy: z.enum(['deeptutor', 'agent', 'human']),
+  modules: z.array(Module),
+  build: Build,
+});
+
+export type Step = z.infer<typeof Step>;
+export type Exercise = Exclude<Step, { kind: 'card' }>;
+export type Keyword = z.infer<typeof Keyword>;
+export type Concept = z.infer<typeof Concept>;
+export type Module = z.infer<typeof Module>;
+export type Course = z.infer<typeof Course>;
+
+export const allConcepts = (c: Course) => c.modules.flatMap(m => m.concepts);
+
+export const blanks = (text: string) => text.split('___').length - 1;
+
+/** 模型偶尔会出「无解」的题。返回 null 表示没问题，否则返回原因。 */
+export function stepProblem(s: Step): string | null {
+  switch (s.kind) {
+    case 'card':
+      return s.body.trim() ? null : '卡片正文为空';
+    case 'choice':
+      if (s.options.length < 2 || new Set(s.options).size !== s.options.length) return '选项过少或重复';
+      return Number.isInteger(s.answer) && s.answer >= 0 && s.answer < s.options.length ? null : '答案下标越界';
+    case 'judge':
+      return s.statement.trim() ? null : '陈述为空';
+    case 'cloze': {
+      if (!s.answers.length || blanks(s.text) !== s.answers.length) return '空的数量与答案不一致';
+      return s.distractors.some(d => s.answers.includes(d)) ? '干扰词与答案重复' : null;
+    }
+    case 'match':
+      if (s.pairs.length < 2) return '配对过少';
+      return new Set(s.pairs.map(p => p.left)).size === s.pairs.length &&
+        new Set(s.pairs.map(p => p.right)).size === s.pairs.length
+        ? null
+        : '配对有歧义';
+    case 'order':
+      return s.items.length >= 2 && new Set(s.items).size === s.items.length ? null : '步骤过少或重复';
+    case 'slider':
+      return s.step > 0 && s.max > s.min && s.answer >= s.min && s.answer <= s.max && s.tolerance >= 0
+        ? null
+        : '数值范围不合法';
+  }
+}
+
+/** 去掉指向不存在节点、自己或后面节点的先修关系，保证知识树无环。 */
+export function cleanPrereqs(modules: Module[]): Module[] {
+  const seen = new Set<string>();
+  return modules.map(m => ({
+    ...m,
+    concepts: m.concepts.map(c => {
+      const prereqs = [...new Set(c.prereqs)].filter(p => seen.has(p));
+      seen.add(c.id);
+      return { ...c, prereqs };
+    }),
+  }));
+}

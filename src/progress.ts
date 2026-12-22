@@ -1,0 +1,87 @@
+import { useSyncExternalStore } from 'react';
+import { allConcepts, type Concept, type Course } from '../shared/course.ts';
+
+/** 学习进度只存在学习者自己的浏览器里，和课程文件分开，所以分享课程不会带上进度。 */
+type Mark = { state: 'done' | 'skipped'; accuracy?: number };
+type Store = { marks: Record<string, Record<string, Mark>>; xp: number; days: string[] };
+
+const KEY = 'shixue:progress:v1';
+const EMPTY: Store = { marks: {}, xp: 0, days: [] };
+
+function read(): Store {
+  try {
+    return { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+  } catch {
+    return EMPTY;
+  }
+}
+
+let store = read();
+const listeners = new Set<() => void>();
+
+function update(next: Store) {
+  store = next;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(store));
+  } catch {
+    // 隐私模式下写不进去：本次会话内仍然有效。
+  }
+  listeners.forEach(f => f());
+}
+
+const subscribe = (f: () => void) => {
+  listeners.add(f);
+  return () => void listeners.delete(f);
+};
+export const useProgress = () => useSyncExternalStore(subscribe, () => store);
+
+function setMarks(courseId: string, change: (m: Record<string, Mark>) => void, extra: Partial<Store> = {}) {
+  const marks = { ...store.marks[courseId] };
+  change(marks);
+  update({ ...store, ...extra, marks: { ...store.marks, [courseId]: marks } });
+}
+
+const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+
+export function finish(courseId: string, conceptId: string, accuracy: number, xp: number) {
+  const today = dayKey(new Date());
+  setMarks(courseId, m => void (m[conceptId] = { state: 'done', accuracy }), {
+    xp: store.xp + xp,
+    days: store.days.includes(today) ? store.days : [...store.days, today],
+  });
+}
+
+export const skip = (courseId: string, ids: string[]) =>
+  setMarks(courseId, m => ids.forEach(id => (m[id] ??= { state: 'skipped' })));
+
+export const unskip = (courseId: string, ids: string[]) =>
+  setMarks(courseId, m => ids.forEach(id => m[id]?.state === 'skipped' && delete m[id]));
+
+/** 连续学习天数；今天还没学时，从昨天算起，不算断。 */
+export function streak(days: string[], now = new Date()): number {
+  const d = new Date(now);
+  if (!days.includes(dayKey(d))) d.setDate(d.getDate() - 1);
+  let n = 0;
+  for (; days.includes(dayKey(d)); d.setDate(d.getDate() - 1)) n++;
+  return n;
+}
+
+export type FruitState = 'done' | 'skipped' | 'open' | 'far';
+
+/** open：先修都已掌握或跳过；far：还有先修没学（仍然可以直接学）。 */
+export function fruitState(p: Store, course: Course, c: Concept): FruitState {
+  const marks = p.marks[course.id] ?? {};
+  return marks[c.id]?.state ?? (c.prereqs.every(id => marks[id]) ? 'open' : 'far');
+}
+
+export const nextConcept = (p: Store, course: Course) =>
+  allConcepts(course).find(c => fruitState(p, course, c) === 'open');
+
+export const counts = (p: Store, course: Course) => {
+  const all = allConcepts(course).map(c => fruitState(p, course, c));
+  return {
+    total: all.length,
+    done: all.filter(s => s === 'done').length,
+    skipped: all.filter(s => s === 'skipped').length,
+  };
+};
