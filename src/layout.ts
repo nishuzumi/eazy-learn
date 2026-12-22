@@ -1,118 +1,270 @@
-import { allConcepts, type Concept, type Course, type Module } from '../shared/course.ts';
+import { allConcepts, type Course } from '../shared/course.ts';
 
-export type Rect = { x: number; y: number; width: number; height: number };
-export type GraphNode = Rect & { id: string; kind: 'module' | 'concept' };
-/** 一条「先学 source，再学 target」的线。path 是画好的 SVG 路径。 */
-export type GraphEdge = { id: string; source: string; target: string; path: string };
+/**
+ * 知识图的几种画法。每种都分两步：place 决定节点放哪，draw 按节点位置画线和底色。
+ * 分开是为了「自由」样式：拖动节点后只需要重画线。
+ */
+export type Style = 'git' | 'free' | 'river' | 'stars';
+export const STYLES: { id: Style; name: string; hint: string }[] = [
+  { id: 'git', name: '分支', hint: '从上往下学，一条线是一章' },
+  { id: 'free', name: '自由', hint: '节点可以拖动，箭头指向后学的' },
+  { id: 'river', name: '河流', hint: '顺着水流往下学' },
+  { id: 'stars', name: '星图', hint: '光点流向后学的，学会就点亮' },
+];
 
-const NODE = { width: 192, height: 52 };
-const KEYWORD = 26;
-const COL_GAP = 40;
-const ROW_GAP = 50;
-const PAD = 22;
-const LABEL = 132;
-const MODULE_GAP_X = 44;
-const MODULE_GAP_Y = 76;
+export type Box = { id: string; x: number; y: number; width: number; height: number };
+export type Line = { id: string; source: string; target: string; path: string; from: number; to: number };
+/** 底图上的装饰：章节的底色或主干。color 是章节序号。 */
+export type Shape = { color: number; path: string; width: number };
+export type Sign = { id: string; color: number; x: number; y: number };
+export type Drawing = { lines: Line[]; shapes: Shape[]; signs: Sign[] };
+
+const LANE = 46;
+const noise = (i: number, k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v) - 0.5; };
 
 /** 章节的直接前置：本章知识点依赖到的其他章节。 */
 export function moduleDeps(course: Course): Map<string, string[]> {
-  const home = new Map(course.modules.flatMap(m => m.concepts.map(c => [c.id, m.id] as const)));
-  return new Map(course.modules.map(m => [m.id, [...new Set(m.concepts.flatMap(c => c.prereqs.map(p => home.get(p)!)))].filter(id => id && id !== m.id)]));
+  const home = homes(course);
+  return new Map(course.modules.map(m => [m.id, [...new Set(m.concepts.flatMap(c => c.prereqs.map(p => course.modules[home.get(p)!].id)))].filter(id => id !== m.id)]));
+}
+/** 知识点 → 所在章节的序号。 */
+export const homes = (course: Course) => new Map(course.modules.flatMap((m, i) => m.concepts.map(c => [c.id, i] as const)));
+
+/** 深度：最长的前置链有几步。先修只指向更早的知识点，按顺序走一遍就够。 */
+function depths(course: Course) {
+  const d = new Map<string, number>();
+  for (const c of allConcepts(course)) d.set(c.id, Math.max(-1, ...c.prereqs.map(p => d.get(p)!)) + 1);
+  return d;
 }
 
-/** 章节分层：每章排在它所有前置章节的下一层，互不依赖的章节落在同一层并排。 */
-function ranks(course: Course): Module[][] {
-  const deps = moduleDeps(course);
-  const rank = new Map<string, number>();
-  const out: Module[][] = [];
-  // 先修只指向更早的知识点（cleanPrereqs 保证），所以按顺序走一遍就够。
-  for (const m of course.modules) {
-    const r = Math.max(-1, ...deps.get(m.id)!.map(d => rank.get(d) ?? -1)) + 1;
-    rank.set(m.id, r);
-    (out[r] ??= []).push(m);
+export function place(course: Course, style: Style, keywords: boolean): Box[] {
+  if (style === 'git') return placeGit(course, keywords);
+  if (style === 'river') return layered(course, keywords).boxes;
+  return placeForce(course, style, keywords);
+}
+
+export function draw(course: Course, style: Style, boxes: Box[], keywords: boolean): Drawing {
+  const at = new Map(boxes.map(b => [b.id, b]));
+  const home = homes(course);
+  const pairs = allConcepts(course).flatMap(c => c.prereqs.map(p => ({ id: `${p}>${c.id}`, source: p, target: c.id, from: home.get(p)!, to: home.get(c.id)! })));
+  if (style === 'git') return drawGit(course, at, pairs);
+  if (style === 'river') {
+    const { routes } = layered(course, keywords);
+    return { lines: pairs.map(e => ({ ...e, path: smooth(routes.get(e.id)!) })), shapes: [], signs: signs(course, at, -26) };
   }
-  return out;
+  if (style === 'free') return { lines: pairs.map(e => ({ ...e, path: connector(at.get(e.source)!, at.get(e.target)!) })), shapes: blobs(course, at), signs: signs(course, at, -30) };
+  return {
+    lines: pairs.map((e, i) => {
+      const [a, b] = [core(at.get(e.source)!), core(at.get(e.target)!)];
+      const bow = noise(i, 3) * 0.24;
+      return { ...e, path: `M${a.x},${a.y} Q${(a.x + b.x) / 2 - (b.y - a.y) * bow},${(a.y + b.y) / 2 + (b.x - a.x) * bow} ${b.x},${b.y}` };
+    }),
+    shapes: [],
+    signs: signs(course, at, -26).map(s => ({ ...s, x: s.x - 11 })), // 名牌宽 150，星星的盒子宽 128，对齐中线
+  };
 }
 
-const chunk = <T,>(items: T[], n: number) => Array.from({ length: Math.ceil(items.length / n) }, (_, i) => items.slice(i * n, i * n + n));
-
-/** 自上而下的关系图：章节是框，知识点是框里的节点，线表示前置关系，可以跨章节。cols 是一章一行最多放几个知识点，窄屏用 2。 */
-export function layoutGraph(course: Course, open: ReadonlySet<string>, cols = 4): { nodes: GraphNode[]; edges: GraphEdge[]; width: number; height: number } {
-  const nodes: GraphNode[] = [];
-  const at = new Map<string, Rect & { rank: number; module: string; row: number; col: number; rows: number }>();
-  const tall = (c: Concept) => NODE.height + (open.has(c.id) ? c.keywords.length * KEYWORD + 10 : 0);
-
-  const layers = ranks(course).map(modules => modules.map(m => ({ m, rows: chunk(m.concepts, modules.length > 1 ? Math.ceil(cols / 2) : cols) })));
-  const widthOf = (rows: Concept[][]) => {
-    const cols = Math.max(...rows.map(r => r.length));
-    return LABEL + cols * NODE.width + (cols - 1) * COL_GAP + PAD;
-  };
-  const layerWidth = (l: (typeof layers)[number]) => l.reduce((w, b) => w + widthOf(b.rows), 0) + (l.length - 1) * MODULE_GAP_X;
-  const full = Math.max(...layers.map(layerWidth));
-
-  let y = 0;
-  layers.forEach((layer, rank) => {
-    // 同一层的章节共用行高，这样行与行之间留出的空隙是连通的，线可以从中穿过。
-    const heights = Array.from({ length: Math.max(...layer.map(b => b.rows.length)) }, (_, r) =>
-      Math.max(...layer.flatMap(b => b.rows[r] ?? []).map(tall)));
-    const bottom = y + PAD * 2 + heights.reduce((a, b) => a + b, 0) + (heights.length - 1) * ROW_GAP;
-    let x = (full - layerWidth(layer)) / 2;
-    for (const { m, rows } of layer) {
-      const width = widthOf(rows);
-      nodes.push({ id: m.id, kind: 'module', x, y, width, height: bottom - y });
-      let top = y + PAD;
-      rows.forEach((row, r) => {
-        row.forEach((c, col) => {
-          const box = { x: x + LABEL + col * (NODE.width + COL_GAP), y: top, width: NODE.width, height: tall(c) };
-          nodes.push({ id: c.id, kind: 'concept', ...box });
-          at.set(c.id, { ...box, rank, module: m.id, row: r, col, rows: rows.length });
-        });
-        top += heights[r] + ROW_GAP;
-      });
-      x += width + MODULE_GAP_X;
-    }
-    y = bottom + MODULE_GAP_Y;
+/** 章节名挂在本章最靠上的知识点上方。 */
+const signs = (course: Course, at: Map<string, Box>, dy: number): Sign[] =>
+  course.modules.map((m, color) => {
+    const top = m.concepts.map(c => at.get(c.id)!).reduce((a, b) => (b.y < a.y ? b : a));
+    return { id: m.id, color, x: top.x, y: top.y + dy };
   });
 
-  const rowBottom = (id: string) => {
-    const s = at.get(id)!;
-    return Math.max(...[...at.values()].filter(o => o.rank === s.rank && o.row === s.row).map(o => o.y + o.height));
+/* ---------- 分支 ---------- */
+
+function placeGit(course: Course, keywords: boolean): Box[] {
+  const d = depths(course);
+  const home = homes(course);
+  const row = keywords ? 60 : 44;
+  // 按深度排，能同时学的章节就会交错推进，看得出分叉
+  return [...allConcepts(course)]
+    .sort((a, b) => d.get(a.id)! - d.get(b.id)! || home.get(a.id)! - home.get(b.id)!)
+    .map((c, i) => ({ id: c.id, x: 0, y: i * row, width: course.modules.length * LANE + 330, height: row }));
+}
+export const laneX = (color: number) => 24 + color * LANE;
+
+function drawGit(course: Course, at: Map<string, Box>, pairs: Omit<Line, 'path'>[]): Drawing {
+  const mid = (id: string) => at.get(id)!.y + at.get(id)!.height / 2;
+  const lanes = course.modules.map(m => m.concepts.map(c => mid(c.id)).sort((a, b) => a - b));
+  return {
+    signs: [],
+    shapes: lanes.map((ys, color) => ({ color, width: 3, path: `M${laneX(color)},${ys[0]} V${ys[ys.length - 1]}` })),
+    lines: pairs.map(e => {
+      const [x1, y1, x2, y2] = [laneX(e.from), mid(e.source), laneX(e.to), mid(e.target)];
+      const h = y2 - y1;
+      if (e.from !== e.to) return { ...e, path: `M${x1},${y1} C${x1},${y1 + h * 0.55} ${x2},${y2 - h * 0.55} ${x2},${y2}` };
+      // 同一条支线上隔着别的知识点时，从旁边绕一下
+      const between = lanes[e.from].some(y => y > y1 && y < y2);
+      return { ...e, path: between ? `M${x1},${y1} C${x1 - 22},${y1 + 26} ${x1 - 22},${y2 - 26} ${x1},${y2}` : `M${x1},${y1} V${y2}` };
+    }),
   };
-  const lanes: string[] = []; // 绕到右侧的线：指向同一个知识点的共用一条车道
-  const edges = allConcepts(course).flatMap(c => c.prereqs.map(p => {
-    const s = at.get(p)!;
-    const t = at.get(c.id)!;
-    const sx = s.x + s.width / 2;
-    const tx = t.x + t.width / 2;
-    const sb = s.y + s.height;
-    let path: string;
-    if (s.module === t.module && s.row === t.row) {
-      if (t.col === s.col + 1) path = `M${s.x + s.width},${s.y + 26} L${t.x - 3},${t.y + 26}`;
-      else {
-        // 同一行隔着别的节点：从下面兜过去
-        const dip = rowBottom(p) + 9 + (t.col % 2) * 7;
-        path = `M${sx},${sb} C${sx},${dip} ${sx + 10},${dip} ${sx + 34},${dip} L${tx - 34},${dip} C${tx - 10},${dip} ${tx},${dip} ${tx},${t.y + t.height + 3}`;
+}
+
+/* ---------- 河流：分层，长线经过的每一层都留出河道 ---------- */
+
+type Slot = { id: string; real: boolean; width: number; x: number; up: Slot[]; down: Slot[] };
+
+function layered(course: Course, keywords: boolean) {
+  const d = depths(course);
+  const rows: Slot[][] = [];
+  const add = (id: string, row: number, real: boolean) => {
+    const s: Slot = { id, real, width: real ? 176 : 26, x: 0, up: [], down: [] };
+    (rows[row] ??= []).push(s);
+    return s;
+  };
+  const real = new Map(allConcepts(course).map(c => [c.id, add(c.id, d.get(c.id)!, true)]));
+  const chains = new Map<string, Slot[]>();
+  for (const c of allConcepts(course)) for (const p of c.prereqs) {
+    const chain = [real.get(p)!];
+    for (let r = d.get(p)! + 1; r < d.get(c.id)!; r++) chain.push(add(`${p}>${c.id}`, r, false));
+    chain.push(real.get(c.id)!);
+    chain.slice(1).forEach((s, i) => { s.up.push(chain[i]); chain[i].down.push(s); });
+    chains.set(`${p}>${c.id}`, chain);
+  }
+
+  const GAP = 30;
+  const mean = (a: Slot[]) => a.reduce((n, s) => n + s.x, 0) / a.length;
+  const spread = (row: Slot[]) => {
+    // 保持左右次序，把重叠的推开，再整体移回原来的重心
+    const want = mean(row);
+    for (let i = 1; i < row.length; i++) row[i].x = Math.max(row[i].x, row[i - 1].x + (row[i - 1].width + row[i].width) / 2 + GAP);
+    const shift = want - mean(row);
+    for (const s of row) s.x += shift;
+  };
+  for (const row of rows) { row.forEach((s, i) => { s.x = (i - (row.length - 1) / 2) * 200; }); }
+  for (let pass = 0; pass < 24; pass++) {
+    const down = pass % 2 === 0;
+    for (const row of down ? rows : [...rows].reverse()) {
+      for (const s of row) {
+        const near = down ? s.up : s.down;
+        if (near.length) s.x = mean(near) * 0.85; // 往中间收，免得越摊越宽
       }
-    } else {
-      const near = s.module === t.module ? t.row === s.row + 1 : t.rank === s.rank + 1 && s.row === s.rows - 1 && t.row === 0;
-      const end = t.y - 3;
-      if (near) {
-        const from = rowBottom(p);
-        const mid = (from + end) / 2;
-        path = `M${sx},${sb} L${sx},${from} C${sx},${mid + 8} ${tx},${mid - 8} ${tx},${end}`;
-      } else {
-        // 中间隔着别的章节：走右侧车道，不从别的节点底下穿过
-        if (!lanes.includes(c.id)) lanes.push(c.id);
-        const lane = lanes.indexOf(c.id);
-        const x = full + 22 + lane * 13;
-        // 尽量走在章节框外面的空隙里，不和章节内部的线挤在一起
-        const y1 = rowBottom(p) + (s.row === s.rows - 1 ? PAD + 9 : 24) + (lane % 3) * 5;
-        const y2 = end - (t.row === 0 ? PAD + 7 : 12) - (lane % 3) * 5;
-        const r = 9;
-        path = `M${sx},${sb} L${sx},${y1 - r} Q${sx},${y1} ${sx + r},${y1} L${x - r},${y1} Q${x},${y1} ${x},${y1 + r} L${x},${y2 - r} Q${x},${y2} ${x - r},${y2} L${tx + r},${y2} Q${tx},${y2} ${tx},${y2 + r} L${tx},${end}`;
+      row.sort((a, b) => a.x - b.x);
+      spread(row);
+    }
+  }
+
+  const step = keywords ? 112 : 94;
+  const height = keywords ? 60 : 42;
+  const y = new Map(rows.flatMap((row, r) => row.map(s => [s, r * step + (s.real ? noise(r, s.x) * 14 : 0)] as const)));
+  const boxes = [...real].map(([id, s]) => ({ id, x: s.x - s.width / 2, y: y.get(s)!, width: s.width, height }));
+  const routes = new Map([...chains].map(([id, chain]) => [id, chain.map(s => ({ x: s.x, y: y.get(s)! + height / 2 }))]));
+  return { boxes, routes };
+}
+
+const smooth = (pts: { x: number; y: number }[]) =>
+  pts.slice(1).reduce((p, b, i) => {
+    const h = (b.y - pts[i].y) / 2;
+    return `${p} C${pts[i].x},${pts[i].y + h} ${b.x},${b.y - h} ${b.x},${b.y}`;
+  }, `M${pts[0].x},${pts[0].y}`);
+
+/* ---------- 自由、星图：力导向，结果是确定的，同一门课每次一样 ---------- */
+
+/** 星星的中心（文字在星星下面）。 */
+export const core = (b: Box) => ({ x: b.x + b.width / 2, y: b.y + 24 });
+
+function placeForce(course: Course, style: 'free' | 'stars', keywords: boolean): Box[] {
+  const free = style === 'free';
+  const d = depths(course);
+  const home = homes(course);
+  const w = free ? 168 : 128;
+  const h = (free ? 48 : 70) + (keywords ? 20 : 0);
+  const list = allConcepts(course).map((c, i) => {
+    const m = home.get(c.id)!;
+    const a = (m / course.modules.length) * Math.PI * 2 - Math.PI / 2;
+    return { id: c.id, m, x: free ? Math.cos(a * 1.7) * 170 + noise(i, 1) * 160 : Math.cos(a) * 280 + noise(i, 1) * 120, y: free ? d.get(c.id)! * 90 : Math.sin(a) * 220 + noise(i, 2) * 120, vx: 0, vy: 0 };
+  });
+  const at = new Map(list.map(n => [n.id, n]));
+  const springs = allConcepts(course).flatMap(c => c.prereqs.map(p => [at.get(p)!, at.get(c.id)!] as const));
+  const [px, py] = free ? [38, 46] : [22, 26];
+
+  for (let t = 0; t < 500; t++) {
+    const heat = 1 - t / 500;
+    for (const [a, b] of springs) {
+      const [dx, dy] = [b.x - a.x, b.y - a.y];
+      const len = Math.hypot(dx, dy) || 1;
+      const f = ((len - (a.m === b.m ? 130 : 190)) / len) * 0.05 * heat;
+      a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f;
+    }
+    for (const n of list) {
+      const mates = list.filter(o => o.m === n.m);
+      n.vx += (mates.reduce((s, o) => s + o.x, 0) / mates.length - n.x) * 0.03 * heat;
+      n.vy += (mates.reduce((s, o) => s + o.y, 0) / mates.length - n.y) * 0.03 * heat;
+      if (free) n.vy += (d.get(n.id)! * 84 - n.y) * 0.05 * heat;
+      n.vx -= n.x * 0.006 * heat;
+      if (!free) n.vy -= n.y * 0.012 * heat;
+      for (const o of list) if (o !== n) {
+        const [dx, dy] = [n.x - o.x, n.y - o.y];
+        const q = dx * dx + dy * dy + 80;
+        const f = ((o.m === n.m ? 1100 : 2600) / q) * heat;
+        n.vx += (dx / Math.sqrt(q)) * f; n.vy += (dy / Math.sqrt(q)) * f;
       }
     }
-    return { id: `${p}>${c.id}`, source: p, target: c.id, path };
-  }));
-  return { nodes, edges, width: full + (lanes.length ? 22 + lanes.length * 13 : 0), height: y - MODULE_GAP_Y };
+    // 线不该从无关的知识点底下穿过：把挡在线上的节点推到一边
+    for (const [a, b] of springs) for (const n of list) if (n !== a && n !== b) {
+      const [ex, ey] = [b.x - a.x, b.y - a.y];
+      const u = ((n.x - a.x) * ex + (n.y - a.y) * ey) / (ex * ex + ey * ey || 1);
+      if (u < 0.05 || u > 0.95) continue;
+      const [dx, dy] = [n.x - a.x - ex * u, n.y - a.y - ey * u];
+      const dist = Math.hypot(dx, dy) || 1;
+      const reach = free ? 60 + 55 * Math.abs(ey) / Math.hypot(ex, ey) : 62;
+      if (dist < reach) { const f = ((reach - dist) / dist) * 0.13 * Math.min(1, heat * 2); n.vx += dx * f; n.vy += dy * f; }
+    }
+    for (const n of list) { n.x += n.vx; n.y += n.vy; n.vx *= 0.6; n.vy *= 0.6; }
+    separate(list, w + px, h + py);
+  }
+  for (let t = 0; t < 400 && separate(list, w + px / 2, h + py / 2); t++);
+  return list.map(n => ({ id: n.id, x: Math.round(n.x - w / 2), y: Math.round(n.y - h / 2), width: w, height: h }));
+}
+
+/** 推开重叠的方块，沿着重叠较少的方向。返回是否还有重叠。 */
+function separate(list: { x: number; y: number }[], w: number, h: number) {
+  let hit = false;
+  for (const [i, a] of list.entries()) for (const b of list.slice(i + 1)) {
+    const ox = w - Math.abs(a.x - b.x);
+    const oy = h - Math.abs(a.y - b.y);
+    if (ox <= 0.01 || oy <= 0.01) continue;
+    hit = true;
+    if (ox / w < oy / h) { const s = (a.x < b.x ? -1 : 1) * ox / 2; a.x += s; b.x -= s; }
+    else { const s = (a.y < b.y ? -1 : 1) * oy / 2; a.y += s; b.y -= s; }
+  }
+  return hit;
+}
+
+/** Figma 式连线：从朝着对方的那条边出来，弯过去。 */
+function connector(a: Box, b: Box) {
+  const [ax, ay, bx, by] = [a.x + a.width / 2, a.y + a.height / 2, b.x + b.width / 2, b.y + b.height / 2];
+  const [dx, dy] = [bx - ax, by - ay];
+  if (Math.abs(dy) > (a.height + b.height) / 2 + 8) {
+    const s = Math.sign(dy);
+    const [y1, y2] = [ay + (s * a.height) / 2, by - s * (b.height / 2 + 5)];
+    const k = Math.max(30, Math.abs(y2 - y1) * 0.55) * s;
+    const lean = Math.max(-46, Math.min(46, dx * 0.2));
+    return `M${ax + lean},${y1} C${ax + lean},${y1 + k} ${bx - lean},${y2 - k} ${bx - lean},${y2}`;
+  }
+  const s = Math.sign(dx) || 1;
+  const [x1, x2] = [ax + (s * a.width) / 2, bx - s * (b.width / 2 + 5)];
+  const k = Math.max(26, Math.abs(x2 - x1) * 0.5) * s;
+  return `M${x1},${ay} C${x1 + k},${ay} ${x2 - k},${by} ${x2},${by}`;
+}
+
+/** 章节底色：粗圆的笔触把同一章的节点连成一片。 */
+function blobs(course: Course, at: Map<string, Box>): Shape[] {
+  return course.modules.map((m, color) => {
+    const boxes = m.concepts.map(c => at.get(c.id)!);
+    const mid = (b: Box) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
+    let path = boxes.map(b => `M${b.x + 26},${mid(b).y} H${b.x + b.width - 26}`).join(' ');
+    // 每次把离得最近的一个接进来，连线最短
+    const inside = boxes.slice(0, 1);
+    const rest = boxes.slice(1);
+    while (rest.length) {
+      let best = { d: Infinity, a: inside[0], i: 0 };
+      for (const a of inside) rest.forEach((b, i) => { const d = Math.hypot(mid(a).x - mid(b).x, mid(a).y - mid(b).y); if (d < best.d) best = { d, a, i }; });
+      const [b] = rest.splice(best.i, 1);
+      path += ` M${mid(best.a).x},${mid(best.a).y} L${mid(b).x},${mid(b).y}`;
+      inside.push(b);
+    }
+    return { color, path, width: 88 };
+  });
 }

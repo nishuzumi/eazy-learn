@@ -134,29 +134,55 @@ li:hover .del, .del:focus-visible { opacity: 1; }
 .cta .primary { flex: none; min-height: 44px; }
 
 .react-flow { --xy-background-color: light-dark(#fbfaf9, #161413); --xy-background-pattern-color: light-dark(#d9d4cf, #3a3532); --xy-edge-stroke: light-dark(#b5aca5, #625a55); --xy-edge-stroke-width: 2; --xy-controls-button-background-color: var(--paper); --xy-controls-button-background-color-hover: var(--field); --xy-controls-button-color: var(--ink); --xy-controls-button-color-hover: var(--ink); --xy-controls-button-border-color: var(--line); --xy-attribution-background-color: transparent; --xy-edge-label-background-color: var(--paper); --xy-edge-label-color: var(--act); font-family: var(--round); }
-.react-flow__handle { opacity: 0; pointer-events: none; min-width: 0; min-height: 0; width: 1px; height: 1px; }
-.react-flow__edge.hot path { stroke: var(--act); stroke-width: 3; } .react-flow__edge.away { opacity: .3; }
-.legend { display: flex; align-items: center; gap: 12px; } .legend span { font-size: 14px; color: var(--soft); background: var(--xy-background-color); padding: 2px 6px; border-radius: 6px; }
 .react-flow__controls-button { width: 36px; height: 36px; }
 .react-flow__node { cursor: pointer; }
 .tool { min-height: 38px; padding: 0 14px; border-radius: 10px; background: var(--paper); border: 1px solid var(--line); font-weight: 700; }
 .tool:hover { background: var(--field); }
 
-.box { width: 100%; height: 100%; background: var(--paper); border: 2px solid var(--line); line-height: 1.2; font-size: 18px; transition: opacity .15s; }
-.box.module { border-radius: 20px; background: light-dark(#fdf1e8, #2a201a); border-color: light-dark(#f3d3ba, #57392580); }
-.box.module span { display: block; width: 124px; padding: 24px 0 0 18px; } .box.module b { display: block; font-size: 19px; } .box.module small { color: var(--soft); font-size: 15px; }
-.box.concept { border-radius: 12px; } .box.concept b { flex: 1; font-weight: 800; } .face-row { height: 48px; display: flex; align-items: center; gap: 9px; padding: 0 14px 0 12px; }
-.face-row em { font-style: normal; font-weight: 900; color: var(--act); }
-.box.concept.done { background: light-dark(#fff3ea, #35231a); border-color: var(--persimmon); }
-.box.concept.open { border-color: #e6a92b; }
-.box.concept.skipped { border-style: dashed; color: var(--soft); }
-.box.on { box-shadow: 0 0 0 3px var(--act); } .box.near { box-shadow: 0 0 0 2px var(--act); } .box.away { opacity: .42; }
-.box ul { padding: 0 12px; } .box li { height: 26px; font-size: 15px; line-height: 26px; color: var(--soft); border-top: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; } .legend > span { font-size: 14px; color: var(--soft); }
+.styles { display: flex; padding: 3px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); } .styles button { min-height: 34px; padding: 0 13px; border-radius: 9px; font-weight: 750; }
+.styles [aria-checked='true'], .tool[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+
+/* 章节颜色 */
+.k0 { --k: light-dark(#e8590c, #ff8a45); } .k1 { --k: light-dark(#3866d6, #7ea2ff); } .k2 { --k: light-dark(#2b8a4b, #6fd08c); } .k3 { --k: light-dark(#b8327f, #f583bd); }
+.k4 { --k: light-dark(#b27700, #f2bd3f); } .k5 { --k: light-dark(#0b8593, #4fcfdc); } .k6 { --k: light-dark(#7a4bd0, #b797ff); }
+.ink { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; } .ink path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ink stop { stop-color: var(--k); } .ink marker path { stroke: context-stroke; stroke-width: 1.8; }
+.shape { stroke: var(--k); } .line { transition: opacity .2s; } .line.away { opacity: .12; } .body { stroke-width: 3; }
+.flow { stroke: none; stroke-width: 4; stroke-dasharray: 0 26; animation: run 1.3s linear infinite; } .hot .flow { stroke: var(--paper); } @keyframes run { from { stroke-dashoffset: 26; } }
+
+.dot { width: 100%; height: 100%; position: relative; display: flex; align-items: center; line-height: 1.2; transition: opacity .2s; } .dot.away { opacity: .3; }
+.dot .name { flex: 1; } .dot b { font-weight: 800; font-size: 18px; } .dot em { font-style: normal; font-weight: 900; color: var(--k); margin-left: 8px; }
+.dot small { display: block; font-size: 14px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
+.dot .mark { width: 100%; height: 100%; border: 3px solid var(--k); background: var(--ground); } .dot .mark.done { background: var(--k); } .dot .mark.open { border-color: var(--k); background: color-mix(in srgb, var(--k) 35%, var(--ground)); } .dot .mark.skipped { border: 2px dashed var(--soft); }
+.pin { flex: none; width: 20px; height: 20px; } .dot.open .pin { position: relative; } .dot.open .pin::before { content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--k); animation: ping 2.4s ease-out infinite; } @keyframes ping { from { opacity: .9; } to { opacity: 0; transform: scale(2); } }
+.sign { color: var(--k); font-weight: 850; font-size: 15px; white-space: nowrap; text-shadow: 0 0 5px var(--ground), 0 0 5px var(--ground), 0 0 3px var(--ground); }
+.react-flow { --ground: light-dark(#fffdfb, #181615); background: var(--ground); }
+
+/* 分支 */
+.style-git .dot { border-radius: 12px; padding: 0 14px; } .style-git .dot:hover, .style-git .on { background: color-mix(in srgb, var(--k) 11%, transparent); } .style-git .on { box-shadow: inset 0 0 0 2px var(--k); }
+.style-git .pin, .style-git .open .pin { position: absolute; top: 50%; translate: -50% -50%; } .style-git .name { flex: 0 0 200px; margin-left: calc(100% - 316px); }
+.style-git .shape { opacity: .22; } .style-git .body { stroke-width: 4; } .style-git button.sign { min-height: 28px; padding: 0 10px; border-radius: 14px; margin-left: auto; font-size: 14px; background: color-mix(in srgb, var(--k) 14%, var(--ground)); }
+.style-git .name { width: 180px; flex-basis: 180px; }
+
+/* 自由 */
+.style-free .react-flow__node-concept { cursor: grab; } .style-free .shape { opacity: .13; } .style-free .body { stroke-width: 2.6; marker-end: url(#tip); }
+.style-free .dot { gap: 10px; padding: 0 14px 0 12px; border-radius: 24px 18px 26px 16px; background: var(--paper); border: 2px solid var(--k); box-shadow: 0 4px 0 color-mix(in srgb, var(--k) 28%, transparent); } .style-free .react-flow__node-concept:nth-of-type(3n) .dot { border-radius: 16px 26px 18px 25px; }
+.style-free .dot.done { background: color-mix(in srgb, var(--k) 16%, var(--paper)); } .style-free .dot.skipped { border-style: dashed; box-shadow: none; } .style-free .on { box-shadow: 0 0 0 4px color-mix(in srgb, var(--k) 40%, transparent); } .style-free .dot b { font-size: 17px; }
+
+/* 河流 */
+.style-river .body { stroke-width: 15; opacity: .38; } .style-river .learnt .body { opacity: .85; } .style-river .hot .body { opacity: 1; } .style-river .learnt .flow, .style-river .hot .flow { stroke: #ffffffc0; }
+.style-river .dot { gap: 9px; padding: 0 14px 0 11px; border-radius: 30px; background: var(--ground); box-shadow: 0 0 0 3px var(--k); } .style-river .dot.done { background: var(--k); color: var(--ground); } .style-river .done em, .style-river .done small { color: inherit; } .style-river .dot.done .mark { background: var(--ground); } .style-river .done .mark path { stroke: var(--k); } .style-river .dot.skipped { box-shadow: 0 0 0 2px var(--line); color: var(--soft); } .style-river .on { outline: 4px solid color-mix(in srgb, var(--k) 45%, transparent); outline-offset: 5px; } .style-river .sign { padding-left: 12px; font-size: 14px; } .style-river .dot b { font-size: 17px; }
+
+/* 星图：不分明暗主题，都是夜空 */
+.style-stars { color-scheme: dark; --ground: #14162b; --paper: #232545; --ink: #f2efff; --line: #44467a; --soft: #b9b8d6; color: #f2efff; background: radial-gradient(circle at 30% 20%, #2b2a55, transparent 55%), radial-gradient(circle at 80% 85%, #46264a, transparent 50%), #14162b; }
+.style-stars .legend > span, .style-stars .dot small { color: #b9b8d6; } .style-stars .dot { flex-direction: column; gap: 7px; justify-content: flex-start; text-align: center; padding-top: 24px; }
+.style-stars .pin { translate: 0 -50%; margin-bottom: -50%; position: absolute; top: 24px; } .style-stars .open .pin { position: absolute; } .style-stars .name { flex: none; margin-top: 22px; width: 100%; } .style-stars .dot b { font-size: 16px; text-shadow: 0 0 6px #14162b, 0 0 6px #14162b; }
+.style-stars .mark { border-width: 2.5px !important; } .style-stars .done .mark { box-shadow: 0 0 22px 5px color-mix(in srgb, var(--k) 65%, transparent); } .style-stars .on .mark { outline: 3px solid #fff; outline-offset: 4px; } .style-stars .far b { opacity: .8; }
+.style-stars .body { stroke-width: 1.8; opacity: .45; } .style-stars .learnt .body, .style-stars .hot .body { opacity: 1; stroke-width: 2.6; } .style-stars .flow { stroke: #ffffff90; stroke-width: 3; stroke-dasharray: 0 70; animation: drift 5s linear infinite; } .style-stars .hot .flow { stroke: #fff; stroke-width: 5; } @keyframes drift { from { stroke-dashoffset: 70; } } .style-stars .sign { text-align: center; font-size: 14px; opacity: .9; }
 .mark { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; }
 .mark.open { border-color: #e6a92b; background: #ffc24a; } .mark.done { background: var(--persimmon); border-color: var(--persimmon); } .mark.skipped { border-style: dashed; border-color: var(--soft); }
 .mark svg { width: 12px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.fold { position: absolute; right: -11px; top: -11px; width: 24px; height: 24px; border-radius: 50%; background: var(--paper); border: 2px solid var(--line); font-size: 17px; line-height: 1; font-weight: 800; display: grid; place-items: center; padding: 0; z-index: 1; }
-.fold::after { content: ''; position: absolute; inset: -8px; } .fold:hover { border-color: var(--act); }
 
 .detail { position: absolute; z-index: 6; right: 14px; top: 14px; width: 330px; max-height: calc(100% - 28px); overflow-y: auto; padding: 20px; border-radius: 18px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 10px 36px #0000001c; }
 .detail .icon { position: absolute; right: 8px; top: 8px; } .detail .icon svg { width: 18px; }
@@ -277,7 +303,7 @@ input[type='range']::-moz-range-thumb { width: 24px; height: 24px; border-radius
   .main:has(.lesson) { position: relative; z-index: 9; background: var(--paper); }
   .bar-top { padding-left: 58px; gap: 8px; } .bar-top { flex-wrap: wrap; } .bar-top > div:first-child { flex: 1 0 40%; } .bar-top p, .tally { display: none; } .tabs { order: 3; width: 100%; margin-left: -50px; width: calc(100% + 50px); } .tabs button { flex: 1; } .bar-top .quiet { padding: 0 12px; } .tabs button { padding: 0 10px; }
   .study:not(.split) .chat { padding-top: 60px; }
-  .shelf { padding: 64px 18px 32px; } .outline { padding: 16px 16px 100px; } .sum { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 18px; } .sum .grade { grid-row: 1; justify-self: start; justify-items: start; } .read { padding-left: 6px; } .legend span { display: none; }
+  .shelf { padding: 64px 18px 32px; } .outline { padding: 16px 16px 100px; } .sum { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 18px; } .sum .grade { grid-row: 1; justify-self: start; justify-items: start; } .read { padding-left: 6px; } .legend > span { display: none; } .styles button { padding: 0 11px; }
   .detail { inset: auto 0 0; width: auto; max-height: 62%; border-radius: 22px 22px 0 0; }
   .cta { bottom: 18px; } .cta:has(span) { width: calc(100% - 24px); left: 12px; transform: none; justify-content: space-between; }
   .react-flow__controls.bottom { bottom: 84px; }

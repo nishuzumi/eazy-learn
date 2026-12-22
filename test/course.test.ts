@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { allConcepts, cleanPrereqs, Course, stepProblem, type Module, type Step } from '../shared/course.ts';
 import { applyOutline } from '../shared/tutor.ts';
-import { layoutGraph } from '../src/layout.ts';
+import { draw, moduleDeps, place, STYLES } from '../src/layout.ts';
 import { courseGrade, gradeOf, merge, streak } from '../src/progress.ts';
 
 const explain = '';
@@ -41,23 +41,22 @@ const course = (modules: Module[]): Course => ({
   format: 'shixue-course@1', id: 'c', title: '', subtitle: '', topic: '', audience: '', createdAt: '', outlineBy: 'agent', modules, build: { phase: 'empty', message: '' },
 });
 
-test('知识图：节点不重叠，独立章节并排，前置章节在上面，每条前置关系都有线', () => {
+test('知识图的每种画法：节点不重叠，每条前置关系都有线，结果可重复', () => {
   const quantum = Course.parse(JSON.parse(readFileSync('examples/quantum-101.json', 'utf8')));
   const mod = (id: string, concepts: Module['concepts']): Module => ({ id, name: '', objective: '', concepts });
   const fork = course([mod('a', [concept('a1'), concept('a2', ['a1'])]), mod('b', [concept('b1', ['a2'])]), mod('c', [concept('c1', ['a1']), concept('c2'), concept('c3', ['c1'])]), mod('d', [concept('d1', ['b1', 'c3', 'a1'])])]);
-  for (const c of [quantum, fork]) for (const cols of [2, 4]) for (const open of [[], allConcepts(c).map(k => k.id)]) {
-    const { nodes, edges } = layoutGraph(c, new Set(open), cols);
-    for (const kind of ['module', 'concept']) {
-      const same = nodes.filter(n => n.kind === kind);
-      for (const [i, a] of same.entries()) for (const b of same.slice(i + 1)) {
-        assert.ok(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y, `${a.id} 和 ${b.id} 重叠`);
-      }
+  const loose = course([0, 1, 2, 3, 4, 5].map(m => mod(`m${m}`, [0, 1, 2, 3].map(k => concept(`${m}-${k}`)))));
+  assert.deepEqual(moduleDeps(fork).get('d'), ['b', 'c', 'a']);
+  for (const c of [quantum, fork, loose, course([mod('only', [concept('x')])])]) for (const { id } of STYLES) for (const kw of [false, true]) {
+    const nodes = place(c, id, kw);
+    assert.deepEqual(place(c, id, kw), nodes);
+    for (const [i, a] of nodes.entries()) for (const b of nodes.slice(i + 1)) {
+      assert.ok(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y, `${id}: ${a.id} 和 ${b.id} 重叠`);
     }
-    assert.equal(edges.length, allConcepts(c).flatMap(k => k.prereqs).length);
-    assert.ok(edges.every(e => !/NaN|undefined/.test(e.path)));
+    const { lines, shapes } = draw(c, id, nodes, kw);
+    assert.equal(lines.length, allConcepts(c).flatMap(k => k.prereqs).length);
+    assert.ok([...lines, ...shapes].every(l => !/NaN|undefined|Infinity/.test(l.path)));
   }
-  const y = (id: string) => layoutGraph(fork, new Set()).nodes.find(n => n.id === id)!.y;
-  assert.ok(y('a') < y('b') && y('b') === y('c') && y('c') < y('d'));
 });
 
 test('评级：按首次答对率，跳过的不计，没学完是暂评', () => {
