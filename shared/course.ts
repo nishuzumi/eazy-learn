@@ -86,8 +86,9 @@ export const Module = z.object({
   concepts: z.array(Concept),
 });
 
+/** empty：还在聊，没有树；draft：树画好了，等学习者确认后才出题。 */
 export const Build = z.object({
-  phase: z.enum(['outline', 'lessons', 'ready', 'paused', 'error']),
+  phase: z.enum(['empty', 'draft', 'lessons', 'ready', 'paused', 'error']),
   message: z.string(),
 });
 
@@ -110,6 +111,10 @@ export type Keyword = z.infer<typeof Keyword>;
 export type Concept = z.infer<typeof Concept>;
 export type Module = z.infer<typeof Module>;
 export type Course = z.infer<typeof Course>;
+
+export type Message = { role: 'user' | 'agent'; text: string; focus?: string };
+/** 接口返回的一次学习：课程本身，加上只属于主人的对话。thinking 非空表示 agent 正在忙什么。 */
+export type Session = { course: Course; chat: Message[]; thinking: string | null };
 
 export const allConcepts = (c: Course) => c.modules.flatMap(m => m.concepts);
 

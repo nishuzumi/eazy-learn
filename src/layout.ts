@@ -1,45 +1,62 @@
-import type { Module } from '../shared/course.ts';
+import type { Course } from '../shared/course.ts';
 
-const ROW = 208;
-const GROUND = 96;
-const CROWN = 150;
-
-type Point = { x: number; y: number };
-export type Layout = {
+export type TreeNode = {
+  id: string;
+  kind: 'root' | 'module' | 'concept' | 'keyword';
+  parent: string | null;
+  x: number;
+  y: number;
+  width: number;
   height: number;
-  groundY: number;
-  topY: number;
-  rows: { y: number; ends: Point[] }[];
-  fruits: Map<string, Point>;
+  /** 下面还有几个子节点；0 表示叶子。 */
+  children: number;
 };
 
-/** 第一个模块长在最低的树枝上，越学越高。知识点从左到右挂在两侧枝条上。 */
-export function layoutTree(modules: Module[], width: number, row = ROW): Layout {
-  const cx = width / 2;
-  const height = GROUND + CROWN + Math.max(modules.length, 1) * row;
-  const groundY = height - GROUND;
-  const fruits = new Map<string, Point>();
+const SIZE = {
+  root: { x: 0, width: 200, height: 72 },
+  module: { x: 270, width: 180, height: 52 },
+  concept: { x: 520, width: 200, height: 48 },
+  keyword: { x: 790, width: 270, height: 54 },
+};
+const GAP = 14;
+const GROUP_GAP = 22;
 
-  const rows = modules.map((m, i) => {
-    const y = groundY - 112 - i * row;
-    const n = m.concepts.length;
-    // 奇数时让多出来的一颗左右轮换，整棵树才不会歪。
-    const leftCount = i % 2 ? Math.ceil(n / 2) : Math.floor(n / 2);
-    const sides = [m.concepts.slice(0, leftCount), m.concepts.slice(leftCount)];
-    const ends: Point[] = [];
+export const keywordId = (conceptId: string, i: number) => `${conceptId}/${i}`;
 
-    sides.forEach((side, s) => {
-      if (!side.length) return;
-      const dir = s ? 1 : -1;
-      const place = (rank: number) => {
-        // rank 0 最靠近树干。只有一颗时放中间偏外。
-        const t = side.length === 1 ? 0.5 : rank / (side.length - 1);
-        return { x: cx + dir * width * (0.19 + 0.2 * t), y: y - 62 * t - (side.length > 2 && rank % 2 ? 34 : 0) };
-      };
-      side.forEach((c, k) => fruits.set(c.id, place(s ? k : side.length - 1 - k)));
-      ends.push(place(side.length - 1));
-    });
-    return { y, ends };
-  });
-  return { height, groundY, topY: groundY - 112 - (modules.length - 1) * row - 92, rows, fruits };
+/** 从左到右的整齐树：叶子依次往下排，父节点对齐子节点的中点。open 是展开了的节点。 */
+export function layoutTree(course: Course, open: ReadonlySet<string>): TreeNode[] {
+  const out: TreeNode[] = [];
+  let cursor = 0;
+
+  type Item = { id: string; kind: TreeNode['kind']; items: Item[] };
+  const place = (item: Item, parent: string | null): number => {
+    const { x, width, height } = SIZE[item.kind];
+    const shown = open.has(item.id) ? item.items : [];
+    let center: number;
+    if (shown.length) {
+      const centers = shown.map(i => place(i, item.id));
+      center = (centers[0] + centers[centers.length - 1]) / 2;
+      cursor += GROUP_GAP;
+    } else {
+      center = cursor + height / 2;
+      cursor += height + GAP;
+    }
+    out.push({ id: item.id, kind: item.kind, parent, x, y: center - height / 2, width, height, children: item.items.length });
+    return center;
+  };
+
+  place({
+    id: 'root',
+    kind: 'root',
+    items: course.modules.map(m => ({
+      id: m.id,
+      kind: 'module',
+      items: m.concepts.map(c => ({
+        id: c.id,
+        kind: 'concept',
+        items: c.keywords.map((_, i) => ({ id: keywordId(c.id, i), kind: 'keyword', items: [] })),
+      })),
+    })),
+  }, null);
+  return out;
 }

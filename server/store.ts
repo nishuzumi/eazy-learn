@@ -1,9 +1,19 @@
-import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
-import { Course } from '../shared/course.ts';
+import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { Course, type Message } from '../shared/course.ts';
 
-const DIR = resolve(process.env.COURSES_DIR ?? 'data/courses');
+const DATA = resolve(process.env.DATA_DIR ?? 'data');
+const DIR = join(DATA, 'courses');
+const CHATS = join(DATA, 'chats');
+const EXAMPLES = resolve('examples');
 const file = (id: string) => join(DIR, `${id}.json`);
+
+async function writeJson(path: string, value: unknown) {
+  await mkdir(dirname(path), { recursive: true });
+  const tmp = `${path}.${process.pid}.tmp`;
+  await writeFile(tmp, JSON.stringify(value, null, 2) + '\n');
+  await rename(tmp, path);
+}
 
 export async function load(id: string): Promise<Course | null> {
   if (!Course.shape.id.safeParse(id).success) return null;
@@ -15,12 +25,7 @@ export async function load(id: string): Promise<Course | null> {
   }
 }
 
-export async function save(course: Course) {
-  await mkdir(DIR, { recursive: true });
-  const tmp = `${file(course.id)}.${process.pid}.tmp`;
-  await writeFile(tmp, JSON.stringify(course, null, 2) + '\n');
-  await rename(tmp, file(course.id));
-}
+export const save = (course: Course) => writeJson(file(course.id), course);
 
 export async function list(): Promise<Course[]> {
   await mkdir(DIR, { recursive: true });
@@ -34,4 +39,27 @@ export async function list(): Promise<Course[]> {
     ),
   );
   return courses.filter(c => c !== null).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function remove(id: string) {
+  await rm(file(id), { force: true });
+  await rm(join(CHATS, `${id}.json`), { force: true });
+}
+
+/** 对话和课程分开存：导出的课程文件里不会带上你和 agent 说过的话。 */
+export async function loadChat(id: string): Promise<Message[]> {
+  try {
+    return JSON.parse(await readFile(join(CHATS, `${id}.json`), 'utf8'));
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return [];
+    throw e;
+  }
+}
+
+export const appendChat = async (id: string, message: Message) =>
+  writeJson(join(CHATS, `${id}.json`), [...(await loadChat(id)), message]);
+
+export async function listExamples(): Promise<Course[]> {
+  const files = (await readdir(EXAMPLES)).filter(f => f.endsWith('.json'));
+  return Promise.all(files.map(async f => Course.parse(JSON.parse(await readFile(join(EXAMPLES, f), 'utf8')))));
 }

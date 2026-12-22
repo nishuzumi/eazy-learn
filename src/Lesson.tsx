@@ -151,14 +151,14 @@ function Finish({ course, concept, accuracy, xp, onExit, onOpen }: {
     <div className="lesson finish">
       <main>
         <div className="ripe"><Fruit state="done" mood="wow" size={190} /></div>
-        <h1>「{concept.name}」熟了</h1>
+        <h1>学会了「{concept.name}」</h1>
         <dl><div><dt>首次答对</dt><dd>{accuracy}%</dd></div><div><dt>经验</dt><dd>+{xp}</dd></div></dl>
         <ul className="recap">{concept.keywords.map(k => <li key={k.term}><b>{k.term}</b> {k.def}</li>)}</ul>
       </main>
       <footer><div className="foot">
-        <button className="quiet" onClick={onExit}>回到知识树</button>
+        <button className="quiet" onClick={onExit}>回到画布</button>
         {next?.lesson
-          ? <button className="primary" onClick={() => onOpen(next.id)}>下一颗：{next.name}</button>
+          ? <button className="primary" onClick={() => onOpen(next.id)}>下一个：{next.name}</button>
           : <button className="primary" onClick={onExit}>完成</button>}
       </div></footer>
     </div>

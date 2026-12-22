@@ -1,0 +1,68 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { Message } from '../shared/course.ts';
+import { Fruit } from './Fruit.tsx';
+import { Rich } from './Rich.tsx';
+
+/** 输入框：回车发送，Shift+回车换行。发送失败时保留文字。 */
+export function Composer({ placeholder, disabled, autoFocus, tag, onSend }: {
+  placeholder: string;
+  disabled?: boolean;
+  autoFocus?: boolean;
+  tag?: ReactNode;
+  onSend: (text: string) => Promise<unknown>;
+}) {
+  const [text, setText] = useState('');
+  const [error, setError] = useState('');
+  const [sending, setSending] = useState(false);
+  const off = disabled || sending || !text.trim();
+  const send = async () => {
+    if (off) return;
+    setSending(true);
+    setError('');
+    try {
+      await onSend(text.trim());
+      setText('');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+    setSending(false);
+  };
+  return (
+    <form className="composer" onSubmit={e => { e.preventDefault(); void send(); }}>
+      {tag}
+      <textarea aria-label={placeholder} rows={2} value={text} maxLength={4000} placeholder={placeholder} autoFocus={autoFocus}
+        onChange={e => setText(e.target.value)}
+        onKeyDown={e => {
+          // isComposing：中文输入法选字时的回车不算发送。
+          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            void send();
+          }
+        }} />
+      <button className="send" aria-label="发送" disabled={off}><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" /></svg></button>
+      {error && <p className="error" role="alert">{error}</p>}
+    </form>
+  );
+}
+
+export function Messages({ chat, thinking, nameOf }: { chat: Message[]; thinking: string | null; nameOf: (id: string) => string | undefined }) {
+  const end = useRef<HTMLDivElement>(null);
+  // 花括号不能省：新版浏览器的 scrollIntoView 会返回 Promise，React 会把它当成清理函数。
+  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [chat.length, thinking]);
+  return (
+    <div className="messages" aria-live="polite">
+      {!chat.length && !thinking && <p className="note">可以问任何知识点，也可以让我改这棵树，比如「再浅一点」「加一章讲实战」。</p>}
+      {chat.map((m, i) => (
+        <div key={i} className={`msg ${m.role}`}>
+          {m.role === 'agent' && <Fruit state="done" mood="happy" size={28} />}
+          <div>
+            {m.focus && nameOf(m.focus) && <small>关于「{nameOf(m.focus)}」</small>}
+            {m.text.split(/\n+/).map((p, k) => <p key={k}><Rich text={p} /></p>)}
+          </div>
+        </div>
+      ))}
+      {thinking && <div className="msg agent busy"><Fruit state="open" mood="happy" size={28} /><div><p>{thinking}…</p></div></div>}
+      <div ref={end} />
+    </div>
+  );
+}

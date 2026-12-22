@@ -2,15 +2,16 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { allConcepts, cleanPrereqs, Course, stepProblem, type Module, type Step } from '../shared/course.ts';
-import { layoutTree } from '../src/layout.ts';
+import { applyOutline } from '../server/tutor.ts';
+import { keywordId, layoutTree } from '../src/layout.ts';
 import { streak } from '../src/progress.ts';
 
 const explain = '';
 const concept = (id: string, prereqs: string[] = []) => ({ id, name: id, type: 'concept' as const, summary: '', prereqs, keywords: [] });
 
-test('内置课程都有效，每道题都有解', () => {
-  for (const f of readdirSync('data/courses').filter(f => f.endsWith('.json'))) {
-    const course = Course.parse(JSON.parse(readFileSync(`data/courses/${f}`, 'utf8')));
+test('示例课程都有效，每道题都有解', () => {
+  for (const f of readdirSync('examples').filter(f => f.endsWith('.json'))) {
+    const course = Course.parse(JSON.parse(readFileSync(`examples/${f}`, 'utf8')));
     for (const c of allConcepts(course)) {
       assert.ok(c.lesson?.length, `${f} / ${c.name} 没有题`);
       for (const s of c.lesson) assert.equal(stepProblem(s), null, `${f} / ${c.name}`);
@@ -36,18 +37,36 @@ test('先修关系只能指向更早的知识点', () => {
   assert.deepEqual(m.concepts.map(c => c.prereqs), [[], ['a']]);
 });
 
-test('果子不会重叠或长出画面', () => {
-  for (const width of [340, 820]) {
-    for (const n of [1, 2, 3, 4]) {
-      const modules: Module[] = [0, 1, 2].map(i => ({ id: `m${i}`, name: '', objective: '', concepts: Array.from({ length: n }, (_, k) => concept(`${i}-${k}`)) }));
-      const pts = [...layoutTree(modules, width).fruits.values()];
-      assert.equal(pts.length, n * 3);
-      for (const [i, p] of pts.entries()) {
-        assert.ok(p.x >= 26 && p.x <= width - 26);
-        for (const q of pts.slice(i + 1)) assert.ok(Math.hypot(p.x - q.x, p.y - q.y) > 60, `${width}/${n}`);
-      }
+const course = (modules: Module[]): Course => ({
+  format: 'shixue-course@1', id: 'c', title: '', subtitle: '', topic: '', audience: '', createdAt: '', outlineBy: 'agent', modules, build: { phase: 'empty', message: '' },
+});
+
+test('画布上的节点不重叠，收起的分支不占位', () => {
+  const modules: Module[] = [1, 4, 2].map((n, i) => ({
+    id: `m${i}`, name: '', objective: '',
+    concepts: Array.from({ length: n }, (_, k) => ({ ...concept(`${i}-${k}`), keywords: [{ term: 'a', def: '' }, { term: 'b', def: '' }] })),
+  }));
+  const trunk = ['root', 'm0', 'm1', 'm2'];
+  for (const open of [trunk, [...trunk, '0-0', '1-2'], [...trunk, ...allConcepts(course(modules)).map(c => c.id)]]) {
+    const nodes = layoutTree(course(modules), new Set(open));
+    for (const [i, a] of nodes.entries()) for (const b of nodes.slice(i + 1)) {
+      const apart = a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+      assert.ok(apart, `${a.id} 和 ${b.id} 重叠`);
     }
+    assert.equal(nodes.some(n => n.id === keywordId('0-0', 0)), open.includes('0-0'));
   }
+  assert.equal(layoutTree(course(modules), new Set(['root'])).length, 4);
+});
+
+test('改树时，没变的知识点保留题目，变了的重新出题', () => {
+  const lesson: Step[] = [{ kind: 'judge', statement: '', answer: true, explain }];
+  const c = course([{ id: 'module-1', name: '', objective: '', concepts: [{ ...concept('a'), lesson }, { ...concept('b'), lesson }] }]);
+  applyOutline(c, { title: 't', subtitle: '', modules: [{ name: 'm', objective: '', concepts: [concept('a'), { ...concept('b'), summary: '换了讲法' }, concept('c', ['a'])] }] });
+  assert.deepEqual(allConcepts(c).map(k => !!k.lesson), [true, false, false]);
+  assert.equal(c.build.phase, 'draft');
+  applyOutline(c, { title: 't', subtitle: '', modules: [{ name: 'm', objective: '', concepts: [concept('a')] }] });
+  assert.equal(c.build.phase, 'ready');
+  assert.throws(() => applyOutline(c, { title: '', subtitle: '', modules: [{ name: 'm', objective: '', concepts: [concept('a'), concept('a')] }] }));
 });
 
 test('连续天数：今天没学不算断，昨天也没学才算断', () => {
