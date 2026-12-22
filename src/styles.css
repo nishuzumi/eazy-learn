@@ -178,7 +178,8 @@ li:hover .del, .del:focus-visible { opacity: 1; }
 .levels svg { width: 100%; height: 100%; fill: #fff; stroke: #fff; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; } .levels .line { fill: none; stroke-width: 6; }
 .levels .locked button { background: light-dark(#e4deda, #3d3835); box-shadow: 0 7px 0 light-dark(#cbc3bd, #2a2624); cursor: default; } .levels .locked svg { stroke: light-dark(#a59c95, #7d746d); fill: light-dark(#a59c95, #7d746d); } .levels .locked .line { fill: none; stroke-width: 4; } .levels .locked b { color: var(--soft); }
 .levels .now button::before { content: ''; position: absolute; inset: -8px -8px -14px; border-radius: 50%; border: 4px solid var(--v); opacity: .45; animation: beat 1.5s ease-in-out infinite; } @keyframes beat { 50% { transform: scale(1.07); opacity: .8; } } .levels .now small { color: var(--ink); font-weight: 800; } 
-.levels + .acts { margin-top: 14px; } .making p { max-width: 34ch; text-align: center; } .making .badge { animation: sway 1s ease-in-out infinite alternate; }
+.levels + .acts { margin-top: 14px; } .making p { max-width: 34ch; text-align: center; } .wait { display: grid; justify-items: center; gap: 14px; } .wait i { width: 220px; height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--persimmon) 40%, transparent 0) 0 / 200% 100% var(--field); animation: wait 1.4s linear infinite; } @keyframes wait { from { background-position: 140% 0; } to { background-position: -60% 0; } } .making .recap { background: var(--field); }
+.making .badge { animation: sway 1s ease-in-out infinite alternate; }
 
 .stop.now + .plate { margin-inline: 6px; }
 @media (max-width: 760px) { .sum .grade.none { display: none; } }

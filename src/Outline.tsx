@@ -32,7 +32,7 @@ const SWAY = [0, 46, 72, 46, 0, -46, -72, -46];
 const swayAt = (i: number) => SWAY[i % SWAY.length];
 
 /** 闯关地图：所有知识点按学习顺序排成一条路，一关一关往下走。点开一关能选等级，也能翻看讲解。 */
-export function Trail({ course, canMore, from, onStart, onFocus }: { course: Course; canMore: boolean; from: string | null; onStart: (id: string, level: number) => void; onFocus: (id: string | null) => void }) {
+export function Trail({ course, canMore, canMake, from, onStart, onFocus }: { course: Course; canMore: boolean; canMake: boolean; from: string | null; onStart: (id: string, level: number) => void; onFocus: (id: string | null) => void }) {
   const progress = useProgress();
   const [open, setOpen] = useState<string | null>(null);
   const n = counts(progress, course);
@@ -85,11 +85,11 @@ export function Trail({ course, canMore, from, onStart, onFocus }: { course: Cou
                       <Stop level={level} state={state} now={c.id === now} open={open === c.id} name={c.name} onClick={() => toggle(c.id)} />
                       <div className="plate" onClick={() => toggle(c.id)}>
                         <b>{c.name}</b>
-                        <small>{level ? `${LEVELS[level - 1].name}，评级 ${gradeOf(mark!.accuracy)}` : !c.lesson ? '还没出题' : c.id === now ? '从这里开始' : state === 'skipped' ? '跳过了，等级 0' : ''}</small>
+                        <small>{level ? `${LEVELS[level - 1].name}，评级 ${gradeOf(mark!.accuracy)}` : c.id === now ? '从这里开始' : !c.lesson ? '还没出题' : state === 'skipped' ? '跳过了，等级 0' : ''}</small>
                       </div>
                       {c.id === now && <span className="mate"><Fruit state="done" mood="happy" size={58} /></span>}
                     </div>
-                    {open === c.id && <Station course={course} concept={c} canMore={canMore} ahead={ahead} onStart={level => onStart(c.id, level)} />}
+                    {open === c.id && <Station course={course} concept={c} canMore={canMore} canMake={canMake} ahead={ahead} onStart={level => onStart(c.id, level)} />}
                     {!end && <Road from={x} to={swayAt(i + 1)} walked={!!mark} turn={turn} />}
                   </li>
                 );
@@ -118,7 +118,7 @@ function Road({ from, to, walked, turn }: { from: number; to: number; walked: bo
 }
 
 /** 点开的一关：选等级、跳关；讲解和题目收着，想看再展开。 */
-function Station({ course, concept: c, canMore, ahead, onStart }: { course: Course; concept: Concept; canMore: boolean; ahead: string[]; onStart: (level: number) => void }) {
+function Station({ course, concept: c, canMore, canMake, ahead, onStart }: { course: Course; concept: Concept; canMore: boolean; canMake: boolean; ahead: string[]; onStart: (level: number) => void }) {
   const state = fruitState(useProgress(), course, c);
   const [answers, setAnswers] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -131,7 +131,7 @@ function Station({ course, concept: c, canMore, ahead, onStart }: { course: Cour
     <Card className="station" ref={box}>
       <p><Rich text={c.summary} /></p>
       {needs.length > 0 && <p className="note">前置知识：{needs.map(x => x.name).join('、')}</p>}
-      <Levels course={course.id} concept={c} canMore={canMore} onStart={onStart} />
+      <Levels course={course.id} concept={c} canMore={canMore} canMake={canMake} onStart={onStart} />
       {state !== 'done' && (
         <div className="acts">
           {ahead.length > 0 && <Button variant="secondary" onClick={() => skip(course.id, ahead)}>跳到这一关</Button>}
@@ -140,7 +140,7 @@ function Station({ course, concept: c, canMore, ahead, onStart }: { course: Cour
             : <Button variant="secondary" onClick={() => skip(course.id, [c.id])}>跳过这一关</Button>}
         </div>
       )}
-      <details>
+      {c.lesson && <details>
         <summary>翻看讲解和题目</summary>
         <div className="read">
           <dl>{c.keywords.map(k => <div key={k.term}><dt><Rich text={k.term} /></dt><dd><Rich text={k.def} /></dd></div>)}</dl>
@@ -159,7 +159,7 @@ function Station({ course, concept: c, canMore, ahead, onStart }: { course: Cour
             </div>
           )}
         </div>
-      </details>
+      </details>}
     </Card>
   );
 }

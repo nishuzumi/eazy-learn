@@ -45,15 +45,15 @@ export function Badge({ level, state, size }: { level: number; state: FruitState
   );
 }
 
-/** 三级闯关：学完一级解锁下一级，学过的可以重来。canMore 为假时（没登录）只有第 1 级。 */
-export function Levels({ course, concept, canMore, onStart }: { course: string; concept: Concept; canMore: boolean; onStart: (level: number) => void }) {
+/** 三级闯关：学完一级解锁下一级，学过的可以重来。canMore 为假时（没登录）只有第 1 级；canMake 表示没出题的关点开能现出。 */
+export function Levels({ course, concept, canMore, canMake, onStart }: { course: string; concept: Concept; canMore: boolean; canMake: boolean; onStart: (level: number) => void }) {
   const done = levelsOf(useProgress().marks[course]?.[concept.id]);
   return (
     <>
       <ol className="levels">
         {LEVELS.map(({ name, hint }, i) => {
           const passed = i < done.length;
-          const open = !!concept.lesson && i <= done.length && (i === 0 || canMore);
+          const open = (!!concept.lesson || canMake) && i <= done.length && (i === 0 || canMore);
           const now = open && !passed;
           return (
             <li key={name} className={`v${i + 1} ${passed ? 'passed' : now ? 'now' : open ? '' : 'locked'}`}>

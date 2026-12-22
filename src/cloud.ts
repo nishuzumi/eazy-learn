@@ -244,7 +244,10 @@ export async function ask(id: string, q: Ask) {
 
 export async function getLevel(id: string, concept: string, n: number) {
   await ready();
-  return level(mine.get(id) ?? others(id), concept, n);
+  const course = mine.get(id) ?? others(id);
+  // 别人课程里缺的第 1 级，这里没有地方存
+  if (n === 1 && !mine.has(id) && !allConcepts(course).find(c => c.id === concept)?.lesson) throw new Error('这一关还没有题，先把课程存为你的副本');
+  return level(course, concept, n);
 }
 
 export async function build(id: string) {

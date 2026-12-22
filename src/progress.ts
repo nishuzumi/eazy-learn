@@ -124,6 +124,10 @@ export function fruitState(p: Store, course: Course, c: Concept): FruitState {
 export const nextConcept = (p: Store, course: Course) =>
   allConcepts(course).find(c => fruitState(p, course, c) === 'open');
 
+/** 学完 id 这一关之后，会轮到哪一关。 */
+export const conceptAfter = (p: Store, course: Course, id: string) =>
+  nextConcept({ ...p, marks: { ...p.marks, [course.id]: { ...p.marks[course.id], [id]: { state: 'done' } } } }, course);
+
 /** 都学过一遍后，下一个可以升级的知识点：先补等级最低的。 */
 export function nextUpgrade(p: Store, course: Course) {
   const at = (c: Concept) => levelsOf(p.marks[course.id]?.[c.id]).length;

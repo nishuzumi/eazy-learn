@@ -4,7 +4,7 @@ import { getLevel } from './api.ts';
 import { answerText, ExerciseView, shuffle } from './exercises.tsx';
 import { Fruit } from './Fruit.tsx';
 import { Badge } from './Levels.tsx';
-import { finish, levelsOf, nextConcept, useProgress, gradeOf } from './progress.ts';
+import { conceptAfter, finish, levelsOf, nextConcept, useProgress, gradeOf } from './progress.ts';
 import { Scenery } from './Scene.tsx';
 import { Rich } from './Rich.tsx';
 import { Tutor } from './Tutor.tsx';
@@ -18,12 +18,12 @@ let tutorOpen = matchMedia('(min-width: 1081px)').matches;
 
 const PRAISE = ['答对了', '漂亮', '就是这样', '稳'];
 
-type Where = { course: Course; concept: Concept; level: number; canAsk: boolean; onExit: () => void; onOpen: (id: string, level?: number) => void };
+type Where = { course: Course; concept: Concept; level: number; canAsk: boolean; canMake: boolean; onExit: () => void; onOpen: (id: string, level?: number) => void };
 
-/** 上某一级的课。第 1 级现成；后两级没出过题的话，先等 agent 出。 */
+/** 上某一级的课。题还没出好就在这里等，好了自动开始。 */
 export function Play(at: Where) {
   const { course, concept, level, onExit } = at;
-  const [steps, setSteps] = useState<Step[] | null>(level === 1 ? concept.lesson! : null);
+  const [steps, setSteps] = useState<Step[] | null>(level === 1 ? concept.lesson ?? null : null);
   const [error, setError] = useState('');
   const load = () => {
     setError('');
@@ -32,10 +32,13 @@ export function Play(at: Where) {
   useEffect(() => { if (!steps) load(); }, []);
   if (steps) return <Lesson {...at} steps={steps} />;
   return (
-    <div className="center making" role="status">
-      <Badge level={level - 1} state="done" size={120} />
-      <h1>第 {level} 级：{LEVELS[level - 1].name}</h1>
-      {error ? <p className="error" role="alert">{error}</p> : <p>正在按你的基础出更难的题，出好会存下来，下次直接学</p>}
+    <div className="center making">
+      <Badge level={level - 1} state={level > 1 ? 'done' : 'open'} size={120} />
+      <h1>{level > 1 ? `${concept.name}，第 ${level} 级` : concept.name}</h1>
+      {error
+        ? <p className="error" role="alert">{error}</p>
+        : <div className="wait" role="status"><i /><p>正在出这一关的题，好了自动开始</p></div>}
+      {!error && level === 1 && concept.keywords.length > 0 && <ul className="recap">{concept.keywords.map(k => <li key={k.term}><b><Rich text={k.term} /></b> <Rich text={k.def} /></li>)}</ul>}
       <div className="acts">
         {error && <Button onClick={load}>再试一次</Button>}
         <Button variant="secondary" onClick={onExit}>先回课程</Button>
@@ -44,7 +47,7 @@ export function Play(at: Where) {
   );
 }
 
-function Lesson({ course, concept, level, steps, canAsk, onExit, onOpen }: Where & { steps: Step[] }) {
+function Lesson({ course, concept, level, steps, canAsk, canMake, onExit, onOpen }: Where & { steps: Step[] }) {
   const total = steps.filter(s => s.kind !== 'card').length;
   // 答错的题会排到队尾，直到答对为止。
   const [queue, setQueue] = useState(() => steps.map((_, i) => i));
@@ -68,6 +71,13 @@ function Lesson({ course, concept, level, steps, canAsk, onExit, onOpen }: Where
   const xp = (10 + (total - missed.size) * 2) * level;
   const progress = useProgress();
   const [before] = useState(() => levelsOf(progress.marks[course.id]?.[concept.id]).length);
+
+  // 一开始做这一关，就在后台准备接下来最可能要的：下一关，和这一关的下一级。失败了不打扰，点开时会再出。
+  useEffect(() => {
+    const next = conceptAfter(progress, course, concept.id);
+    if (canMake && next && !next.lesson) getLevel(course.id, next.id, 1).catch(() => {});
+    if (canAsk && level < LEVELS.length) getLevel(course.id, concept.id, level + 1).catch(() => {});
+  }, []);
 
   const settle = (right: boolean) => {
     setChecked(true);
@@ -104,7 +114,7 @@ function Lesson({ course, concept, level, steps, canAsk, onExit, onOpen }: Where
     return () => removeEventListener('keydown', onKey);
   });
 
-  if (finished) return <Finish {...{ course, concept, level, up: level > before, accuracy, xp, canAsk, onExit, onOpen }} />;
+  if (finished) return <Finish {...{ course, concept, level, up: level > before, accuracy, xp, canAsk, canMake, onExit, onOpen }} />;
 
   const known = term ? lookup(course, term) : null;
   return (
@@ -185,11 +195,12 @@ function lookup(course: Course, term: string) {
   return null;
 }
 
-function Finish({ course, concept, level, up, accuracy, xp, canAsk, onExit, onOpen }: Where & { up: boolean; accuracy: number; xp: number }) {
+function Finish({ course, concept, level, up, accuracy, xp, canAsk, canMake, onExit, onOpen }: Where & { up: boolean; accuracy: number; xp: number }) {
   const progress = useProgress();
-  const next = nextConcept(progress, course);
+  const found = nextConcept(progress, course);
+  const next = found && (found.lesson || canMake) ? found : null;
   const higher = canAsk && level < LEVELS.length ? level + 1 : null;
-  const climb = higher && <Button variant={next?.lesson ? 'secondary' : 'default'} onClick={() => onOpen(concept.id, higher)}>挑战第 {higher} 级：{LEVELS[higher - 1].name}</Button>;
+  const climb = higher && <Button variant={next ? 'secondary' : 'default'} onClick={() => onOpen(concept.id, higher)}>挑战第 {higher} 级：{LEVELS[higher - 1].name}</Button>;
   return (
     <div className="lesson finish">
       <main>
@@ -202,7 +213,7 @@ function Finish({ course, concept, level, up, accuracy, xp, canAsk, onExit, onOp
       <footer><div className="foot">
         <Button variant="secondary" onClick={onExit}>回到课程</Button>
         {climb}
-        {next?.lesson
+        {next
           ? <Button onClick={() => onOpen(next.id)}>下一个：{next.name}</Button>
           : !climb && <Button onClick={onExit}>完成</Button>}
       </div></footer>

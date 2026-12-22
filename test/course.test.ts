@@ -192,3 +192,48 @@ test('等级：高等级点开才出题，只出一次并存下，知识点改�
   await t.level(c, 'a', 2);
   assert.equal(made, 2);
 });
+
+test('出题：点开还在排队的关会插队，只出一次，并且存进课程', async () => {
+  const q = (n: number) => ({ kind: 'judge', statement: `第 ${n} 句`, answer: true, explain }) as const;
+  const ids = ['a', 'b', 'x', 'y'];
+  let stored = course([{ id: 'm', name: '', objective: '', concepts: ids.map(id => concept(id)) }]);
+  const started: string[] = [];
+  const open = new Map<string, () => void>();
+  let fail = '';
+  const t = createTutor({
+    generate: ({ prompt }: { prompt: string }) => {
+      const id = /本节知识点：(\w+)/.exec(prompt)![1];
+      started.push(id);
+      return new Promise((ok, no) => open.set(id, () => (fail === id ? no(new Error('坏了')) : ok({ steps: [q(1), q(2), q(3)] }))));
+    },
+    load: async () => structuredClone(stored), save: async (c: typeof stored) => { stored = structuredClone(c); }, concurrency: 1,
+  } as unknown as Parameters<typeof createTutor>[0]);
+  const tick = () => new Promise(r => setTimeout(r, 5));
+  const has = () => allConcepts(stored).filter(c => c.lesson).map(c => c.id).join('');
+
+  // 没在批量出题：只出这一关，存进课程
+  const alone = t.level(structuredClone(stored), 'b', 1);
+  await tick(); open.get('b')!(); await alone;
+  assert.equal(has(), 'b');
+
+  await t.startBuild(structuredClone(stored)); await tick();
+  assert.deepEqual(started, ['b', 'a']);
+  const [p, same] = [t.level(stored, 'y', 1), t.level(stored, 'y', 1)];
+  await tick();
+  assert.deepEqual(started, ['b', 'a', 'y'], 'y 越过 x 先出，且只出一次');
+  open.get('a')!(); await tick();
+  open.get('x')!(); await tick();
+  assert.equal(stored.build.phase, 'lessons', '插队的还没好，不能算完成');
+  open.get('y')!();
+  assert.equal((await p).length, (await same).length);
+  await tick();
+  assert.deepEqual([has(), stored.build.phase, started.length], ['abxy', 'ready', 4]);
+
+  // 出错后，点开那一关能单独补上
+  delete allConcepts(stored)[2].lesson; fail = 'x';
+  await t.startBuild(structuredClone(stored)); await tick(); open.get('x')!(); await tick();
+  assert.equal(stored.build.phase, 'error');
+  fail = '';
+  const again = t.level(structuredClone(stored), 'x', 1); await tick(); open.get('x')!(); await again;
+  assert.deepEqual([has(), stored.build.phase], ['abxy', 'ready']);
+});

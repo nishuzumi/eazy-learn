@@ -50,7 +50,9 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
   const active = allConcepts(course).find(c => c.id === playing?.id);
   const canAsk = !!status?.canAsk;
   const start = (id: string, level = 1) => setPlaying({ id, level });
-  if (playing && active?.lesson) return <Play key={`${active.id}/${playing.level}`} course={course} concept={active} level={playing.level} canAsk={canAsk} onExit={() => { setSelected(active.id); setPlaying(null); }} onOpen={start} />;
+  // 自己的课，没出好的关点开就能现出
+  const canMake = owner && canAsk;
+  if (playing && active) return <Play key={`${active.id}/${playing.level}`} course={course} concept={active} level={playing.level} canAsk={canAsk} canMake={canMake} onExit={() => { setSelected(active.id); setPlaying(null); void refresh(); }} onOpen={start} />;
 
   const concept = allConcepts(course).find(c => c.id === selected);
   const module = course.modules.find(m => m.id === selected);
@@ -93,12 +95,13 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
         <section className="canvas" aria-label={view === 'graph' ? '知识图' : '闯关地图'}>
           {view === 'graph'
             ? <Canvas course={course} selected={selected} onSelect={setSelected} />
-            : <Trail course={course} from={selected} canMore={canAsk} onStart={start} onFocus={setSelected} />}
+            : <Trail course={course} from={selected} canMore={canAsk} canMake={canMake} onStart={start} onFocus={setSelected} />}
           <div className="cta" role="status">
             {error ? <span className="error">{error}</span>
               : thinking && phase === 'draft' ? <span>{thinking}…</span>
               : phase === 'draft' ? <><span>{course.outlineBy === 'deeptutor' ? '大纲来自 DeepTutor。' : ''}先看看结构，想改就在对话里说。</span>{owner && <Button onClick={() => act(build(id))}>就这样，开始出题</Button>}</>
-              : phase === 'lessons' ? <span>{course.build.message}，出好的可以先学</span>
+              : view === 'read' && selected ? null // 关卡展开着，别挡住它的按钮
+              : phase === 'lessons' ? <span>{course.build.message}，现在就可以开始闯关</span>
               : phase === 'error' || phase === 'paused' ? <><span>{course.build.message}</span>{owner && <Button onClick={() => act(build(id))}>继续出题</Button>}</>
               : selected || (view === 'read' && next) ? null
               : next?.lesson ? <Button onClick={() => start(next.id)}>{n.done ? '继续学' : '开始学'}：{next.name}</Button>
@@ -107,7 +110,7 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
           {view === 'graph' && (concept || module) && (
             <Card asChild><aside className="detail">
               <Button variant="ghost" size="icon" aria-label="关闭详情" onClick={() => setSelected(null)}><X /></Button>
-              {concept && <ConceptDetail course={course} concept={concept} onSelect={setSelected} canMore={canAsk} onStart={level => start(concept.id, level)} />}
+              {concept && <ConceptDetail course={course} concept={concept} onSelect={setSelected} canMore={canAsk} canMake={canMake} onStart={level => start(concept.id, level)} />}
               {module && <ModuleDetail course={course} module={module} onSelect={setSelected} />}
             </aside></Card>
           )}
@@ -120,7 +123,7 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
 
 const STATE = { done: '已学会', skipped: '已跳过', open: '可以学', far: '前置还没学，也可以直接学' };
 
-function ConceptDetail({ course, concept: c, canMore, onSelect, onStart }: { course: Course; concept: Concept; canMore: boolean; onSelect: (id: string) => void; onStart: (level: number) => void }) {
+function ConceptDetail({ course, concept: c, canMore, canMake, onSelect, onStart }: { course: Course; concept: Concept; canMore: boolean; canMake: boolean; onSelect: (id: string) => void; onStart: (level: number) => void }) {
   const progress = useProgress();
   const state = fruitState(progress, course, c);
   const mark = progress.marks[course.id]?.[c.id];
@@ -133,9 +136,9 @@ function ConceptDetail({ course, concept: c, canMore, onSelect, onStart }: { cou
       <p className={`state ${state}`}>{level ? `第 ${level} 级，${LEVELS[level - 1].name}。评级 ${gradeOf(mark!.accuracy)}` : STATE[state]}</p>
       <h2>{c.name}</h2>
       <p><Rich text={c.summary} /></p>
-      <Levels course={course.id} concept={c} canMore={canMore} onStart={onStart} />
+      <Levels course={course.id} concept={c} canMore={canMore} canMake={canMake} onStart={onStart} />
       <div className="acts">
-        {goal && <Button disabled={!c.lesson} onClick={() => onStart(goal)}>{!c.lesson ? '还没出题' : goal === 1 ? '开始学' : `升到第 ${goal} 级`}</Button>}
+        {goal && <Button disabled={!c.lesson && !canMake} onClick={() => onStart(goal)}>{!c.lesson && !canMake ? '还没出题' : goal === 1 ? '开始学' : `升到第 ${goal} 级`}</Button>}
         {state === 'skipped'
           ? <Button variant="secondary" onClick={() => unskip(course.id, [c.id])}>取消跳过</Button>
           : state !== 'done' && <Button variant="secondary" onClick={() => skip(course.id, [c.id])}>我会了，跳过</Button>}

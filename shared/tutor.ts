@@ -97,7 +97,9 @@ const HARDER: Record<number, string> = {
 
 export function createTutor(host: Host) {
   const busy = new Map<string, string>();
-  const running = new Set<string>();
+  /** 正在批量出题的课程。todo 是还在排队的，rush 是学习者点开后插队的。 */
+  type Job = { course: Course; todo: Concept[]; rush: Set<Promise<unknown>> };
+  const running = new Map<string, Job>();
   const thinking = (id: string) => busy.get(id) ?? null;
   const isBuilding = (id: string) => running.has(id);
 
@@ -151,14 +153,15 @@ export function createTutor(host: Host) {
   /** 在后台给每个知识点出题，每完成一步就存盘；中断后再次调用会从缺的地方继续。返回时「正在出题」已经存盘。 */
   async function startBuild(course: Course) {
     if (running.has(course.id)) return;
-    running.add(course.id);
+    const job: Job = { course, todo: allConcepts(course).filter(c => !c.lesson), rush: new Set() };
+    running.set(course.id, job);
     try {
       await report(course);
     } catch (e) {
       running.delete(course.id);
       throw e;
     }
-    buildLessons(course)
+    buildLessons(job)
       .catch(async e => {
         console.error(`[${course.id}]`, e);
         course.build = { phase: 'error', message: text(e) };
@@ -174,31 +177,46 @@ export function createTutor(host: Host) {
     return host.save(course);
   }
 
-  async function buildLessons(course: Course) {
-    const todo = allConcepts(course).filter(c => !c.lesson);
-    const failed: string[] = [];
+  async function buildLessons({ course, todo, rush }: Job) {
     let stopped = '';
-
     const worker = async () => {
       for (let c = todo.shift(); c && !stopped; c = todo.shift()) {
-        try {
-          c.lesson = await buildLesson(course, c);
-          await report(course);
-        } catch (e) {
+        await first(course, c).catch(e => {
           if (e instanceof StopError) stopped = e.message;
-          failed.push(c.name);
-          console.error(`[${course.id}] ${c.name} 出题失败:`, e);
-        }
+          console.error(`[${course.id}] ${c!.name} 出题失败:`, e);
+        });
       }
     };
     await Promise.all(Array.from({ length: host.concurrency }, worker));
+    // 插队的可能比排队的晚完成
+    while (rush.size) await Promise.allSettled([...rush]);
 
-    course.build = stopped
-      ? { phase: 'paused', message: stopped }
-      : failed.length
-        ? { phase: 'error', message: `${failed.length} 个知识点没有生成成功：${failed.join('、')}` }
-        : { phase: 'ready', message: '' };
+    const failed = allConcepts(course).filter(c => !c.lesson).map(c => c.name);
+    course.build = !failed.length
+      ? { phase: 'ready', message: '' }
+      : stopped
+        ? { phase: 'paused', message: stopped }
+        : { phase: 'error', message: `${failed.length} 个知识点没有生成成功：${failed.join('、')}` };
     await host.save(course);
+  }
+
+  /** 出第 1 级的题并存进课程。学习者点开和后台排队要同一节时，只出一次。 */
+  function first(course: Course, c: Concept): Promise<Step[]> {
+    return once(`${course.id}/${c.id}/1`, async () => {
+      const lesson = await buildLesson(course, c);
+      // 出题要几十秒，这期间课程可能开始或结束批量出题，也可能被改过：存到现在的那一份上
+      const job = running.get(course.id);
+      const now = job?.course ?? (await host.load(course.id));
+      const at = now && allConcepts(now).find(x => x.id === c.id && x.name === c.name && x.summary === c.summary);
+      if (!at) return lesson;
+      at.lesson = lesson;
+      if (job) await report(now);
+      else {
+        if (allConcepts(now).every(x => x.lesson)) now.build = { phase: 'ready', message: '' };
+        await host.save(now);
+      }
+      return lesson;
+    });
   }
 
   async function buildLesson(course: Course, c: Concept, level = 1, asked: Step[] = []): Promise<Step[]> {
@@ -224,17 +242,31 @@ export function createTutor(host: Host) {
   }
 
   const making = new Map<string, Promise<Step[]>>();
-  /** 取某一级的题，没有就现出。同时来要同一级时只出一次。 */
-  function level(course: Course, conceptId: string, n: number): Promise<Step[]> {
-    const key = `${course.id}/${conceptId}/${n}`;
+  /** 同一份题同时来要，只出一次。 */
+  function once(key: string, make: () => Promise<Step[]>): Promise<Step[]> {
     let job = making.get(key);
-    if (!job) making.set(key, (job = makeLevel(course, conceptId, n).finally(() => making.delete(key))));
+    if (!job) making.set(key, (job = make().finally(() => making.delete(key))));
     return job;
+  }
+
+  /** 取某一级的题，没有就现出；第 1 级还在排队的话，插到最前面。 */
+  function level(course: Course, conceptId: string, n: number): Promise<Step[]> {
+    const job = running.get(course.id);
+    const c = allConcepts(job?.course ?? course).find(x => x.id === conceptId);
+    if (!c || !LEVELS[n - 1]) return Promise.reject(new Error('没有找到这一关'));
+    if (n > 1) return once(`${course.id}/${conceptId}/${n}`, () => makeLevel(course, conceptId, n));
+    if (c.lesson) return Promise.resolve(c.lesson);
+    if (!job) return first(course, c);
+    const i = job.todo.indexOf(c);
+    if (i >= 0) job.todo.splice(i, 1);
+    const steps = first(job.course, c);
+    job.rush.add(steps);
+    void steps.catch(() => {}).finally(() => job.rush.delete(steps));
+    return steps;
   }
   async function makeLevel(course: Course, conceptId: string, n: number) {
     const c = allConcepts(course).find(x => x.id === conceptId);
-    if (!c?.lesson || !LEVELS[n - 1]) throw new Error('这个知识点还没有题');
-    if (n === 1) return c.lesson;
+    if (!c?.lesson) throw new Error('先学完第 1 级');
     const of = `${c.name}|${c.summary}`;
     const saved = await host.loadLevels(course.id, c.id);
     const steps = saved?.of === of ? { ...saved.steps } : {};
