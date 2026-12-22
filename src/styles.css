@@ -140,8 +140,7 @@ li:hover .del, .del:focus-visible { opacity: 1; }
 .tool:hover { background: var(--field); }
 
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; } .legend > span { font-size: 14px; color: var(--soft); }
-.styles { display: flex; padding: 3px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); } .styles button { min-height: 34px; padding: 0 13px; border-radius: 9px; font-weight: 750; }
-.styles [aria-checked='true'], .tool[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+.tool[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
 
 /* 章节颜色 */
 .k0 { --k: light-dark(#e8590c, #ff8a45); } .k1 { --k: light-dark(#3866d6, #7ea2ff); } .k2 { --k: light-dark(#2b8a4b, #6fd08c); } .k3 { --k: light-dark(#b8327f, #f583bd); }
@@ -159,27 +158,10 @@ li:hover .del, .del:focus-visible { opacity: 1; }
 .sign { color: var(--k); font-weight: 850; font-size: 15px; white-space: nowrap; text-shadow: 0 0 5px var(--ground), 0 0 5px var(--ground), 0 0 3px var(--ground); }
 .react-flow { --ground: light-dark(#fffdfb, #181615); background: var(--ground); }
 
-/* 分支 */
-.style-git .dot { border-radius: 12px; padding: 0 14px; } .style-git .dot:hover, .style-git .on { background: color-mix(in srgb, var(--k) 11%, transparent); } .style-git .on { box-shadow: inset 0 0 0 2px var(--k); }
-.style-git .pin, .style-git .open .pin { position: absolute; top: 50%; translate: -50% -50%; } .style-git .name { flex: 0 0 200px; margin-left: calc(100% - 316px); }
-.style-git .shape { opacity: .22; } .style-git .body { stroke-width: 4; } .style-git button.sign { min-height: 28px; padding: 0 10px; border-radius: 14px; margin-left: auto; font-size: 14px; background: color-mix(in srgb, var(--k) 14%, var(--ground)); }
-.style-git .name { width: 180px; flex-basis: 180px; }
+.react-flow__node-concept { cursor: grab; } .shape { opacity: .13; } .body { stroke-width: 2.6; marker-end: url(#tip); }
+.dot { gap: 10px; padding: 0 14px 0 12px; border-radius: 24px 18px 26px 16px; background: var(--paper); border: 2px solid var(--k); box-shadow: 0 4px 0 color-mix(in srgb, var(--k) 28%, transparent); } .react-flow__node-concept:nth-of-type(3n) .dot { border-radius: 16px 26px 18px 25px; }
+.dot.done { background: color-mix(in srgb, var(--k) 16%, var(--paper)); } .dot.skipped { border-style: dashed; box-shadow: none; } .on { box-shadow: 0 0 0 4px color-mix(in srgb, var(--k) 40%, transparent); } .dot b { font-size: 17px; }
 
-/* 自由 */
-.style-free .react-flow__node-concept { cursor: grab; } .style-free .shape { opacity: .13; } .style-free .body { stroke-width: 2.6; marker-end: url(#tip); }
-.style-free .dot { gap: 10px; padding: 0 14px 0 12px; border-radius: 24px 18px 26px 16px; background: var(--paper); border: 2px solid var(--k); box-shadow: 0 4px 0 color-mix(in srgb, var(--k) 28%, transparent); } .style-free .react-flow__node-concept:nth-of-type(3n) .dot { border-radius: 16px 26px 18px 25px; }
-.style-free .dot.done { background: color-mix(in srgb, var(--k) 16%, var(--paper)); } .style-free .dot.skipped { border-style: dashed; box-shadow: none; } .style-free .on { box-shadow: 0 0 0 4px color-mix(in srgb, var(--k) 40%, transparent); } .style-free .dot b { font-size: 17px; }
-
-/* 河流 */
-.style-river .body { stroke-width: 15; opacity: .38; } .style-river .learnt .body { opacity: .85; } .style-river .hot .body { opacity: 1; } .style-river .learnt .flow, .style-river .hot .flow { stroke: #ffffffc0; }
-.style-river .dot { gap: 9px; padding: 0 14px 0 11px; border-radius: 30px; background: var(--ground); box-shadow: 0 0 0 3px var(--k); } .style-river .dot.done { background: var(--k); color: var(--ground); } .style-river .done em, .style-river .done small { color: inherit; } .style-river .dot.done .mark { background: var(--ground); } .style-river .done .mark path { stroke: var(--k); } .style-river .dot.skipped { box-shadow: 0 0 0 2px var(--line); color: var(--soft); } .style-river .on { outline: 4px solid color-mix(in srgb, var(--k) 45%, transparent); outline-offset: 5px; } .style-river .sign { padding-left: 12px; font-size: 14px; } .style-river .dot b { font-size: 17px; }
-
-/* 星图：不分明暗主题，都是夜空 */
-.style-stars { color-scheme: dark; --ground: #14162b; --paper: #232545; --ink: #f2efff; --line: #44467a; --soft: #b9b8d6; color: #f2efff; background: radial-gradient(circle at 30% 20%, #2b2a55, transparent 55%), radial-gradient(circle at 80% 85%, #46264a, transparent 50%), #14162b; }
-.style-stars .legend > span, .style-stars .dot small { color: #b9b8d6; } .style-stars .dot { flex-direction: column; gap: 7px; justify-content: flex-start; text-align: center; padding-top: 24px; }
-.style-stars .pin { translate: 0 -50%; margin-bottom: -50%; position: absolute; top: 24px; } .style-stars .open .pin { position: absolute; } .style-stars .name { flex: none; margin-top: 22px; width: 100%; } .style-stars .dot b { font-size: 16px; text-shadow: 0 0 6px #14162b, 0 0 6px #14162b; }
-.style-stars .mark { border-width: 2.5px !important; } .style-stars .done .mark { box-shadow: 0 0 22px 5px color-mix(in srgb, var(--k) 65%, transparent); } .style-stars .on .mark { outline: 3px solid #fff; outline-offset: 4px; } .style-stars .far b { opacity: .8; }
-.style-stars .body { stroke-width: 1.8; opacity: .45; } .style-stars .learnt .body, .style-stars .hot .body { opacity: 1; stroke-width: 2.6; } .style-stars .flow { stroke: #ffffff90; stroke-width: 3; stroke-dasharray: 0 70; animation: drift 5s linear infinite; } .style-stars .hot .flow { stroke: #fff; stroke-width: 5; } @keyframes drift { from { stroke-dashoffset: 70; } } .style-stars .sign { text-align: center; font-size: 14px; opacity: .9; }
 .mark { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; }
 .mark.open { border-color: #e6a92b; background: #ffc24a; } .mark.done { background: var(--persimmon); border-color: var(--persimmon); } .mark.skipped { border-style: dashed; border-color: var(--soft); }
 .mark svg { width: 12px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
@@ -303,7 +285,7 @@ input[type='range']::-moz-range-thumb { width: 24px; height: 24px; border-radius
   .main:has(.lesson) { position: relative; z-index: 9; background: var(--paper); }
   .bar-top { padding-left: 58px; gap: 8px; } .bar-top { flex-wrap: wrap; } .bar-top > div:first-child { flex: 1 0 40%; } .bar-top p, .tally { display: none; } .tabs { order: 3; width: 100%; margin-left: -50px; width: calc(100% + 50px); } .tabs button { flex: 1; } .bar-top .quiet { padding: 0 12px; } .tabs button { padding: 0 10px; }
   .study:not(.split) .chat { padding-top: 60px; }
-  .shelf { padding: 64px 18px 32px; } .outline { padding: 16px 16px 100px; } .sum { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 18px; } .sum .grade { grid-row: 1; justify-self: start; justify-items: start; } .read { padding-left: 6px; } .legend > span { display: none; } .styles button { padding: 0 11px; }
+  .shelf { padding: 64px 18px 32px; } .outline { padding: 16px 16px 100px; } .sum { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 18px; } .sum .grade { grid-row: 1; justify-self: start; justify-items: start; } .read { padding-left: 6px; } .legend > span { display: none; }
   .detail { inset: auto 0 0; width: auto; max-height: 62%; border-radius: 22px 22px 0 0; }
   .cta { bottom: 18px; } .cta:has(span) { width: calc(100% - 24px); left: 12px; transform: none; justify-content: space-between; }
   .react-flow__controls.bottom { bottom: 84px; }

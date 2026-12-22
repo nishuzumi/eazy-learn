@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { allConcepts, cleanPrereqs, Course, stepProblem, type Module, type Step } from '../shared/course.ts';
 import { applyOutline } from '../shared/tutor.ts';
-import { draw, moduleDeps, place, STYLES } from '../src/layout.ts';
+import { draw, moduleDeps, place } from '../src/layout.ts';
 import { courseGrade, gradeOf, merge, streak } from '../src/progress.ts';
 
 const explain = '';
@@ -41,20 +41,28 @@ const course = (modules: Module[]): Course => ({
   format: 'shixue-course@1', id: 'c', title: '', subtitle: '', topic: '', audience: '', createdAt: '', outlineBy: 'agent', modules, build: { phase: 'empty', message: '' },
 });
 
-test('知识图的每种画法：节点不重叠，每条前置关系都有线，结果可重复', () => {
+test('知识图：节点不重叠，每条前置关系都有线且不穿过别的节点，结果可重复', () => {
   const quantum = Course.parse(JSON.parse(readFileSync('examples/quantum-101.json', 'utf8')));
   const mod = (id: string, concepts: Module['concepts']): Module => ({ id, name: '', objective: '', concepts });
   const fork = course([mod('a', [concept('a1'), concept('a2', ['a1'])]), mod('b', [concept('b1', ['a2'])]), mod('c', [concept('c1', ['a1']), concept('c2'), concept('c3', ['c1'])]), mod('d', [concept('d1', ['b1', 'c3', 'a1'])])]);
   const loose = course([0, 1, 2, 3, 4, 5].map(m => mod(`m${m}`, [0, 1, 2, 3].map(k => concept(`${m}-${k}`)))));
   assert.deepEqual(moduleDeps(fork).get('d'), ['b', 'c', 'a']);
-  for (const c of [quantum, fork, loose, course([mod('only', [concept('x')])])]) for (const { id } of STYLES) for (const kw of [false, true]) {
-    const nodes = place(c, id, kw);
-    assert.deepEqual(place(c, id, kw), nodes);
+  for (const c of [quantum, fork, loose, course([mod('only', [concept('x')])])]) for (const kw of [false, true]) {
+    const nodes = place(c, kw);
+    assert.deepEqual(place(c, kw), nodes);
     for (const [i, a] of nodes.entries()) for (const b of nodes.slice(i + 1)) {
-      assert.ok(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y, `${id}: ${a.id} 和 ${b.id} 重叠`);
+      assert.ok(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y, `${a.id} 和 ${b.id} 重叠`);
     }
-    const { lines, shapes } = draw(c, id, nodes, kw);
+    const { lines, shapes } = draw(c, nodes);
     assert.equal(lines.length, allConcepts(c).flatMap(k => k.prereqs).length);
+    for (const l of lines) {
+      const n = l.path.match(/-?\d+/g)!.map(Number);
+      for (let t = 0; t <= 1; t += 0.02) {
+        const at = (k: number) => (1 - t) ** 3 * n[k] + 3 * (1 - t) ** 2 * t * n[k + 2] + 3 * (1 - t) * t * t * n[k + 4] + t ** 3 * n[k + 6];
+        const under = nodes.find(b => b.id !== l.source && b.id !== l.target && at(0) > b.x && at(0) < b.x + b.width && at(1) > b.y && at(1) < b.y + b.height);
+        assert.equal(under?.id, undefined, `${l.id} 穿过了 ${under?.id}`);
+      }
+    }
     assert.ok([...lines, ...shapes].every(l => !/NaN|undefined|Infinity/.test(l.path)));
   }
 });

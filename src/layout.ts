@@ -1,26 +1,19 @@
 import { allConcepts, type Course } from '../shared/course.ts';
 
 /**
- * 知识图的几种画法。每种都分两步：place 决定节点放哪，draw 按节点位置画线和底色。
- * 分开是为了「自由」样式：拖动节点后只需要重画线。
+ * 知识图的排布，分两步：place 决定节点放哪，draw 按节点位置画线和章节底色。
+ * 分开是因为节点可以拖动，拖动后只需要重画线。
  */
-export type Style = 'git' | 'free' | 'river' | 'stars';
-export const STYLES: { id: Style; name: string; hint: string }[] = [
-  { id: 'git', name: '分支', hint: '从上往下学，一条线是一章' },
-  { id: 'free', name: '自由', hint: '节点可以拖动，箭头指向后学的' },
-  { id: 'river', name: '河流', hint: '顺着水流往下学' },
-  { id: 'stars', name: '星图', hint: '光点流向后学的，学会就点亮' },
-];
-
 export type Box = { id: string; x: number; y: number; width: number; height: number };
-export type Line = { id: string; source: string; target: string; path: string; from: number; to: number };
-/** 底图上的装饰：章节的底色或主干。color 是章节序号。 */
+export type Line = { id: string; source: string; target: string; path: string; ends: [Point, Point]; from: number; to: number };
+/** 章节底色。color 是章节序号。 */
 export type Shape = { color: number; path: string; width: number };
 export type Sign = { id: string; color: number; x: number; y: number };
 export type Drawing = { lines: Line[]; shapes: Shape[]; signs: Sign[] };
+type Point = { x: number; y: number };
 
-const LANE = 46;
 const noise = (i: number, k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v) - 0.5; };
+const mid = (b: Box): Point => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 
 /** 章节的直接前置：本章知识点依赖到的其他章节。 */
 export function moduleDeps(course: Course): Map<string, string[]> {
@@ -37,163 +30,55 @@ function depths(course: Course) {
   return d;
 }
 
-export function place(course: Course, style: Style, keywords: boolean): Box[] {
-  if (style === 'git') return placeGit(course, keywords);
-  if (style === 'river') return layered(course, keywords).boxes;
-  return placeForce(course, style, keywords);
-}
+/* ---------- 节点 ---------- */
 
-export function draw(course: Course, style: Style, boxes: Box[], keywords: boolean): Drawing {
-  const at = new Map(boxes.map(b => [b.id, b]));
-  const home = homes(course);
-  const pairs = allConcepts(course).flatMap(c => c.prereqs.map(p => ({ id: `${p}>${c.id}`, source: p, target: c.id, from: home.get(p)!, to: home.get(c.id)! })));
-  if (style === 'git') return drawGit(course, at, pairs);
-  if (style === 'river') {
-    const { routes } = layered(course, keywords);
-    return { lines: pairs.map(e => ({ ...e, path: smooth(routes.get(e.id)!) })), shapes: [], signs: signs(course, at, -26) };
+/** 从几种起始位置各排一次，取线最顺的。没有真随机，同一门课每次结果一样。 */
+export function place(course: Course, keywords: boolean): Box[] {
+  let best: { boxes: Box[]; cost: number } | null = null;
+  const tries = allConcepts(course).length > 30 ? 3 : 8; // 大课少试几次，免得打开时卡住
+  for (let seed = 0; seed < tries; seed++) {
+    const boxes = settle(course, keywords, seed);
+    const cost = route(course, boxes).reduce((n, l) => n + l.cost, 0);
+    if (!best || cost < best.cost) best = { boxes, cost };
   }
-  if (style === 'free') return { lines: pairs.map(e => ({ ...e, path: connector(at.get(e.source)!, at.get(e.target)!) })), shapes: blobs(course, at), signs: signs(course, at, -30) };
-  return {
-    lines: pairs.map((e, i) => {
-      const [a, b] = [core(at.get(e.source)!), core(at.get(e.target)!)];
-      const bow = noise(i, 3) * 0.24;
-      return { ...e, path: `M${a.x},${a.y} Q${(a.x + b.x) / 2 - (b.y - a.y) * bow},${(a.y + b.y) / 2 + (b.x - a.x) * bow} ${b.x},${b.y}` };
-    }),
-    shapes: [],
-    signs: signs(course, at, -26).map(s => ({ ...s, x: s.x - 11 })), // 名牌宽 150，星星的盒子宽 128，对齐中线
-  };
+  return best!.boxes;
 }
 
-/** 章节名挂在本章最靠上的知识点上方。 */
-const signs = (course: Course, at: Map<string, Box>, dy: number): Sign[] =>
-  course.modules.map((m, color) => {
-    const top = m.concepts.map(c => at.get(c.id)!).reduce((a, b) => (b.y < a.y ? b : a));
-    return { id: m.id, color, x: top.x, y: top.y + dy };
-  });
-
-/* ---------- 分支 ---------- */
-
-function placeGit(course: Course, keywords: boolean): Box[] {
+/** 力导向：有前置关系的相吸，同章的靠拢，越靠后学的越往下。 */
+function settle(course: Course, keywords: boolean, seed: number): Box[] {
   const d = depths(course);
   const home = homes(course);
-  const row = keywords ? 60 : 44;
-  // 按深度排，能同时学的章节就会交错推进，看得出分叉
-  return [...allConcepts(course)]
-    .sort((a, b) => d.get(a.id)! - d.get(b.id)! || home.get(a.id)! - home.get(b.id)!)
-    .map((c, i) => ({ id: c.id, x: 0, y: i * row, width: course.modules.length * LANE + 330, height: row }));
-}
-export const laneX = (color: number) => 24 + color * LANE;
-
-function drawGit(course: Course, at: Map<string, Box>, pairs: Omit<Line, 'path'>[]): Drawing {
-  const mid = (id: string) => at.get(id)!.y + at.get(id)!.height / 2;
-  const lanes = course.modules.map(m => m.concepts.map(c => mid(c.id)).sort((a, b) => a - b));
-  return {
-    signs: [],
-    shapes: lanes.map((ys, color) => ({ color, width: 3, path: `M${laneX(color)},${ys[0]} V${ys[ys.length - 1]}` })),
-    lines: pairs.map(e => {
-      const [x1, y1, x2, y2] = [laneX(e.from), mid(e.source), laneX(e.to), mid(e.target)];
-      const h = y2 - y1;
-      if (e.from !== e.to) return { ...e, path: `M${x1},${y1} C${x1},${y1 + h * 0.55} ${x2},${y2 - h * 0.55} ${x2},${y2}` };
-      // 同一条支线上隔着别的知识点时，从旁边绕一下
-      const between = lanes[e.from].some(y => y > y1 && y < y2);
-      return { ...e, path: between ? `M${x1},${y1} C${x1 - 22},${y1 + 26} ${x1 - 22},${y2 - 26} ${x1},${y2}` : `M${x1},${y1} V${y2}` };
-    }),
-  };
-}
-
-/* ---------- 河流：分层，长线经过的每一层都留出河道 ---------- */
-
-type Slot = { id: string; real: boolean; width: number; x: number; up: Slot[]; down: Slot[] };
-
-function layered(course: Course, keywords: boolean) {
-  const d = depths(course);
-  const rows: Slot[][] = [];
-  const add = (id: string, row: number, real: boolean) => {
-    const s: Slot = { id, real, width: real ? 176 : 26, x: 0, up: [], down: [] };
-    (rows[row] ??= []).push(s);
-    return s;
-  };
-  const real = new Map(allConcepts(course).map(c => [c.id, add(c.id, d.get(c.id)!, true)]));
-  const chains = new Map<string, Slot[]>();
-  for (const c of allConcepts(course)) for (const p of c.prereqs) {
-    const chain = [real.get(p)!];
-    for (let r = d.get(p)! + 1; r < d.get(c.id)!; r++) chain.push(add(`${p}>${c.id}`, r, false));
-    chain.push(real.get(c.id)!);
-    chain.slice(1).forEach((s, i) => { s.up.push(chain[i]); chain[i].down.push(s); });
-    chains.set(`${p}>${c.id}`, chain);
-  }
-
-  const GAP = 30;
-  const mean = (a: Slot[]) => a.reduce((n, s) => n + s.x, 0) / a.length;
-  const spread = (row: Slot[]) => {
-    // 保持左右次序，把重叠的推开，再整体移回原来的重心
-    const want = mean(row);
-    for (let i = 1; i < row.length; i++) row[i].x = Math.max(row[i].x, row[i - 1].x + (row[i - 1].width + row[i].width) / 2 + GAP);
-    const shift = want - mean(row);
-    for (const s of row) s.x += shift;
-  };
-  for (const row of rows) { row.forEach((s, i) => { s.x = (i - (row.length - 1) / 2) * 200; }); }
-  for (let pass = 0; pass < 24; pass++) {
-    const down = pass % 2 === 0;
-    for (const row of down ? rows : [...rows].reverse()) {
-      for (const s of row) {
-        const near = down ? s.up : s.down;
-        if (near.length) s.x = mean(near) * 0.85; // 往中间收，免得越摊越宽
-      }
-      row.sort((a, b) => a.x - b.x);
-      spread(row);
-    }
-  }
-
-  const step = keywords ? 112 : 94;
-  const height = keywords ? 60 : 42;
-  const y = new Map(rows.flatMap((row, r) => row.map(s => [s, r * step + (s.real ? noise(r, s.x) * 14 : 0)] as const)));
-  const boxes = [...real].map(([id, s]) => ({ id, x: s.x - s.width / 2, y: y.get(s)!, width: s.width, height }));
-  const routes = new Map([...chains].map(([id, chain]) => [id, chain.map(s => ({ x: s.x, y: y.get(s)! + height / 2 }))]));
-  return { boxes, routes };
-}
-
-const smooth = (pts: { x: number; y: number }[]) =>
-  pts.slice(1).reduce((p, b, i) => {
-    const h = (b.y - pts[i].y) / 2;
-    return `${p} C${pts[i].x},${pts[i].y + h} ${b.x},${b.y - h} ${b.x},${b.y}`;
-  }, `M${pts[0].x},${pts[0].y}`);
-
-/* ---------- 自由、星图：力导向，结果是确定的，同一门课每次一样 ---------- */
-
-/** 星星的中心（文字在星星下面）。 */
-export const core = (b: Box) => ({ x: b.x + b.width / 2, y: b.y + 24 });
-
-function placeForce(course: Course, style: 'free' | 'stars', keywords: boolean): Box[] {
-  const free = style === 'free';
-  const d = depths(course);
-  const home = homes(course);
-  const w = free ? 168 : 128;
-  const h = (free ? 48 : 70) + (keywords ? 20 : 0);
+  const w = 168;
+  const h = keywords ? 68 : 48;
   const list = allConcepts(course).map((c, i) => {
     const m = home.get(c.id)!;
-    const a = (m / course.modules.length) * Math.PI * 2 - Math.PI / 2;
-    return { id: c.id, m, x: free ? Math.cos(a * 1.7) * 170 + noise(i, 1) * 160 : Math.cos(a) * 280 + noise(i, 1) * 120, y: free ? d.get(c.id)! * 90 : Math.sin(a) * 220 + noise(i, 2) * 120, vx: 0, vy: 0 };
+    const a = (m / course.modules.length) * Math.PI * 2 * 1.7 + seed * 1.3;
+    return { id: c.id, m, x: Math.cos(a) * 170 + noise(i, seed + 1) * 160, y: d.get(c.id)! * 90, vx: 0, vy: 0 };
   });
   const at = new Map(list.map(n => [n.id, n]));
   const springs = allConcepts(course).flatMap(c => c.prereqs.map(p => [at.get(p)!, at.get(c.id)!] as const));
-  const [px, py] = free ? [38, 46] : [22, 26];
 
-  for (let t = 0; t < 500; t++) {
-    const heat = 1 - t / 500;
+  for (let t = 0; t < 300; t++) {
+    const heat = 1 - t / 300;
     for (const [a, b] of springs) {
       const [dx, dy] = [b.x - a.x, b.y - a.y];
       const len = Math.hypot(dx, dy) || 1;
       const f = ((len - (a.m === b.m ? 130 : 190)) / len) * 0.05 * heat;
       a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f;
+      // 把挡在线上的节点推到一边
+      for (const n of list) if (n !== a && n !== b) {
+        const u = ((n.x - a.x) * dx + (n.y - a.y) * dy) / (len * len);
+        if (u < 0.05 || u > 0.95) continue;
+        const [ox, oy] = [n.x - a.x - dx * u, n.y - a.y - dy * u];
+        const dist = Math.hypot(ox, oy) || 1;
+        const reach = 60 + (55 * Math.abs(dy)) / len;
+        if (dist < reach) { const g = ((reach - dist) / dist) * 0.13 * Math.min(1, heat * 2); n.vx += ox * g; n.vy += oy * g; }
+      }
     }
     for (const n of list) {
       const mates = list.filter(o => o.m === n.m);
-      n.vx += (mates.reduce((s, o) => s + o.x, 0) / mates.length - n.x) * 0.03 * heat;
-      n.vy += (mates.reduce((s, o) => s + o.y, 0) / mates.length - n.y) * 0.03 * heat;
-      if (free) n.vy += (d.get(n.id)! * 84 - n.y) * 0.05 * heat;
-      n.vx -= n.x * 0.006 * heat;
-      if (!free) n.vy -= n.y * 0.012 * heat;
+      n.vx += (mates.reduce((s, o) => s + o.x, 0) / mates.length - n.x) * 0.03 * heat - n.x * 0.006 * heat;
+      n.vy += (mates.reduce((s, o) => s + o.y, 0) / mates.length - n.y) * 0.03 * heat + (d.get(n.id)! * 88 - n.y) * 0.06 * heat;
       for (const o of list) if (o !== n) {
         const [dx, dy] = [n.x - o.x, n.y - o.y];
         const q = dx * dx + dy * dy + 80;
@@ -201,59 +86,106 @@ function placeForce(course: Course, style: 'free' | 'stars', keywords: boolean):
         n.vx += (dx / Math.sqrt(q)) * f; n.vy += (dy / Math.sqrt(q)) * f;
       }
     }
-    // 线不该从无关的知识点底下穿过：把挡在线上的节点推到一边
-    for (const [a, b] of springs) for (const n of list) if (n !== a && n !== b) {
-      const [ex, ey] = [b.x - a.x, b.y - a.y];
-      const u = ((n.x - a.x) * ex + (n.y - a.y) * ey) / (ex * ex + ey * ey || 1);
-      if (u < 0.05 || u > 0.95) continue;
-      const [dx, dy] = [n.x - a.x - ex * u, n.y - a.y - ey * u];
-      const dist = Math.hypot(dx, dy) || 1;
-      const reach = free ? 60 + 55 * Math.abs(ey) / Math.hypot(ex, ey) : 62;
-      if (dist < reach) { const f = ((reach - dist) / dist) * 0.13 * Math.min(1, heat * 2); n.vx += dx * f; n.vy += dy * f; }
-    }
     for (const n of list) { n.x += n.vx; n.y += n.vy; n.vx *= 0.6; n.vy *= 0.6; }
-    separate(list, w + px, h + py);
+    separate(list, w + 44, h + 48);
   }
-  for (let t = 0; t < 400 && separate(list, w + px / 2, h + py / 2); t++);
+  for (let t = 0; t < 400 && separate(list, w + 26, h + 34); t++);
   return list.map(n => ({ id: n.id, x: Math.round(n.x - w / 2), y: Math.round(n.y - h / 2), width: w, height: h }));
 }
 
 /** 推开重叠的方块，沿着重叠较少的方向。返回是否还有重叠。 */
-function separate(list: { x: number; y: number }[], w: number, h: number) {
+function separate(list: Point[], w: number, h: number) {
   let hit = false;
   for (const [i, a] of list.entries()) for (const b of list.slice(i + 1)) {
     const ox = w - Math.abs(a.x - b.x);
     const oy = h - Math.abs(a.y - b.y);
     if (ox <= 0.01 || oy <= 0.01) continue;
     hit = true;
-    if (ox / w < oy / h) { const s = (a.x < b.x ? -1 : 1) * ox / 2; a.x += s; b.x -= s; }
-    else { const s = (a.y < b.y ? -1 : 1) * oy / 2; a.y += s; b.y -= s; }
+    if (ox / w < oy / h) { const s = ((a.x < b.x ? -1 : 1) * ox) / 2; a.x += s; b.x -= s; }
+    else { const s = ((a.y < b.y ? -1 : 1) * oy) / 2; a.y += s; b.y -= s; }
   }
   return hit;
 }
 
-/** Figma 式连线：从朝着对方的那条边出来，弯过去。 */
-function connector(a: Box, b: Box) {
-  const [ax, ay, bx, by] = [a.x + a.width / 2, a.y + a.height / 2, b.x + b.width / 2, b.y + b.height / 2];
-  const [dx, dy] = [bx - ax, by - ay];
-  if (Math.abs(dy) > (a.height + b.height) / 2 + 8) {
-    const s = Math.sign(dy);
-    const [y1, y2] = [ay + (s * a.height) / 2, by - s * (b.height / 2 + 5)];
-    const k = Math.max(30, Math.abs(y2 - y1) * 0.55) * s;
-    const lean = Math.max(-46, Math.min(46, dx * 0.2));
-    return `M${ax + lean},${y1} C${ax + lean},${y1 + k} ${bx - lean},${y2 - k} ${bx - lean},${y2}`;
-  }
-  const s = Math.sign(dx) || 1;
-  const [x1, x2] = [ax + (s * a.width) / 2, bx - s * (b.width / 2 + 5)];
-  const k = Math.max(26, Math.abs(x2 - x1) * 0.5) * s;
-  return `M${x1},${ay} C${x1 + k},${ay} ${x2 - k},${by} ${x2},${by}`;
+/* ---------- 线 ---------- */
+
+export function draw(course: Course, boxes: Box[]): Drawing {
+  return { lines: route(course, boxes), shapes: blobs(course, boxes), signs: signs(course, boxes) };
+}
+
+/** 四条边的朝外方向：下、上、右、左。 */
+const SIDES = [[0, 1], [0, -1], [1, 0], [-1, 0]] as const;
+const bezier = (p: Point[], t: number): Point => {
+  const [a, b, c, d] = [(1 - t) ** 3, 3 * (1 - t) ** 2 * t, 3 * (1 - t) * t * t, t ** 3];
+  return { x: a * p[0].x + b * p[1].x + c * p[2].x + d * p[3].x, y: a * p[0].y + b * p[1].y + c * p[2].y + d * p[3].y };
+};
+
+/**
+ * 每条线在几十种出入方向和弯度里挑一条：先不穿过别的节点，再不压章节名，再求短。
+ * 不求最优：实在绕不开（比如节点被拖得很挤）时，仍会画出最不碍事的一条。
+ */
+export function route(course: Course, boxes: Box[]): (Line & { cost: number })[] {
+  const at = new Map(boxes.map(b => [b.id, b]));
+  const home = homes(course);
+  const names = signs(course, boxes).map(s => ({ x: s.x - 4, y: s.y, width: course.modules[s.color].name.length * 15 + 8, height: 22 }));
+  const inside = (p: Point, b: Omit<Box, 'id'>, gap: number) => p.x > b.x - gap && p.x < b.x + b.width + gap && p.y > b.y - gap && p.y < b.y + b.height + gap;
+
+  return allConcepts(course).flatMap(c => c.prereqs.map(p => {
+    const [a, b] = [at.get(p)!, at.get(c.id)!];
+    const [ca, cb] = [mid(a), mid(b)];
+    const others = boxes.filter(o => o !== a && o !== b);
+    // 出入口顺着对方的方向偏一点，多条线不会挤在同一个点
+    const lean = Math.max(-46, Math.min(46, (cb.x - ca.x) * 0.2));
+    const port = (box: Box, [sx, sy]: readonly [number, number], gap: number, shift: number): Point => {
+      const m = mid(box);
+      return { x: m.x + sx * (box.width / 2 + gap) + (sy ? shift : 0), y: m.y + sy * (box.height / 2 + gap) };
+    };
+    let best: { pts: Point[]; cost: number } | null = null;
+    // 先试最自然的下出上进，后面的走法一超过它就提前放弃
+    for (const out of SIDES) for (const into of [SIDES[1], SIDES[0], SIDES[2], SIDES[3]]) {
+      const from = port(a, out, 0, lean);
+      const to = port(b, into, 5, -lean);
+      const far = Math.hypot(to.x - from.x, to.y - from.y);
+      for (const k1 of [0.45, 0.9, 1.5]) for (const k2 of [0.45, 0.9, 1.5]) {
+        const [r1, r2] = [Math.max(28, far * k1), Math.max(28, far * k2)];
+        const pts = [from, { x: from.x + out[0] * r1, y: from.y + out[1] * r1 }, { x: to.x + into[0] * r2, y: to.y + into[1] * r2 }, to];
+        // 竖着出、竖着进最像“往下学”，其他走法要短得多才划算
+        let cost = (out[1] === 1 ? 0 : 40) + (into[1] === -1 ? 0 : 40);
+        let last = from;
+        for (let i = 1; i <= 24 && (!best || cost < best.cost); i++) {
+          const q = bezier(pts, i / 24);
+          cost += Math.hypot(q.x - last.x, q.y - last.y);
+          if (others.some(o => inside(q, o, 6))) cost += 600;
+          else if (names.some(o => inside(q, o, 0))) cost += 40;
+          if ((i > 1 && inside(q, a, 0)) || (i < 23 && inside(q, b, 0))) cost += 600;
+          last = q;
+        }
+        if (!best || cost < best.cost) best = { pts, cost };
+      }
+    }
+    const [s, h1, h2, e] = best!.pts;
+    const n = Math.round;
+    return {
+      id: `${p}>${c.id}`, source: p, target: c.id, from: home.get(p)!, to: home.get(c.id)!, ends: [s, e] as [Point, Point], cost: best!.cost,
+      path: `M${n(s.x)},${n(s.y)} C${n(h1.x)},${n(h1.y)} ${n(h2.x)},${n(h2.y)} ${n(e.x)},${n(e.y)}`,
+    };
+  }));
+}
+
+/** 章节名挂在本章最靠上的知识点上方。 */
+function signs(course: Course, boxes: Box[]): Sign[] {
+  const at = new Map(boxes.map(b => [b.id, b]));
+  return course.modules.map((m, color) => {
+    const top = m.concepts.map(c => at.get(c.id)!).reduce((a, b) => (b.y < a.y ? b : a));
+    return { id: m.id, color, x: top.x, y: top.y - 28 };
+  });
 }
 
 /** 章节底色：粗圆的笔触把同一章的节点连成一片。 */
-function blobs(course: Course, at: Map<string, Box>): Shape[] {
+function blobs(course: Course, all: Box[]): Shape[] {
+  const at = new Map(all.map(b => [b.id, b]));
   return course.modules.map((m, color) => {
     const boxes = m.concepts.map(c => at.get(c.id)!);
-    const mid = (b: Box) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
     let path = boxes.map(b => `M${b.x + 26},${mid(b).y} H${b.x + b.width - 26}`).join(' ');
     // 每次把离得最近的一个接进来，连线最短
     const inside = boxes.slice(0, 1);
