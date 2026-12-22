@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { allConcepts, cleanPrereqs, Course, stepProblem, type Module, type Step } from '../shared/course.ts';
-import { applyOutline } from '../server/tutor.ts';
+import { applyOutline } from '../shared/tutor.ts';
 import { keywordId, layoutTree } from '../src/layout.ts';
-import { streak } from '../src/progress.ts';
+import { merge, streak } from '../src/progress.ts';
 
 const explain = '';
 const concept = (id: string, prereqs: string[] = []) => ({ id, name: id, type: 'concept' as const, summary: '', prereqs, keywords: [] });
@@ -74,4 +74,19 @@ test('连续天数：今天没学不算断，昨天也没学才算断', () => {
   assert.equal(streak(['2026-2-27', '2026-2-28'], now), 2);
   assert.equal(streak(['2026-2-28', '2026-3-1'], now), 2);
   assert.equal(streak(['2026-2-27'], now), 0);
+});
+
+test('云端版和本地版的数据层接口一致', () => {
+  type Local = typeof import('../src/api.ts');
+  type Cloud = typeof import('../src/cloud.ts');
+  const same: Cloud extends Local ? true : false = true; // 不一致时类型检查会失败
+  assert.ok(same);
+});
+
+test('合并进度时，学会的不会被跳过的盖掉', () => {
+  const a = { marks: { c: { x: { state: 'done' as const }, y: { state: 'skipped' as const } } }, xp: 5, days: ['1'] };
+  const b = { marks: { c: { x: { state: 'skipped' as const }, y: { state: 'done' as const } }, d: {} }, xp: 9, days: ['1', '2'] };
+  for (const m of [merge(a, b), merge(b, a)]) {
+    assert.deepEqual([m.marks.c.x.state, m.marks.c.y.state, m.xp, m.days.length], ['done', 'done', 9, 2]);
+  }
 });

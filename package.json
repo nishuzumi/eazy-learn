@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "concurrently -k -n api,web -c yellow,green \"tsx watch --clear-screen=false --exclude 'data/**' server/index.ts\" \"vite\"",
     "build": "tsc --noEmit && vite build",
+    "build:cloud": "tsc --noEmit && vite build --mode cloud",
     "start": "tsx server/index.ts",
     "test": "node --import tsx --test 'test/*.test.ts'"
   },
@@ -29,6 +30,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "concurrently": "^10.1.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.5"
+    "vite": "^8.4.5",
+    "vite-plugin-singlefile": "^2.3.4"
   }
 }

@@ -1,5 +1,6 @@
 node_modules
 dist
+dist-cloud
 .agent-workspace
 # 你自己的课程和对话只留在本机；要给别人用，在界面里导出。
 data

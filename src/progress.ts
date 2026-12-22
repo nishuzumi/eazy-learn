@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import { allConcepts, type Concept, type Course } from '../shared/course.ts';
 
-/** 学习进度只存在学习者自己的浏览器里，和课程文件分开，所以分享课程不会带上进度。 */
+/** 学习进度和课程文件分开，所以分享课程不会带上进度。存在浏览器里；云端版还会同步到学习者自己的私有数据。 */
 type Mark = { state: 'done' | 'skipped'; accuracy?: number };
-type Store = { marks: Record<string, Record<string, Mark>>; xp: number; days: string[] };
+export type Store = { marks: Record<string, Record<string, Mark>>; xp: number; days: string[] };
 
 const KEY = 'shixue:progress:v1';
 const EMPTY: Store = { marks: {}, xp: 0, days: [] };
@@ -27,6 +27,26 @@ function update(next: Store) {
     // 隐私模式下写不进去：本次会话内仍然有效。
   }
   listeners.forEach(f => f());
+  push?.(store);
+}
+
+let push: ((s: Store) => void) | undefined;
+
+/** 合并两份进度：学会的优先于跳过的，不丢任何一边。 */
+export function merge(a: Store, b: Store): Store {
+  const marks: Store['marks'] = { ...a.marks };
+  for (const [course, theirs] of Object.entries(b.marks)) {
+    const mine = { ...marks[course] };
+    for (const [id, m] of Object.entries(theirs)) if (mine[id]?.state !== 'done') mine[id] = m;
+    marks[course] = mine;
+  }
+  return { marks, xp: Math.max(a.xp, b.xp), days: [...new Set([...a.days, ...b.days])] };
+}
+
+/** 接上远端：先合并已有进度，之后每次变化都推过去。 */
+export function connect(remote: Partial<Store> | undefined, send: (s: Store) => void) {
+  push = send;
+  update(merge(store, { ...EMPTY, ...remote }));
 }
 
 const subscribe = (f: () => void) => {

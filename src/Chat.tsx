@@ -3,6 +3,9 @@ import type { Message } from '../shared/course.ts';
 import { Fruit } from './Fruit.tsx';
 import { Rich } from './Rich.tsx';
 
+/** 没发出去的草稿。云端网页更新时会重新加载，靠它把草稿放回来。 */
+export const draft = { text: '' };
+
 /** 输入框：回车发送，Shift+回车换行。发送失败时保留文字。 */
 export function Composer({ placeholder, disabled, autoFocus, tag, onSend }: {
   placeholder: string;
@@ -11,7 +14,8 @@ export function Composer({ placeholder, disabled, autoFocus, tag, onSend }: {
   tag?: ReactNode;
   onSend: (text: string) => Promise<unknown>;
 }) {
-  const [text, setText] = useState('');
+  const [text, write] = useState(draft.text);
+  const setText = (t: string) => { draft.text = t; write(t); };
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
   const off = disabled || sending || !text.trim();

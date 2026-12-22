@@ -113,8 +113,9 @@ export type Module = z.infer<typeof Module>;
 export type Course = z.infer<typeof Course>;
 
 export type Message = { role: 'user' | 'agent'; text: string; focus?: string };
-/** 接口返回的一次学习：课程本身，加上只属于主人的对话。thinking 非空表示 agent 正在忙什么。 */
-export type Session = { course: Course; chat: Message[]; thinking: string | null };
+/** 界面打开的一次学习。mine 为假时是别人的课：能学，不能改，也看不到对话。thinking 非空表示 agent 正在忙什么。 */
+export type Session = { course: Course; mine: boolean; published?: boolean; chat: Message[]; thinking: string | null };
+export type Listed = Course & { mine: boolean };
 
 export const allConcepts = (c: Course) => c.modules.flatMap(m => m.concepts);
 

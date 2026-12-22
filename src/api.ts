@@ -1,6 +1,6 @@
-import type { Course, Session } from '../shared/course.ts';
+import type { Course, Listed, Session } from '../shared/course.ts';
 
-export type Status = { canCreate: boolean; deeptutor: boolean };
+export type Status = { canCreate: boolean; canPublish: boolean; planner?: string };
 export type Example = Pick<Course, 'id' | 'title' | 'audience'>;
 type Ref = { id: string };
 
@@ -18,7 +18,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 }
 
 export const getStatus = () => call<Status>('GET', '/status');
-export const listCourses = () => call<Course[]>('GET', '/courses');
+export const listCourses = () => call<Listed[]>('GET', '/courses');
 export const listExamples = () => call<Example[]>('GET', '/examples');
 export const getSession = (id: string) => call<Session>('GET', `/courses/${id}`);
 export const startSession = (text: string) => call<Ref>('POST', '/courses', { text });
@@ -27,3 +27,16 @@ export const build = (id: string) => call<Ref>('POST', `/courses/${id}/build`);
 export const removeCourse = (id: string) => call<Ref>('DELETE', `/courses/${id}`);
 export const openExample = (id: string) => call<Ref>('POST', `/examples/${id}`);
 export const importCourse = (course: unknown) => call<Ref>('POST', '/import', course);
+
+export const boot = (start: () => void) => start();
+
+export async function saveFile(name: string, content: string) {
+  const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
+  Object.assign(document.createElement('a'), { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** 只有云端版有课程库；本地版用文件或局域网链接分享。 */
+export const publish = async (_id: string, _on: boolean): Promise<void> => {
+  throw new Error('本地版没有课程库');
+};

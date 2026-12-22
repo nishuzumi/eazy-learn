@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { allConcepts, type Concept, type Course, type Session } from '../shared/course.ts';
-import { build, getSession, say } from './api.ts';
+import { build, getSession, importCourse, publish, saveFile, say, type Status } from './api.ts';
 import { Canvas } from './Canvas.tsx';
 import { Composer, Messages } from './Chat.tsx';
 import { Lesson } from './Lesson.tsx';
 import { counts, fruitState, nextConcept, skip, unskip, useProgress } from './progress.ts';
 
-export function Study({ id, owner, onChanged }: { id: string; owner: boolean; onChanged: () => void }) {
+export function Study({ id, status, onChanged }: { id: string; status: Status | null; onChanged: () => void }) {
   const progress = useProgress();
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState('');
@@ -30,7 +30,7 @@ export function Study({ id, owner, onChanged }: { id: string; owner: boolean; on
 
   if (!session) return <div className="center">{error && <p className="error" role="alert">{error}</p>}</div>;
 
-  const { course, chat, thinking } = session;
+  const { course, chat, thinking, mine: owner } = session;
   const active = allConcepts(course).find(c => c.id === playing);
   if (active?.lesson) return <Lesson key={active.id} course={course} concept={active} onExit={() => { setSelected(active.id); setPlaying(null); }} onOpen={setPlaying} />;
 
@@ -51,6 +51,7 @@ export function Study({ id, owner, onChanged }: { id: string; owner: boolean; on
             <button role="tab" aria-selected={tab === 'chat'} onClick={() => setTab('chat')}>对话</button>
             <button role="tab" aria-selected={tab === 'tree'} onClick={() => setTab('tree')}>知识树</button>
           </div>}
+          {!owner && status?.canCreate && <button className="quiet" onClick={() => importCourse(course).then(r => { location.hash = `c-${r.id}`; }, e => setError(e.message))}>存为我的副本</button>}
           {phase === 'ready' && <button className="quiet" onClick={() => setSharing(true)}>分享</button>}
         </header>
       )}
@@ -85,7 +86,7 @@ export function Study({ id, owner, onChanged }: { id: string; owner: boolean; on
           )}
         </section>
       )}
-      {sharing && <Share course={course} onClose={() => setSharing(false)} />}
+      {sharing && <Share session={session} status={status} onChanged={() => { void refresh(); onChanged(); }} onClose={() => setSharing(false)} />}
     </div>
   );
 }
@@ -133,23 +134,27 @@ function ModuleDetail({ course, module: m }: { course: Course; module: Course['m
   );
 }
 
-function Share({ course, onClose }: { course: Course; onClose: () => void }) {
+function Share({ session: { course, mine, published }, status, onChanged, onClose }: { session: Session; status: Status | null; onChanged: () => void; onClose: () => void }) {
   const [said, setSaid] = useState('');
-  const local = ['localhost', '127.0.0.1'].includes(location.hostname);
-  const save = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(course, null, 2)], { type: 'application/json' }));
-    Object.assign(document.createElement('a'), { href: url, download: `${course.title}.shixue.json` }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setSaid('已保存课程文件');
-  };
+  const act = (job: Promise<unknown>, done: string) => job.then(() => setSaid(done), e => setSaid(e.message));
+  const lan = !status?.canPublish && location.port !== '' && !['localhost', '127.0.0.1'].includes(location.hostname);
   return (
     <div className="veil" onClick={e => e.target === e.currentTarget && onClose()} onKeyDown={e => e.key === 'Escape' && onClose()}>
       <div className="dialog" role="dialog" aria-label="分享课程">
         <h2>分享这门课</h2>
-        <p>课程文件里有完整的知识树和题目，不含你的对话和学习进度。对方点侧栏的「导入课程」就能学。</p>
-        <button className="primary" autoFocus onClick={save}>保存课程文件</button>
-        {!local && <button className="quiet" onClick={() => navigator.clipboard.writeText(location.href).then(() => setSaid('链接已复制'), () => setSaid('浏览器不允许复制'))}>复制链接</button>}
-        {local && <p className="note">想直接发链接？用 HOST=0.0.0.0 启动，同一网络的人就能打开。</p>}
+        <p>分享的是知识树和题目，不含你的对话和学习进度。</p>
+        {mine && status?.canPublish && (published
+          ? <>
+              <p>已经放进课程库。能打开这个网页的人，都能在侧栏看到它。</p>
+              <button className="primary" autoFocus onClick={() => act(publish(course.id, true).then(onChanged), '课程库里已是最新版')}>更新课程库里的版本</button>
+              <button className="quiet" onClick={() => act(publish(course.id, false).then(onChanged), '已从课程库撤下')}>从课程库撤下</button>
+            </>
+          : <>
+              <p>放进课程库后，能打开这个网页的人都能学。网页本身默认只有你能打开，要在 Claude 的分享菜单里开放给对方。</p>
+              <button className="primary" autoFocus onClick={() => act(publish(course.id, true).then(onChanged), '已放进课程库')}>放进课程库</button>
+            </>)}
+        <button className="quiet" onClick={() => act(saveFile(`${course.title}.shixue.json`, JSON.stringify(course, null, 2)), '已保存，对方点侧栏的「导入课程」就能学')}>保存课程文件</button>
+        {lan && <button className="quiet" onClick={() => act(navigator.clipboard.writeText(location.href), '链接已复制')}>复制链接</button>}
         <p role="status" className="note">{said}</p>
         <button className="quiet" onClick={onClose}>关闭</button>
       </div>

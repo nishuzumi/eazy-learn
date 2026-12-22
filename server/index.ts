@@ -5,11 +5,21 @@ import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
-import { allConcepts, cleanPrereqs, Course, stepProblem, type Session } from '../shared/course.ts';
-import { isBuilding, startBuild } from './build.ts';
-import { deeptutorConfigured } from './deeptutor.ts';
-import { list, listExamples, load, loadChat, remove, save } from './store.ts';
-import { startTurn, thinking } from './tutor.ts';
+import { allConcepts, type Course, type Session } from '../shared/course.ts';
+import { createTutor, importCopy, newCourse } from '../shared/tutor.ts';
+import { generateObject } from './agent.ts';
+import { deeptutorConfigured, draftOutline } from './deeptutor.ts';
+import { appendChat, list, listExamples, load, loadChat, remove, save } from './store.ts';
+
+const { thinking, isBuilding, startTurn, startBuild, view } = createTutor({
+  generate: generateObject,
+  load,
+  save,
+  loadChat,
+  appendChat,
+  draftOutline: deeptutorConfigured ? draftOutline : undefined,
+  concurrency: Number(process.env.BUILD_CONCURRENCY ?? 3),
+});
 
 const PORT = Number(process.env.PORT ?? 8787);
 // 默认只有本机能访问。设 HOST=0.0.0.0 后，同一网络的人可以打开链接学习。
@@ -32,22 +42,17 @@ app.use('/api/*', async (c, next) => {
   await next();
 });
 
-/** 进程重启后，没跑完的课程不会自己继续，如实告诉前端。 */
-const view = (course: Course): Course =>
-  course.build.phase === 'lessons' && !isBuilding(course.id)
-    ? { ...course, build: { phase: 'paused', message: '出题中断了' } }
-    : course;
-
 const session = async (c: Context, course: Course): Promise<Session> => ({
   course: view(course),
+  mine: isOwner(c),
   chat: isOwner(c) ? await loadChat(course.id) : [],
   thinking: thinking(course.id),
 });
 const MISSING = { error: '没有找到这门课' };
 
-app.get('/api/status', c => c.json({ canCreate: isOwner(c), deeptutor: deeptutorConfigured }));
+app.get('/api/status', c => c.json({ canCreate: isOwner(c), canPublish: false, planner: deeptutorConfigured ? 'DeepTutor' : '本机 agent' }));
 
-app.get('/api/courses', async c => c.json((await list()).map(view)));
+app.get('/api/courses', async c => c.json((await list()).map(k => ({ ...view(k), mine: isOwner(c) }))));
 
 app.get('/api/courses/:id', async c => {
   const course = await load(c.req.param('id'));
@@ -56,22 +61,10 @@ app.get('/api/courses/:id', async c => {
 
 const Say = z.object({ text: z.string().trim().min(1).max(4000), focus: z.string().max(80).optional() });
 
-/** 第一句话就开始一次新的学习。 */
 app.post('/api/courses', async c => {
   const said = Say.safeParse(await c.req.json().catch(() => null));
   if (!said.success) return c.json({ error: '先写点什么（最多 4000 字）' }, 400);
-  const course: Course = {
-    format: 'shixue-course@1',
-    id: randomUUID().slice(0, 8),
-    title: said.data.text.slice(0, 24),
-    subtitle: '',
-    topic: said.data.text.slice(0, 120),
-    audience: '',
-    createdAt: new Date().toISOString(),
-    outlineBy: 'agent',
-    modules: [],
-    build: { phase: 'empty', message: '' },
-  };
+  const course = newCourse(said.data.text);
   await save(course);
   startTurn(course.id, { role: 'user', text: said.data.text });
   return c.json({ id: course.id }, 201);
@@ -115,22 +108,14 @@ app.post('/api/examples/:id', async c => {
 });
 
 app.post('/api/import', async c => {
-  const parsed = Course.safeParse(await c.req.json().catch(() => null));
-  if (!parsed.success) return c.json({ error: '这不是有效的课程文件' }, 400);
-  const course = parsed.data;
-  if (!allConcepts(course).length) return c.json({ error: '课程文件里没有知识点' }, 400);
-  const bad = course.modules.flatMap(m => m.concepts).flatMap(k => k.lesson ?? []).find(stepProblem);
-  if (bad) return c.json({ error: `课程里有一道无法作答的题：${stepProblem(bad)}` }, 400);
-  // 换新 id，避免覆盖已有课程。
-  const done = allConcepts(course).every(k => k.lesson);
-  const copy: Course = {
-    ...course,
-    id: randomUUID().slice(0, 8),
-    modules: cleanPrereqs(course.modules),
-    build: { phase: done ? 'ready' : 'draft', message: '' },
-  };
-  await save(copy);
-  return c.json({ id: copy.id }, 201);
+  const raw = await c.req.json().catch(() => null);
+  try {
+    const copy = importCopy(raw);
+    await save(copy);
+    return c.json({ id: copy.id }, 201);
+  } catch (e) {
+    return c.json({ error: e instanceof Error ? e.message : String(e) }, 400);
+  }
 });
 
 app.onError((e, c) => {
