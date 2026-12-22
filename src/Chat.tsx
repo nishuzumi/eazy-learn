@@ -7,15 +7,17 @@ import { Rich } from './Rich.tsx';
 export const draft = { text: '' };
 
 /** 输入框：回车发送，Shift+回车换行。发送失败时保留文字。 */
-export function Composer({ placeholder, disabled, autoFocus, tag, onSend }: {
+export function Composer({ placeholder, disabled, autoFocus, temporary, tag, onSend }: {
   placeholder: string;
   disabled?: boolean;
   autoFocus?: boolean;
+  /** 临时对话：不碰主对话的草稿。 */
+  temporary?: boolean;
   tag?: ReactNode;
   onSend: (text: string) => Promise<unknown>;
 }) {
-  const [text, write] = useState(draft.text);
-  const setText = (t: string) => { draft.text = t; write(t); };
+  const [text, write] = useState(temporary ? '' : draft.text);
+  const setText = (t: string) => { if (!temporary) draft.text = t; write(t); };
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
   const off = disabled || sending || !text.trim();
@@ -49,13 +51,13 @@ export function Composer({ placeholder, disabled, autoFocus, tag, onSend }: {
   );
 }
 
-export function Messages({ chat, thinking, nameOf }: { chat: Message[]; thinking: string | null; nameOf: (id: string) => string | undefined }) {
+export function Messages({ chat, thinking, nameOf, empty = '可以问任何知识点，也可以让我改这张图，比如「再浅一点」「加一章讲实战」。' }: { chat: Message[]; thinking: string | null; empty?: string; nameOf: (id: string) => string | undefined }) {
   const end = useRef<HTMLDivElement>(null);
   // 花括号不能省：新版浏览器的 scrollIntoView 会返回 Promise，React 会把它当成清理函数。
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [chat.length, thinking]);
   return (
     <div className="messages" aria-live="polite">
-      {!chat.length && !thinking && <p className="note">可以问任何知识点，也可以让我改这张图，比如「再浅一点」「加一章讲实战」。</p>}
+      {!chat.length && !thinking && <p className="note">{empty}</p>}
       {chat.map((m, i) => (
         <div key={i} className={`msg ${m.role}`}>
           {m.role === 'agent' && <Fruit state="done" mood="happy" size={28} />}

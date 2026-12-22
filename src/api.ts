@@ -1,6 +1,7 @@
+import type { Ask } from '../shared/coach.ts';
 import type { Course, Listed, Session } from '../shared/course.ts';
 
-export type Status = { canCreate: boolean; canPublish: boolean; planner?: string };
+export type Status = { canCreate: boolean; canAsk: boolean; canPublish: boolean; planner?: string };
 export type Example = Pick<Course, 'id' | 'title' | 'audience'>;
 type Ref = { id: string };
 
@@ -24,6 +25,8 @@ export const getSession = (id: string) => call<Session>('GET', `/courses/${id}`)
 export const startSession = (text: string) => call<Ref>('POST', '/courses', { text });
 export const say = (id: string, text: string, focus?: string) => call<Ref>('POST', `/courses/${id}/chat`, { text, focus });
 export const build = (id: string) => call<Ref>('POST', `/courses/${id}/build`);
+/** 上课时问助教。 */
+export const ask = (id: string, q: Ask) => call<{ reply: string }>('POST', `/courses/${id}/ask`, q).then(r => r.reply);
 export const removeCourse = (id: string) => call<Ref>('DELETE', `/courses/${id}`);
 export const openExample = (id: string) => call<Ref>('POST', `/examples/${id}`);
 export const importCourse = (course: unknown) => call<Ref>('POST', '/import', course);

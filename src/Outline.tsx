@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { allConcepts, type Concept, type Course, type Exercise, type Module, type Step } from '../shared/course.ts';
+import { allConcepts, readable, type Concept, type Course, type Exercise, type Module } from '../shared/course.ts';
 import { Mark } from './Canvas.tsx';
 import { moduleDeps } from './layout.ts';
 import { counts, courseGrade, fruitState, gradeOf, GRADES, skip, STATE_NAME, unskip, useProgress } from './progress.ts';
@@ -43,7 +43,7 @@ export function Outline({ course, onStart, onFocus }: { course: Course; onStart:
       {course.modules.map(m => (
         <section key={m.id}>
           <h2>{m.name}</h2>
-          <p className="note">{m.objective}</p>
+          <p className="note"><Rich text={m.objective} /></p>
           {deps.get(m.id)!.length > 0 && <p className="note">前置章节：{deps.get(m.id)!.map(nameOf).join('、')}</p>}
           {m.concepts.map(c => <Entry key={c.id} course={course} concept={c} onStart={() => onStart(c.id)} onFocus={() => onFocus(c.id)} />)}
         </section>
@@ -65,7 +65,7 @@ function Entry({ course, concept: c, onStart, onFocus }: { course: Course; conce
     <article className={open ? 'opened' : ''}>
       <button className="entry" aria-expanded={open} onClick={() => { setOpen(!open); if (!open) onFocus(); }}>
         <Mark state={state} />
-        <span><b>{c.name}</b><small>{c.summary}</small></span>
+        <span><b>{c.name}</b><small><Rich text={c.summary} /></small></span>
         <em>{accuracy !== undefined ? `${gradeOf(accuracy)}，${accuracy}%` : c.lesson ? STATE_NAME[state] : '还没出题'}</em>
         <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
       </button>
@@ -78,7 +78,7 @@ function Entry({ course, concept: c, onStart, onFocus }: { course: Course; conce
               : state !== 'done' && <button className="quiet" onClick={() => skip(course.id, [c.id])}>我会了，跳过</button>}
           </div>
           {needs.length > 0 && <p className="note">前置知识：{needs.map(x => x.name).join('、')}</p>}
-          <dl>{c.keywords.map(k => <div key={k.term}><dt>{k.term}</dt><dd>{k.def}</dd></div>)}</dl>
+          <dl>{c.keywords.map(k => <div key={k.term}><dt><Rich text={k.term} /></dt><dd><Rich text={k.def} /></dd></div>)}</dl>
           {cards.map((s, i) => (
             <div className="page" key={i}>
               <h3>{s.title}</h3>
@@ -109,19 +109,6 @@ function Question({ step: s, answers }: { step: Exercise; answers: boolean }) {
       {answers && <p className="answer"><b>答案：</b><Rich text={answer} />。<Rich text={s.explain} /></p>}
     </>
   );
-}
-
-/** 把一道题写成能直接读的文字。顺序和配对题打乱后再列，免得选项就是答案。 */
-export function readable(s: Exclude<Step, { kind: 'card' }>): { ask: string; options?: string[]; answer: string } {
-  const sorted = (a: string[]) => [...a].sort((x, y) => x.localeCompare(y, 'zh'));
-  switch (s.kind) {
-    case 'choice': return { ask: s.prompt, options: s.options, answer: s.options[s.answer] };
-    case 'judge': return { ask: `判断：${s.statement}`, answer: s.answer ? '对' : '错' };
-    case 'cloze': return { ask: s.text.replaceAll('___', '＿＿＿'), options: sorted([...s.answers, ...s.distractors]), answer: s.answers.join('、') };
-    case 'match': return { ask: s.prompt, options: [...s.pairs.map(p => p.left), ...sorted(s.pairs.map(p => p.right))], answer: s.pairs.map(p => `${p.left} → ${p.right}`).join('；') };
-    case 'order': return { ask: s.prompt, options: sorted(s.items), answer: s.items.join(' → ') };
-    case 'slider': return { ask: s.prompt, answer: `${s.answer}${s.unit}${s.tolerance ? `（误差 ${s.tolerance} 以内都算对）` : ''}` };
-  }
 }
 
 /** 全部课程：自己的和课程库里的，一眼看到进度和评级。 */

@@ -133,6 +133,8 @@ export function stepProblem(s: Step): string | null {
       return s.statement.trim() ? null : '陈述为空';
     case 'cloze': {
       if (!s.answers.length || blanks(s.text) !== s.answers.length) return '空的数量与答案不一致';
+      // 空挖在 $公式$ 中间时，两边都不成式子
+      if (s.text.split('$').length % 2 && s.text.split('___').some(t => t.split('$').length % 2 === 0)) return '空挖在公式里面';
       return s.distractors.some(d => s.answers.includes(d)) ? '干扰词与答案重复' : null;
     }
     case 'match':
@@ -161,4 +163,17 @@ export function cleanPrereqs(modules: Module[]): Module[] {
       return { ...c, prereqs };
     }),
   }));
+}
+
+/** 把一道题写成能直接读的文字。顺序和配对题打乱后再列，免得选项就是答案。 */
+export function readable(s: Exclude<Step, { kind: 'card' }>): { ask: string; options?: string[]; answer: string } {
+  const sorted = (a: string[]) => [...a].sort((x, y) => x.localeCompare(y, 'zh'));
+  switch (s.kind) {
+    case 'choice': return { ask: s.prompt, options: s.options, answer: s.options[s.answer] };
+    case 'judge': return { ask: `判断：${s.statement}`, answer: s.answer ? '对' : '错' };
+    case 'cloze': return { ask: s.text.replaceAll('___', '＿＿＿'), options: sorted([...s.answers, ...s.distractors]), answer: s.answers.join('、') };
+    case 'match': return { ask: s.prompt, options: [...s.pairs.map(p => p.left), ...sorted(s.pairs.map(p => p.right))], answer: s.pairs.map(p => `${p.left} → ${p.right}`).join('；') };
+    case 'order': return { ask: s.prompt, options: sorted(s.items), answer: s.items.join(' → ') };
+    case 'slider': return { ask: s.prompt, answer: `${s.answer}${s.unit}${s.tolerance ? `（误差 ${s.tolerance} 以内都算对）` : ''}` };
+  }
 }

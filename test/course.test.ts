@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { allConcepts, cleanPrereqs, Course, stepProblem, type Module, type Step } from '../shared/course.ts';
+import { allConcepts, cleanPrereqs, Course, stepProblem, Step, type Module, type Exercise } from '../shared/course.ts';
+import { coach, leaks } from '../shared/coach.ts';
 import { applyOutline } from '../shared/tutor.ts';
 import { draw, moduleDeps, place } from '../src/layout.ts';
+import { findMath, mendTex, renderTex } from '../src/math.ts';
 import { courseGrade, gradeOf, merge, streak } from '../src/progress.ts';
 
 const explain = '';
@@ -107,4 +109,56 @@ test('合并进度时，学会的不会被跳过的盖掉', () => {
   for (const m of [merge(a, b), merge(b, a)]) {
     assert.deepEqual([m.marks.c.x.state, m.marks.c.y.state, m.xp, m.days.length], ['done', 'done', 9, 2]);
   }
+});
+
+test('助教：没提交前说漏答案会重写，还漏就不给看；提交后可以讲', async () => {
+  const L = (s: object) => Step.parse({ explain: '', ...s }) as Exercise;
+  const choice = L({ kind: 'choice', prompt: '取列表第一项用什么？', options: ['xs[0]', 'xs[1]', 'xs.first', 'xs(0)'], answer: 0 });
+  const judge = L({ kind: 'judge', statement: '测量不会改变状态', answer: false });
+  const cloze = L({ kind: 'cloze', prompt: '', text: '两个比特会 ___', answers: ['纠缠'], distractors: ['旋转', '消失'] });
+  const slider = L({ kind: 'slider', prompt: '概率是多少？', min: 0, max: 100, step: 1, unit: '%', answer: 50, tolerance: 2 });
+  const order = L({ kind: 'order', prompt: '', items: ['先加热', '再搅拌', '最后冷却'] });
+  const match = L({ kind: 'match', prompt: '', pairs: [{ left: '猫', right: '喵' }, { left: '狗', right: '汪' }, { left: '牛', right: '哞' }] });
+  for (const [s, bad, ok] of [
+    [choice, '应该写 `xs[0]`', '列表下标从几开始数？'], [judge, '这句话是错的', '这句话对不对，先想想测量之后还剩什么'],
+    [cloze, '填「纠缠」', '想想测一个会影响另一个'], [slider, '所以是 50%', '两种结果一样多，各占多少？150 次里呢？'],
+    [order, '先加热，再搅拌，最后冷却', '最后冷却之前要做什么？'], [match, '猫对应喵', '先从狗想起'],
+  ] as const) {
+    assert.equal(leaks(s, bad), true, bad);
+    assert.equal(leaks(s, ok), false, ok);
+  }
+  assert.equal(leaks(cloze, '纠缠是指…', '什么是纠缠？'), false);
+
+  const c = course([{ id: 'm', name: '', objective: '', concepts: [{ ...concept('a'), lesson: [choice] }] }]);
+  const run = async (state: 'open' | 'right', ...replies: string[]) => {
+    let n = 0;
+    const text = await coach(async () => ({ reply: replies[n++] }) as never, c, { concept: 'a', step: 0, state, chat: [{ role: 'user', text: '答案是什么' }] });
+    return [text, n];
+  };
+  assert.deepEqual(await run('open', '想想下标从几开始'), ['想想下标从几开始', 1]);
+  assert.deepEqual(await run('open', '是 xs[0]', '从零数起'), ['从零数起', 2]);
+  const [blocked] = await run('open', '是 xs[0]', '就是 **xs[0]**');
+  assert.ok(!String(blocked).includes('xs[0]'));
+  assert.deepEqual(await run('right', '因为 xs[0] 是第一项'), ['因为 xs[0] 是第一项', 1]);
+});
+
+test('公式：旧课程里直接写的式子能认出来并排好，普通文字不动', () => {
+  const tex = (t: string) => findMath(t).filter(p => p.tex).map(p => p.tex!.replace(/\s+/g, ''));
+  assert.deepEqual(tex('某量子比特状态为 (1/√2)|0⟩ + (1/√2)|1⟩。测量它，得到 0 的概率是多少？'), [String.raw`\frac{1}{\sqrt{2}}|0\rangle+\frac{1}{\sqrt{2}}|1\rangle`]);
+  assert.deepEqual(tex('得到 (|00⟩ + |11⟩)/√2。'), [String.raw`\frac{|00\rangle+|11\rangle}{\sqrt{2}}`]);
+  assert.deepEqual(tex('因为 (−1/√2)² 仍是 1/2'), [String.raw`(-\frac{1}{\sqrt{2}})²`]);
+  assert.deepEqual(tex('(1/√2 − 1/√2)/√2 = 0'), [String.raw`\frac{\frac{1}{\sqrt{2}}-\frac{1}{\sqrt{2}}}{\sqrt{2}}=0`]);
+  assert.deepEqual(tex('（s = 1/√2，顺序 00、01）'), [String.raw`s=\frac{1}{\sqrt{2}}`]);
+  assert.deepEqual(tex('学 Python (3.12) 要 1/2 天，A-B 测试'), []);
+  for (const f of readdirSync('examples').filter(f => f.endsWith('.json'))) {
+    const strings: string[] = [];
+    JSON.parse(readFileSync(`examples/${f}`, 'utf8'), (_, v) => { if (typeof v === 'string') strings.push(v); return v; });
+    for (const s of strings) {
+      assert.equal(findMath(s).map(p => p.text).join(''), s);
+      for (const p of findMath(s)) if (p.tex) assert.ok(renderTex(p.tex), `${p.text} → ${p.tex}`);
+    }
+  }
+  assert.equal(renderTex('5 和 6'), null);
+  assert.equal(renderTex(String.raw`\frac{1`), null);
+  assert.deepEqual(mendTex({ a: ['$\frac{1}{2} \times \neq$'.replace('\\f', '\f').replace('\\t', '\t').replace('\\n', '\n')] }), { a: [String.raw`$\frac{1}{2} \times \neq$`] });
 });

@@ -6,6 +6,7 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { allConcepts, type Course, type Session } from '../shared/course.ts';
+import { Ask, coach } from '../shared/coach.ts';
 import { createTutor, importCopy, newCourse } from '../shared/tutor.ts';
 import { generateObject } from './agent.ts';
 import { deeptutorConfigured, draftOutline } from './deeptutor.ts';
@@ -50,7 +51,7 @@ const session = async (c: Context, course: Course): Promise<Session> => ({
 });
 const MISSING = { error: '没有找到这门课' };
 
-app.get('/api/status', c => c.json({ canCreate: isOwner(c), canPublish: false, planner: deeptutorConfigured ? 'DeepTutor' : '本机 agent' }));
+app.get('/api/status', c => c.json({ canCreate: isOwner(c), canAsk: isOwner(c), canPublish: false, planner: deeptutorConfigured ? 'DeepTutor' : '本机 agent' }));
 
 app.get('/api/courses', async c => c.json((await list()).map(k => ({ ...view(k), mine: isOwner(c) }))));
 
@@ -80,12 +81,26 @@ app.post('/api/courses/:id/chat', async c => {
   return c.json({ id });
 });
 
-/** 学习者确认知识树后才出题；中断后再次调用会接着做。 */
+/** 上课时问助教。不存对话。 */
+app.post('/api/courses/:id/ask', async c => {
+  const course = await load(c.req.param('id'));
+  if (!course) return c.json(MISSING, 404);
+  const q = Ask.safeParse(await c.req.json().catch(() => null));
+  if (!q.success) return c.json({ error: '先写点什么（最多 4000 字）' }, 400);
+  try {
+    return c.json({ reply: await coach(generateObject, course, q.data) });
+  } catch (e) {
+    console.error(e);
+    return c.json({ error: e instanceof Error ? e.message : String(e) }, 502);
+  }
+});
+
+/** 学习者确认知识图后才出题；中断后再次调用会接着做。 */
 app.post('/api/courses/:id/build', async c => {
   const course = await load(c.req.param('id'));
   if (!course) return c.json(MISSING, 404);
-  if (!course.modules.length) return c.json({ error: '还没有知识树' }, 409);
-  if (thinking(course.id)) return c.json({ error: '等 agent 改完知识树再开始' }, 409);
+  if (!course.modules.length) return c.json({ error: '还没有知识图' }, 409);
+  if (thinking(course.id)) return c.json({ error: '等 agent 改完知识图再开始' }, 409);
   if (allConcepts(course).some(k => !k.lesson)) await startBuild(course);
   return c.json({ id: course.id });
 });

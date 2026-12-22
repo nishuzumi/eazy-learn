@@ -3,6 +3,7 @@ import { Background, Controls, Panel, ReactFlow, ReactFlowProvider, useReactFlow
 import { useEffect, useMemo, useState } from 'react';
 import { allConcepts, type Course } from '../shared/course.ts';
 import { draw, homes, place, type Box, type Drawing } from './layout.ts';
+import { Rich } from './Rich.tsx';
 import { fruitState, gradeOf, STATE_NAME, useProgress, type FruitState } from './progress.ts';
 
 type Look = 'on' | 'near' | 'away' | '';
@@ -20,7 +21,7 @@ function ConceptNode({ data: d }: NodeProps<Node<ConceptData>>) {
   return (
     <div className={`dot ${hue(d.color)} ${d.state} ${d.look}`}>
       <span className="pin"><Mark state={d.state} /></span>
-      <span className="name"><b>{d.label}</b>{d.grade && <em>{d.grade}</em>}{d.keywords && <small>{d.keywords}</small>}</span>
+      <span className="name"><b>{d.label}</b>{d.grade && <em>{d.grade}</em>}{d.keywords && <small><Rich text={d.keywords} /></small>}</span>
     </div>
   );
 }

@@ -23,8 +23,7 @@ export function shuffle<T>(xs: T[]): T[] {
 }
 const useShuffled = <T,>(make: () => T[]) => useMemo(() => shuffle(make()), []);
 
-function ChoiceView({ step, locked, onVerdict }: Props<'choice'>) {
-  const order = useShuffled(() => step.options.map((_, i) => i));
+function ChoiceView({ step, locked, onVerdict, order }: Props<'choice'> & { order: number[] }) {
   const [picked, setPicked] = useState<number | null>(null);
   const pick = (i: number) => {
     setPicked(i);
@@ -33,6 +32,7 @@ function ChoiceView({ step, locked, onVerdict }: Props<'choice'>) {
   useEffect(() => {
     if (locked) return;
     const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).closest('.tutor')) return; // 在跟助教打字
       const i = order[Number(e.key) - 1];
       if (i !== undefined) pick(i);
     };
@@ -84,7 +84,7 @@ function ClozeView({ step, locked, onVerdict }: Props<'cloze'>) {
             {i < step.answers.length && (
               <button className={`slot ${slots[i] !== null ? 'full' : ''} ${locked ? (slots[i] !== null && bank[slots[i]!] === step.answers[i] ? 'right' : 'wrong') : ''}`}
                 disabled={locked || slots[i] === null} aria-label={`第 ${i + 1} 空：${slots[i] === null ? '未填' : bank[slots[i]!]}`}
-                onClick={() => change(slots.map((s, k) => (k === i ? null : s)))}>{slots[i] === null ? '' : bank[slots[i]!]}</button>
+                onClick={() => change(slots.map((s, k) => (k === i ? null : s)))}>{slots[i] !== null && <Rich text={bank[slots[i]!]} />}</button>
             )}
           </span>
         ))}
@@ -92,7 +92,7 @@ function ClozeView({ step, locked, onVerdict }: Props<'cloze'>) {
       <div className="bank">
         {bank.map((word, b) => (
           <button key={b} className="tile chip" disabled={locked || slots.includes(b) || !slots.includes(null)}
-            onClick={() => { const at = slots.indexOf(null); change(slots.map((s, k) => (k === at ? b : s))); }}>{word}</button>
+            onClick={() => { const at = slots.indexOf(null); change(slots.map((s, k) => (k === at ? b : s))); }}><span><Rich text={word} /></span></button>
         ))}
       </div>
     </>
@@ -125,7 +125,7 @@ function MatchView({ step, locked, onVerdict }: Props<'match'>) {
       {ids.map(i => (
         <button key={i} disabled={locked || done.includes(i)} aria-pressed={sel?.side === side && sel.i === i}
           className={`tile mid ${done.includes(i) ? 'right' : ''} ${clash.includes(side + i) ? 'wrong shake' : ''}`}
-          onClick={() => tap(side, i)}><Rich text={side === 'l' ? step.pairs[i].left : step.pairs[i].right} /></button>
+          onClick={() => tap(side, i)}><span><Rich text={side === 'l' ? step.pairs[i].left : step.pairs[i].right} /></span></button>
       ))}
     </div>
   );
@@ -147,7 +147,7 @@ function OrderView({ step, locked, onVerdict }: Props<'order'>) {
             {seq[n] === undefined ? <div className="gap" /> : (
               <button className={`tile ${locked ? (seq[n] === n ? 'right' : 'wrong') : ''}`} disabled={locked}
                 aria-label={`第 ${n + 1} 步：${step.items[seq[n]]}，点按取回`} onClick={() => change(seq.filter(v => v !== seq[n]))}>
-                <Rich text={step.items[seq[n]]} />
+                <span><Rich text={step.items[seq[n]]} /></span>
               </button>
             )}
           </li>
@@ -155,7 +155,7 @@ function OrderView({ step, locked, onVerdict }: Props<'order'>) {
       </ol>
       <div className="bank">
         {pool.filter(i => !seq.includes(i)).map(i => (
-          <button key={i} className="tile chip" disabled={locked} onClick={() => change([...seq, i])}><Rich text={step.items[i]} /></button>
+          <button key={i} className="tile chip" disabled={locked} onClick={() => change([...seq, i])}><span><Rich text={step.items[i]} /></span></button>
         ))}
       </div>
     </>
@@ -189,14 +189,14 @@ const TITLE: Record<Exercise['kind'], string> = {
   choice: '选出正确答案', judge: '这句话对吗？', cloze: '把句子补完整', match: '点按配对', order: '按顺序排好', slider: '拖动估算',
 };
 
-export function ExerciseView(props: { step: Exercise; locked: boolean; onVerdict: (v: boolean | null, auto?: boolean) => void }) {
-  const { step, ...rest } = props;
+export function ExerciseView(props: { step: Exercise; order: number[]; locked: boolean; onVerdict: (v: boolean | null, auto?: boolean) => void }) {
+  const { step, order, ...rest } = props;
   return (
     <section className="exercise">
       <p className="ask">{TITLE[step.kind]}</p>
       {'prompt' in step && <h1><Rich text={step.prompt} /></h1>}
       {'code' in step && step.code && <pre>{step.code}</pre>}
-      {step.kind === 'choice' && <ChoiceView step={step} {...rest} />}
+      {step.kind === 'choice' && <ChoiceView step={step} order={order} {...rest} />}
       {step.kind === 'judge' && <JudgeView step={step} {...rest} />}
       {step.kind === 'cloze' && <ClozeView step={step} {...rest} />}
       {step.kind === 'match' && <MatchView step={step} {...rest} />}

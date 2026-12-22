@@ -10,9 +10,11 @@
 import { z } from 'zod';
 import example from '../examples/quantum-101.json';
 import { allConcepts, Course, type Listed, type Message, type Session } from '../shared/course.ts';
+import { coach, type Ask } from '../shared/coach.ts';
 import { createTutor, importCopy, newCourse, StopError, type Host } from '../shared/tutor.ts';
 import type { Example, Status } from './api.ts';
 import { draft } from './Chat.tsx';
+import { mendTex } from './math.ts';
 import { connect, type Store } from './progress.ts';
 
 type Snap = { id: string; exists: boolean; data(): Record<string, unknown> | undefined; metadata: { fromCache: boolean } };
@@ -54,7 +56,7 @@ const env: Promise<Env> = (async () => {
   const [db, user, sample] = await Promise.all([use<Db>('db'), use<User>('user'), use<Sample>('sample')]);
   const [uid, writes, edits] = user ? await Promise.all([user.id(), user.can('data.write'), user.canEdit()]) : [null, null, null];
   const canCreate = !!(db && uid && sample) && writes !== false;
-  return { db, uid, sample, status: { canCreate, canPublish: canCreate && edits === true } };
+  return { db, uid, sample, status: { canCreate, canAsk: !!sample, canPublish: canCreate && edits === true } };
 })();
 
 const home = async () => {
@@ -133,7 +135,7 @@ const host: Host = {
       `${instructions}\n\n---\n${prompt}\n\n---\n只回复一个 JSON 对象，不要任何其他文字。它必须符合这个 JSON Schema：\n${format}`,
       { cache: false, effort: 'low' },
     ));
-    const parsed = schema.safeParse(raw);
+    const parsed = schema.safeParse(mendTex(raw));
     if (!parsed.success) {
       console.warn('Claude 的回复不合格式:', parsed.error.message, raw);
       throw new Error('Claude 的回复格式不对');
@@ -185,12 +187,17 @@ export async function listCourses(): Promise<Listed[]> {
 
 export const listExamples = async (): Promise<Example[]> => [quantum].map(({ id, title, audience }) => ({ id, title, audience }));
 
+const others = (id: string) => {
+  const c = library.get(id) ?? (id === quantum.id ? quantum : null);
+  if (!c) throw new Error('没有找到这门课，它可能还没放进课程库');
+  return c;
+};
+
 export async function getSession(id: string): Promise<Session> {
   await ready();
   const course = mine.get(id);
   if (course) return { course: view(course), mine: true, published: library.has(id), chat: await host.loadChat(id), thinking: thinking(id) };
-  const shared = library.get(id) ?? (id === quantum.id ? quantum : null);
-  if (!shared) throw new Error('没有找到这门课，它可能还没放进课程库');
+  const shared = others(id);
   return { course: shared, mine: false, chat: [], thinking: null };
 }
 
@@ -207,6 +214,12 @@ export async function say(id: string, text: string, focus?: string) {
   if (thinking(id)) throw new Error('等 agent 说完再发');
   startTurn(id, { role: 'user', text, focus });
   return { id };
+}
+
+/** 上课时问助教。别人的课也能问，用的是打开网页的人自己的额度。 */
+export async function ask(id: string, q: Ask) {
+  await ready();
+  return coach(host.generate, mine.get(id) ?? others(id), q);
 }
 
 export async function build(id: string) {

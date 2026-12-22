@@ -96,6 +96,9 @@ li:hover .del, .del:focus-visible { opacity: 1; }
 .center .composer textarea { min-height: 92px; font-size: 17px; }
 .link { color: var(--act); font-weight: 800; padding: 8px 4px; text-decoration: underline; text-underline-offset: 4px; }
 
+/* 公式 */
+.katex { font-size: 1.12em; } .katex .base { white-space: nowrap; } .katex .tail { font-family: var(--round); font-size: .89em; } .tile .katex, .slot .katex { font-size: 1.36em; } .exercise h1 .katex, blockquote .katex { font-size: 1.2em; }
+
 /* 对话 */
 .composer { position: relative; border: 1.5px solid var(--line); border-radius: 18px; background: var(--paper); padding: 12px 58px 12px 16px; }
 .composer:focus-within { border-color: var(--act); }
@@ -199,6 +202,11 @@ article { border-bottom: 1px solid var(--line); } .outline h2 ~ article:first-of
 .course > small, .head small { color: var(--soft); font-size: 14px; } .head { display: flex; justify-content: space-between; gap: 18px; } .head > span > b { display: block; font-size: 21px; line-height: 1.3; }
 
 /* 上课 */
+.class { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); } .class.asking { grid-template-columns: minmax(0, 1fr) 380px; }
+.aside { min-height: 0; } .aside[hidden] { display: none; }
+.tutor { height: 100%; display: flex; flex-direction: column; padding: 14px 16px 16px; border-left: 1px solid var(--line); background: var(--paper); }
+.tutor > header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--line); } .tutor h2 { font-size: 19px; } .tutor header p { font-size: 14px; color: var(--soft); }
+.quick { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 10px; } .quick button { min-height: 36px; padding: 0 13px; border-radius: 18px; border: 1.5px solid var(--line); font-size: 15px; font-weight: 700; } .quick button:hover:not(:disabled) { border-color: var(--act); } .quick button:disabled { opacity: .45; }
 .lesson { height: 100%; display: flex; flex-direction: column; background: var(--paper); }
 .lesson > header { display: flex; align-items: center; gap: 14px; padding: 12px 16px; width: 100%; max-width: 860px; margin-inline: auto; }
 .bar { flex: 1; height: 16px; border-radius: 8px; background: var(--field); overflow: hidden; box-shadow: inset 0 0 0 2px var(--line); }
@@ -275,6 +283,8 @@ input[type='range']::-moz-range-thumb { width: 24px; height: 24px; border-radius
   .tabs .talk { display: block; } .show-chat .tabs .now { background: none; } .tabs [aria-selected='true'] { background: var(--paper); }
   .show-work .chat, .show-chat .canvas { display: none; }
   .split .chat { border: 0; }
+  .class { position: relative; } .class.asking { grid-template-columns: minmax(0, 1fr); }
+  .aside { position: absolute; inset: auto 0 0; height: min(66%, 620px); z-index: 2; } .tutor { border: 1px solid var(--line); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px #0003; width: 100%; max-width: 720px; margin-inline: auto; }
 }
 @media (max-width: 760px) {
   .app { grid-template-columns: minmax(0, 1fr); }

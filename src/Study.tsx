@@ -6,6 +6,7 @@ import { Composer, Messages } from './Chat.tsx';
 import { moduleDeps } from './layout.ts';
 import { Lesson } from './Lesson.tsx';
 import { Outline } from './Outline.tsx';
+import { Rich } from './Rich.tsx';
 import { counts, courseGrade, fruitState, gradeOf, nextConcept, skip, unskip, useProgress } from './progress.ts';
 
 export type View = 'graph' | 'read';
@@ -36,7 +37,7 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
 
   const { course, chat, thinking, mine: owner } = session;
   const active = allConcepts(course).find(c => c.id === playing);
-  if (active?.lesson) return <Lesson key={active.id} course={course} concept={active} onExit={() => { setSelected(active.id); setPlaying(null); }} onOpen={setPlaying} />;
+  if (active?.lesson) return <Lesson key={active.id} course={course} concept={active} canAsk={!!status?.canAsk} onExit={() => { setSelected(active.id); setPlaying(null); }} onOpen={setPlaying} />;
 
   const concept = allConcepts(course).find(c => c.id === selected);
   const module = course.modules.find(m => m.id === selected);
@@ -111,7 +112,7 @@ function ConceptDetail({ course, concept: c, onSelect, onStart }: { course: Cour
     <>
       <p className={`state ${state}`}>{STATE[state]}{state === 'done' && accuracy !== undefined && `，评级 ${gradeOf(accuracy)}，答对 ${accuracy}%`}</p>
       <h2>{c.name}</h2>
-      <p>{c.summary}</p>
+      <p><Rich text={c.summary} /></p>
       <div className="acts">
         <button className="primary" disabled={!c.lesson} onClick={onStart}>{!c.lesson ? '还没出题' : state === 'done' ? '再学一遍' : '开始学'}</button>
         {state === 'skipped'
@@ -119,7 +120,7 @@ function ConceptDetail({ course, concept: c, onSelect, onStart }: { course: Cour
           : state !== 'done' && <button className="quiet" onClick={() => skip(course.id, [c.id])}>我会了，跳过</button>}
       </div>
       <h3>关键词</h3>
-      <dl>{c.keywords.map(k => <div key={k.term}><dt>{k.term}</dt><dd>{k.def}</dd></div>)}</dl>
+      <dl>{c.keywords.map(k => <div key={k.term}><dt><Rich text={k.term} /></dt><dd><Rich text={k.def} /></dd></div>)}</dl>
       {prereqs.length > 0 && <><h3>前置知识</h3><div className="acts">{prereqs.map(p => <button className="quiet" key={p.id} onClick={() => onSelect(p.id)}>{p.name}</button>)}</div></>}
       {unlocks.length > 0 && <><h3>学会后能接着学</h3><div className="acts">{unlocks.map(p => <button className="quiet" key={p.id} onClick={() => onSelect(p.id)}>{p.name}</button>)}</div></>}
     </>
@@ -136,7 +137,7 @@ function ModuleDetail({ course, module: m, onSelect }: { course: Course; module:
     <>
       <p className="state">章节，{m.concepts.length} 个知识点</p>
       <h2>{m.name}</h2>
-      <p>{m.objective}</p>
+      <p><Rich text={m.objective} /></p>
       <div className="acts">
         {left > 0 && <button className="quiet" onClick={() => skip(course.id, ids)}>这些我都会，跳过 {left} 个</button>}
         {states.includes('skipped') && <button className="quiet" onClick={() => unskip(course.id, ids)}>取消跳过</button>}
