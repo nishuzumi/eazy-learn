@@ -48,7 +48,7 @@
 - 运行时有两条警告，目前不影响使用：Claude Agent SDK 提示以后要设置 `settingsDelivery`；harness 提示没有设置 `WORKFLOW_ENCRYPTION_SECRET`，会话数据未加密。升级 `@ai-sdk/harness*` 时留意第一条。
 - 导出的课程文件只含课程本身，不带学习进度，所以云端的进度带不到本地。
 - 仓库里没有浏览器自动化测试。之前的界面验证是用临时 Playwright 脚本做的，没有保留。
-- DeepTutor 是可选接入（`server/deeptutor.ts`），没有对着真实运行的 DeepTutor 验证过。
+- DeepTutor 是可选接入（`server/deeptutor.ts`），早期原型接过真实运行的 DeepTutor，它的大纲接口能返回结果，连不上时也会退回本机 agent；但之后流程改动很大，没有再对着真实服务测过。
 
 ## 可能的下一步
 
