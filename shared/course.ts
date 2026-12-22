@@ -177,3 +177,12 @@ export function readable(s: Exclude<Step, { kind: 'card' }>): { ask: string; opt
     case 'slider': return { ask: s.prompt, answer: `${s.answer}${s.unit}${s.tolerance ? `（误差 ${s.tolerance} 以内都算对）` : ''}` };
   }
 }
+
+/** 每个知识点分三级。第 1 级就是课程自带的 lesson；后两级在学习者点开时才出题，各存各的，不进课程文件。 */
+export const LEVELS = [
+  { name: '认识', hint: '先讲再练' },
+  { name: '会用', hint: '换个场景' },
+  { name: '精通', hint: '综合难题' },
+] as const;
+/** 一个知识点后两级的题。of 记着出题时知识点的样子，知识点改了就作废重出。 */
+export type MoreLevels = { of: string; steps: Record<string, Step[]> };

@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { allConcepts, type Concept, type Course, type Exercise } from '../shared/course.ts';
+import { allConcepts, LEVELS, type Concept, type Course, type Exercise, type Step } from '../shared/course.ts';
+import { getLevel } from './api.ts';
 import { answerText, ExerciseView, shuffle } from './exercises.tsx';
 import { Fruit } from './Fruit.tsx';
-import { finish, nextConcept, useProgress, gradeOf } from './progress.ts';
+import { Badge } from './Levels.tsx';
+import { finish, levelsOf, nextConcept, useProgress, gradeOf } from './progress.ts';
 import { Rich } from './Rich.tsx';
 import { Tutor } from './Tutor.tsx';
 
@@ -11,14 +13,33 @@ let tutorOpen = matchMedia('(min-width: 1081px)').matches;
 
 const PRAISE = ['答对了', '漂亮', '就是这样', '稳'];
 
-export function Lesson({ course, concept, canAsk, onExit, onOpen }: {
-  course: Course;
-  concept: Concept;
-  canAsk: boolean;
-  onExit: () => void;
-  onOpen: (id: string) => void;
-}) {
-  const steps = concept.lesson!;
+type Where = { course: Course; concept: Concept; level: number; canAsk: boolean; onExit: () => void; onOpen: (id: string, level?: number) => void };
+
+/** 上某一级的课。第 1 级现成；后两级没出过题的话，先等 agent 出。 */
+export function Play(at: Where) {
+  const { course, concept, level, onExit } = at;
+  const [steps, setSteps] = useState<Step[] | null>(level === 1 ? concept.lesson! : null);
+  const [error, setError] = useState('');
+  const load = () => {
+    setError('');
+    getLevel(course.id, concept.id, level).then(setSteps, e => setError(e.message));
+  };
+  useEffect(() => { if (!steps) load(); }, []);
+  if (steps) return <Lesson {...at} steps={steps} />;
+  return (
+    <div className="center making" role="status">
+      <Badge level={level - 1} state="done" size={120} />
+      <h1>第 {level} 级：{LEVELS[level - 1].name}</h1>
+      {error ? <p className="error" role="alert">{error}</p> : <p>正在按你的基础出更难的题，出好会存下来，下次直接学</p>}
+      <div className="acts">
+        {error && <button className="primary" onClick={load}>再试一次</button>}
+        <button className="quiet" onClick={onExit}>先回课程</button>
+      </div>
+    </div>
+  );
+}
+
+function Lesson({ course, concept, level, steps, canAsk, onExit, onOpen }: Where & { steps: Step[] }) {
   const total = steps.filter(s => s.kind !== 'card').length;
   // 答错的题会排到队尾，直到答对为止。
   const [queue, setQueue] = useState(() => steps.map((_, i) => i));
@@ -39,7 +60,9 @@ export function Lesson({ course, concept, canAsk, onExit, onOpen }: {
   const toggle = (open: boolean) => { tutorOpen = open; setAsking(open); };
   const retry = at >= steps.length;
   const accuracy = Math.round(((total - missed.size) / total) * 100);
-  const xp = 10 + (total - missed.size) * 2;
+  const xp = (10 + (total - missed.size) * 2) * level;
+  const progress = useProgress();
+  const [before] = useState(() => levelsOf(progress.marks[course.id]?.[concept.id]).length);
 
   const settle = (right: boolean) => {
     setChecked(true);
@@ -51,7 +74,7 @@ export function Lesson({ course, concept, canAsk, onExit, onOpen }: {
     }
   };
   const next = () => {
-    if (at + 1 >= queue.length) finish(course.id, concept.id, accuracy, xp);
+    if (at + 1 >= queue.length) finish(course.id, concept.id, level, accuracy, xp);
     setAt(at + 1);
     setVerdict(null);
     setChecked(false);
@@ -76,7 +99,7 @@ export function Lesson({ course, concept, canAsk, onExit, onOpen }: {
     return () => removeEventListener('keydown', onKey);
   });
 
-  if (finished) return <Finish {...{ course, concept, accuracy, xp, onExit, onOpen }} />;
+  if (finished) return <Finish {...{ course, concept, level, up: level > before, accuracy, xp, canAsk, onExit, onOpen }} />;
 
   const known = term ? lookup(course, term) : null;
   return (
@@ -87,7 +110,7 @@ export function Lesson({ course, concept, canAsk, onExit, onOpen }: {
           <svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" /></svg>
         </button>
         <div className="bar" role="progressbar" aria-label="本节进度" aria-valuenow={at} aria-valuemax={queue.length}><i style={{ width: `${(at / queue.length) * 100}%` }} /></div>
-        <span className="combo">{combo > 1 ? `连对 ${combo}` : concept.name}</span>
+        <span className="combo">{combo > 1 ? `连对 ${combo}` : `${concept.name}，${LEVELS[level - 1].name}`}</span>
         {canAsk && !asking && <button className="quiet" onClick={() => toggle(true)}>问助教</button>}
       </header>
 
@@ -146,7 +169,7 @@ export function Lesson({ course, concept, canAsk, onExit, onOpen }: {
       // 收起时只是藏起来，对话还在
       <div className="aside" hidden={!asking}>
         <Tutor onClose={() => toggle(false)}
-          scene={{ course: course.id, concept: concept.id, step: queue[at], order: isCard ? undefined : order, card: isCard, state: checked ? (verdict ? 'right' : 'wrong') : 'open' }} />
+          scene={{ course: course.id, concept: concept.id, level, step: queue[at], order: isCard ? undefined : order, card: isCard, state: checked ? (verdict ? 'right' : 'wrong') : 'open' }} />
       </div>
     )}
     </div>
@@ -161,24 +184,25 @@ function lookup(course: Course, term: string) {
   return null;
 }
 
-function Finish({ course, concept, accuracy, xp, onExit, onOpen }: {
-  course: Course; concept: Concept; accuracy: number; xp: number; onExit: () => void; onOpen: (id: string) => void;
-}) {
+function Finish({ course, concept, level, up, accuracy, xp, canAsk, onExit, onOpen }: Where & { up: boolean; accuracy: number; xp: number }) {
   const progress = useProgress();
   const next = nextConcept(progress, course);
+  const higher = canAsk && level < LEVELS.length ? level + 1 : null;
+  const climb = higher && <button className={next?.lesson ? 'quiet' : 'primary'} onClick={() => onOpen(concept.id, higher)}>挑战第 {higher} 级：{LEVELS[higher - 1].name}</button>;
   return (
     <div className="lesson finish">
       <main>
-        <div className="ripe"><Fruit state="done" mood="wow" size={190} /></div>
-        <h1>学会了「{concept.name}」</h1>
+        <div className={up ? 'ripe' : ''}><Badge level={level} state="done" size={190} /></div>
+        <h1>{!up ? `又练了一遍「${concept.name}」` : level === 1 ? `学会了「${concept.name}」` : level === LEVELS.length ? `「${concept.name}」满级了` : `「${concept.name}」升到第 ${level} 级`}</h1>
         <dl><div><dt>首次答对</dt><dd>{accuracy}%</dd></div><div><dt>评级</dt><dd>{gradeOf(accuracy)}</dd></div><div><dt>经验</dt><dd>+{xp}</dd></div></dl>
-        <ul className="recap">{concept.keywords.map(k => <li key={k.term}><b><Rich text={k.term} /></b> <Rich text={k.def} /></li>)}</ul>
+        {level === 1 && <ul className="recap">{concept.keywords.map(k => <li key={k.term}><b><Rich text={k.term} /></b> <Rich text={k.def} /></li>)}</ul>}
       </main>
       <footer><div className="foot">
         <button className="quiet" onClick={onExit}>回到课程</button>
+        {climb}
         {next?.lesson
           ? <button className="primary" onClick={() => onOpen(next.id)}>下一个：{next.name}</button>
-          : <button className="primary" onClick={onExit}>完成</button>}
+          : !climb && <button className="primary" onClick={onExit}>完成</button>}
       </div></footer>
     </div>
   );

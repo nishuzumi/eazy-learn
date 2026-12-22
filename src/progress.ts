@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react';
-import { allConcepts, type Concept, type Course } from '../shared/course.ts';
+import { allConcepts, LEVELS, type Concept, type Course } from '../shared/course.ts';
 
 /** 学习进度和课程文件分开，所以分享课程不会带上进度。存在浏览器里；云端版还会同步到学习者自己的私有数据。 */
-type Mark = { state: 'done' | 'skipped'; accuracy?: number };
+/** levels：每一级最好的首次答对率，学到第几级就有几项；accuracy 是它们的平均。没有 levels 的旧记录算学完第 1 级。 */
+type Mark = { state: 'done' | 'skipped'; accuracy?: number; levels?: number[] };
 export type Store = { marks: Record<string, Record<string, Mark>>; xp: number; days: string[] };
 
 const KEY = 'shixue:progress:v1';
@@ -32,6 +33,13 @@ function update(next: Store) {
 
 let push: ((s: Store) => void) | undefined;
 
+export const levelsOf = (m?: Mark): number[] => (m?.state === 'done' ? m.levels ?? [m.accuracy ?? 0] : []);
+/** 两组成绩逐级取最好的，合成一条「学会了」的记录。 */
+function passed(a: number[], b: number[]): Mark {
+  const levels = Array.from({ length: Math.max(a.length, b.length) }, (_, i) => Math.max(a[i] ?? 0, b[i] ?? 0));
+  return { state: 'done', levels, accuracy: Math.round(levels.reduce((x, y) => x + y, 0) / levels.length) };
+}
+
 /** 合并两份进度：学会的优先于跳过的，不丢任何一边。 */
 export function merge(a: Store, b: Store): Store {
   const marks: Store['marks'] = { ...a.marks };
@@ -39,7 +47,7 @@ export function merge(a: Store, b: Store): Store {
     const mine = { ...marks[course] };
     for (const [id, m] of Object.entries(theirs)) {
       if (mine[id]?.state !== 'done') mine[id] = m;
-      else if (m.state === 'done') mine[id] = { state: 'done', accuracy: Math.max(mine[id].accuracy ?? 0, m.accuracy ?? 0) };
+      else if (m.state === 'done') mine[id] = passed(levelsOf(mine[id]), levelsOf(m));
     }
     marks[course] = mine;
   }
@@ -66,9 +74,9 @@ function setMarks(courseId: string, change: (m: Record<string, Mark>) => void, e
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 
-export function finish(courseId: string, conceptId: string, accuracy: number, xp: number) {
+export function finish(courseId: string, conceptId: string, level: number, accuracy: number, xp: number) {
   const today = dayKey(new Date());
-  setMarks(courseId, m => void (m[conceptId] = { state: 'done', accuracy: Math.max(accuracy, m[conceptId]?.accuracy ?? 0) }), {
+  setMarks(courseId, m => void (m[conceptId] = passed(levelsOf(m[conceptId]), Object.assign(Array(level).fill(0), { [level - 1]: accuracy }))), {
     xp: store.xp + xp,
     days: store.days.includes(today) ? store.days : [...store.days, today],
   });
@@ -116,10 +124,17 @@ export function fruitState(p: Store, course: Course, c: Concept): FruitState {
 export const nextConcept = (p: Store, course: Course) =>
   allConcepts(course).find(c => fruitState(p, course, c) === 'open');
 
+/** 都学过一遍后，下一个可以升级的知识点：先补等级最低的。 */
+export function nextUpgrade(p: Store, course: Course) {
+  const at = (c: Concept) => levelsOf(p.marks[course.id]?.[c.id]).length;
+  return allConcepts(course).filter(c => at(c) > 0 && at(c) < LEVELS.length).sort((a, b) => at(a) - at(b))[0];
+}
+
 export const counts = (p: Store, course: Course) => {
   const all = allConcepts(course).map(c => fruitState(p, course, c));
   return {
     total: all.length,
+    levels: allConcepts(course).reduce((n, c) => n + levelsOf(p.marks[course.id]?.[c.id]).length, 0),
     done: all.filter(s => s === 'done').length,
     skipped: all.filter(s => s === 'skipped').length,
   };

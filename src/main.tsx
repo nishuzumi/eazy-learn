@@ -11,7 +11,7 @@ import { counts, streak, useProgress } from './progress.ts';
 import { Courses } from './Outline.tsx';
 import { Study, type View } from './Study.tsx';
 
-/** 路由：空地址是新对话，#courses 是全部课程，#c-<id> 是一门课的知识图，#read-<id> 是它的内容。 */
+/** 路由：空地址是新对话，#courses 是全部课程，#c-<id> 是一门课的知识图，#read-<id> 是它的闯关地图。 */
 type Route = { page: 'new' | 'courses' } | { page: 'course'; id: string; view: View };
 function fromHash(): Route {
   if (location.hash === '#courses') return { page: 'courses' };
@@ -57,7 +57,7 @@ function App() {
           <div className="sure"><span>删除「{c.title}」？</span><button onClick={() => drop(c.id)}>删除</button><button autoFocus onClick={() => setRemoving(null)}>保留</button></div>
         ) : (
           <>
-            <button className="go" aria-current={c.id === id} onClick={() => goCourse(c.id)}><span>{c.title}</span>{n.total > 0 && <small>{n.done}/{n.total}</small>}</button>
+            <button className="go" aria-current={c.id === id} onClick={() => goCourse(c.id, c.build.phase === 'ready' ? 'read' : 'graph')}><span>{c.title}</span>{n.total > 0 && <small>{n.done}/{n.total}</small>}</button>
             {c.mine && <button className="del" aria-label={`删除${c.title}`} onClick={() => setRemoving(c.id)}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button>}
           </>
         )}

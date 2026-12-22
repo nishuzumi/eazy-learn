@@ -4,12 +4,13 @@
  *
  *   data/users/<我>/home/courses/<id>  我的课程，只有我能读
  *   data/users/<我>/home/chats/<id>    我和 agent 的对话，只有我能读
+ *   data/users/<我>/home/levels/<id>   第 2、3 级的题，一个知识点一份，只有我能读
  *   data/users/<我>/progress           我的学习进度，只有我能读
  *   library/<id>                       课程库，能打开网页的人都能读
  */
 import { z } from 'zod';
 import example from '../examples/quantum-101.json';
-import { allConcepts, Course, type Listed, type Message, type Session } from '../shared/course.ts';
+import { allConcepts, Course, type Listed, type Message, type MoreLevels, type Session } from '../shared/course.ts';
 import { coach, type Ask } from '../shared/coach.ts';
 import { createTutor, importCopy, newCourse, StopError, type Host } from '../shared/tutor.ts';
 import type { Example, Status } from './api.ts';
@@ -69,6 +70,9 @@ const home = async () => {
 const mine = new Map<string, Course>();
 const chats = new Map<string, Message[]>();
 const library = new Map<string, Course>();
+const levels = new Map<string, MoreLevels>();
+/** 数据库的 id 只用字母、数字、连字符和下划线。 */
+const levelId = (id: string, concept: string) => `${id}--${concept.replace(/[^A-Za-z0-9-]/g, c => `_${c.charCodeAt(0).toString(16)}`)}`;
 
 /** 同一份文档一次只写一个版本；排队时只留最新的。 */
 const queue = new Map<string, { next: object | null; done: Promise<void> }>();
@@ -163,9 +167,24 @@ const host: Host = {
     const { db, at } = await home();
     await write(db, `${at}/chats/${id}`, { messages });
   },
+  async loadLevels(id, concept) {
+    const key = levelId(id, concept);
+    const { db, uid } = await env;
+    if (!levels.has(key) && db && uid) {
+      const saved = (await told(db.doc(`data/users/${uid}/home/levels/${key}`).get())).data() as MoreLevels | undefined;
+      if (saved) levels.set(key, saved);
+    }
+    return levels.get(key) ?? null;
+  },
+  async saveLevels(id, concept, value) {
+    const key = levelId(id, concept);
+    levels.set(key, value);
+    const { db, at } = await home();
+    await write(db, `${at}/levels/${key}`, value);
+  },
   concurrency: 2,
 };
-const { thinking, isBuilding, startTurn, startBuild, view } = createTutor(host);
+const { thinking, isBuilding, startTurn, startBuild, view, level } = createTutor(host);
 
 const quantum = Course.parse(example);
 const own = (id: string) => {
@@ -219,7 +238,13 @@ export async function say(id: string, text: string, focus?: string) {
 /** 上课时问助教。别人的课也能问，用的是打开网页的人自己的额度。 */
 export async function ask(id: string, q: Ask) {
   await ready();
-  return coach(host.generate, mine.get(id) ?? others(id), q);
+  const course = mine.get(id) ?? others(id);
+  return coach(host.generate, course, q, q.level > 1 ? await level(course, q.concept, q.level) : undefined);
+}
+
+export async function getLevel(id: string, concept: string, n: number) {
+  await ready();
+  return level(mine.get(id) ?? others(id), concept, n);
 }
 
 export async function build(id: string) {
@@ -236,6 +261,10 @@ export async function removeCourse(id: string) {
   const { db, at } = await home();
   await told(Promise.all([db.doc(`${at}/courses/${id}`).delete(), db.doc(`${at}/chats/${id}`).delete()]));
   mine.delete(id);
+  // 题目另存在别处，删不掉也不影响使用，不用告诉用户
+  void db.collection(`${at}/levels`).get()
+    .then(({ docs }) => Promise.all(docs.map(d => d.id.split('/').pop()!).filter(k => k.startsWith(`${id}--`)).map(k => { levels.delete(k); return db.doc(`${at}/levels/${k}`).delete(); })))
+    .catch(e => console.warn('有些题目没有删掉:', explain(e).message));
   chats.delete(id);
   return { id };
 }

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { allConcepts, cleanPrereqs, Concept, Course, Keyword, Step, stepProblem, type Message } from './course.ts';
+import { allConcepts, cleanPrereqs, Concept, Course, Keyword, Step, stepProblem, LEVELS, type Message, type MoreLevels } from './course.ts';
 
 /**
  * 学习 agent 的大脑：对话、画树、出题。它不关心跑在哪里——
@@ -15,6 +15,9 @@ export type Host = {
   appendChat(id: string, message: Message): Promise<unknown>;
   /** DeepTutor 之类的外部大纲来源；失败时自动退回 agent。 */
   draftOutline?(topic: string, goal: string): Promise<{ modules: unknown[] }>;
+  /** 第 2、3 级的题，按学习者各存各的。 */
+  loadLevels(id: string, concept: string): Promise<MoreLevels | null>;
+  saveLevels(id: string, concept: string, levels: MoreLevels): Promise<unknown>;
   concurrency: number;
 };
 
@@ -82,6 +85,15 @@ const LESSON_RULES = `你是互动微课设计师。为一个知识点设计一�
 - 事实、公式、代码必须正确。没把握就换一个角度出题。
 - 数学式子（哪怕只有一个根号或上下标）写成 LaTeX，用单个 $ 包住，如 $\\frac{1}{\\sqrt{2}}|0\\rangle$；JSON 里的反斜杠要转义。代码片段和填空的 ___ 不要放进公式里。代码不超过 8 行。
 - 正文标记只有 [[术语]]、\`代码\`、**强调** 和 $公式$，不要其他 markdown。`;
+
+const HARDER: Record<number, string> = {
+  2: `这是第 2 级「会用」。学习者已经学完第 1 级。
+- 忽略上面关于步数和 card 的要求：共 6 步，全部是题，不要 card。至少用 4 种题型。
+- 考的是运用：给一个新场景、新数据或新代码，让他把学过的东西用上，每题要走两步推理。不要再问定义。`,
+  3: `这是第 3 级「精通」。学习者已经学完前两级。
+- 忽略上面关于步数和 card 的要求：共 6 步，全部是题，不要 card。至少用 4 种题型。
+- 考的是融会贯通：和前置知识综合、找出别人推理或代码里的错、辨别边界情况和极易混淆的说法、反过来由结果推条件。要明显比第 2 级难，但不要超出已学范围，也不要靠繁琐计算制造难度。`,
+};
 
 export function createTutor(host: Host) {
   const busy = new Map<string, string>();
@@ -189,19 +201,20 @@ export function createTutor(host: Host) {
     await host.save(course);
   }
 
-  async function buildLesson(course: Course, c: Concept): Promise<Step[]> {
+  async function buildLesson(course: Course, c: Concept, level = 1, asked: Step[] = []): Promise<Step[]> {
     const before = allConcepts(course);
     const learned = before.slice(0, before.indexOf(c)).map(x => x.name);
     const { steps } = await host.generate({
       schema: Lesson,
-      instructions: LESSON_RULES,
+      instructions: level > 1 ? `${LESSON_RULES}\n\n${HARDER[level]}` : LESSON_RULES,
       prompt: `课程：${course.title}（${course.topic}）
 学习者：${course.audience}
 已学过：${learned.join('、') || '无'}
 本节知识点：${c.name} —— ${c.summary}
-本节术语：${c.keywords.map(k => `${k.term}（${k.def}）`).join('；')}`,
+本节术语：${c.keywords.map(k => `${k.term}（${k.def}）`).join('；')}${asked.length ? `\n\n前面几级已经讲过、考过的内容，不要重复出，也不要只改个数字：\n${JSON.stringify(asked)}` : ''}`,
     });
     const good = steps.filter(s => {
+      if (level > 1 && s.kind === 'card') return false;
       const problem = stepProblem(s);
       if (problem) console.warn(`[${course.id}] ${c.name}: 丢弃一道 ${s.kind}（${problem}）`);
       return !problem;
@@ -210,13 +223,35 @@ export function createTutor(host: Host) {
     return good;
   }
 
+  const making = new Map<string, Promise<Step[]>>();
+  /** 取某一级的题，没有就现出。同时来要同一级时只出一次。 */
+  function level(course: Course, conceptId: string, n: number): Promise<Step[]> {
+    const key = `${course.id}/${conceptId}/${n}`;
+    let job = making.get(key);
+    if (!job) making.set(key, (job = makeLevel(course, conceptId, n).finally(() => making.delete(key))));
+    return job;
+  }
+  async function makeLevel(course: Course, conceptId: string, n: number) {
+    const c = allConcepts(course).find(x => x.id === conceptId);
+    if (!c?.lesson || !LEVELS[n - 1]) throw new Error('这个知识点还没有题');
+    if (n === 1) return c.lesson;
+    const of = `${c.name}|${c.summary}`;
+    const saved = await host.loadLevels(course.id, c.id);
+    const steps = saved?.of === of ? { ...saved.steps } : {};
+    if (steps[n]) return steps[n];
+    steps[n] = await buildLesson(course, c, n, [...c.lesson, ...(n > 2 ? steps[2] ?? [] : [])]);
+    // 没存上不影响这次学，下次再出就是了
+    await host.saveLevels(course.id, c.id, { of, steps }).catch(e => console.warn('这一级的题没有存上:', text(e)));
+    return steps[n];
+  }
+
   /** 进程重启或页面关掉后，没跑完的课程不会自己继续，如实告诉界面。 */
   const view = (course: Course): Course =>
     course.build.phase === 'lessons' && !isBuilding(course.id)
       ? { ...course, build: { phase: 'paused', message: '出题中断了' } }
       : course;
 
-  return { thinking, isBuilding, startTurn, startBuild, view };
+  return { thinking, isBuilding, startTurn, startBuild, view, level };
 }
 
 const newId = () => crypto.randomUUID().slice(0, 8);

@@ -4,24 +4,21 @@ import { useEffect, useMemo, useState } from 'react';
 import { allConcepts, type Course } from '../shared/course.ts';
 import { draw, homes, place, type Box, type Drawing } from './layout.ts';
 import { Rich } from './Rich.tsx';
-import { fruitState, gradeOf, STATE_NAME, useProgress, type FruitState } from './progress.ts';
+import { Badge } from './Levels.tsx';
+import { fruitState, levelsOf, useProgress, type FruitState } from './progress.ts';
 
 type Look = 'on' | 'near' | 'away' | '';
-type ConceptData = { label: string; state: FruitState; grade: string; look: Look; color: number; keywords: string };
+type ConceptData = { label: string; state: FruitState; level: number; look: Look; color: number; keywords: string };
 type InkData = { drawing: Drawing; hot: ReadonlySet<string> | null; learnt: ReadonlySet<string> };
 
 /** 章节颜色循环使用，定义在 styles.css 的 .k0 到 .k6。 */
 const hue = (i: number) => `k${i % 7}`;
 
-export const Mark = ({ state }: { state: FruitState }) => (
-  <i className={`mark ${state}`} role="img" aria-label={STATE_NAME[state]}>{state === 'done' && <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg>}</i>
-);
-
 function ConceptNode({ data: d }: NodeProps<Node<ConceptData>>) {
   return (
     <div className={`dot ${hue(d.color)} ${d.state} ${d.look}`}>
-      <span className="pin"><Mark state={d.state} /></span>
-      <span className="name"><b>{d.label}</b>{d.grade && <em>{d.grade}</em>}{d.keywords && <small><Rich text={d.keywords} /></small>}</span>
+      <span className="pin"><Badge level={d.level} state={d.state} size={26} /></span>
+      <span className="name"><b>{d.label}</b>{d.keywords && <small><Rich text={d.keywords} /></small>}</span>
     </div>
   );
 }
@@ -121,7 +118,7 @@ function Flow({ course, selected, onSelect }: { course: Course; selected: string
       return {
         id: c.id, type: 'concept', position: { x: b.x, y: b.y }, width: b.width, height: b.height, 
         data: {
-          label: c.name, state: fruitState(progress, course, c), grade: gradeOf(progress.marks[course.id]?.[c.id]?.accuracy) ?? '', look,
+          label: c.name, state: fruitState(progress, course, c), level: levelsOf(progress.marks[course.id]?.[c.id]).length, look,
           color: chapter.get(c.id)!, keywords: keywords ? c.keywords.map(k => k.term).join('、') : '',
         } satisfies ConceptData,
       };

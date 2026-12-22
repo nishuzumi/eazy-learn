@@ -1,5 +1,5 @@
 import type { Ask } from '../shared/coach.ts';
-import type { Course, Listed, Session } from '../shared/course.ts';
+import type { Step, Course, Listed, Session } from '../shared/course.ts';
 
 export type Status = { canCreate: boolean; canAsk: boolean; canPublish: boolean; planner?: string };
 export type Example = Pick<Course, 'id' | 'title' | 'audience'>;
@@ -25,6 +25,8 @@ export const getSession = (id: string) => call<Session>('GET', `/courses/${id}`)
 export const startSession = (text: string) => call<Ref>('POST', '/courses', { text });
 export const say = (id: string, text: string, focus?: string) => call<Ref>('POST', `/courses/${id}/chat`, { text, focus });
 export const build = (id: string) => call<Ref>('POST', `/courses/${id}/build`);
+/** 取第 n 级的题；第 2、3 级没出过的话现出。 */
+export const getLevel = (id: string, concept: string, level: number) => call<{ steps: Step[] }>('POST', `/courses/${id}/levels`, { concept, level }).then(r => r.steps);
 /** 上课时问助教。 */
 export const ask = (id: string, q: Ask) => call<{ reply: string }>('POST', `/courses/${id}/ask`, q).then(r => r.reply);
 export const removeCourse = (id: string) => call<Ref>('DELETE', `/courses/${id}`);

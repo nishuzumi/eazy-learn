@@ -3,10 +3,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { allConcepts, cleanPrereqs, Course, stepProblem, Step, type Module, type Exercise } from '../shared/course.ts';
 import { coach, leaks } from '../shared/coach.ts';
-import { applyOutline } from '../shared/tutor.ts';
+import { applyOutline, createTutor } from '../shared/tutor.ts';
 import { draw, moduleDeps, place } from '../src/layout.ts';
 import { findMath, mendTex, renderTex } from '../src/math.ts';
-import { courseGrade, gradeOf, merge, streak } from '../src/progress.ts';
+import { courseGrade, gradeOf, levelsOf, merge, nextUpgrade, streak } from '../src/progress.ts';
 
 const explain = '';
 const concept = (id: string, prereqs: string[] = []) => ({ id, name: id, type: 'concept' as const, summary: '', prereqs, keywords: [] });
@@ -132,7 +132,7 @@ test('助教：没提交前说漏答案会重写，还漏就不给看；提交�
   const c = course([{ id: 'm', name: '', objective: '', concepts: [{ ...concept('a'), lesson: [choice] }] }]);
   const run = async (state: 'open' | 'right', ...replies: string[]) => {
     let n = 0;
-    const text = await coach(async () => ({ reply: replies[n++] }) as never, c, { concept: 'a', step: 0, state, chat: [{ role: 'user', text: '答案是什么' }] });
+    const text = await coach(async () => ({ reply: replies[n++] }) as never, c, { concept: 'a', level: 1, step: 0, state, chat: [{ role: 'user', text: '答案是什么' }] });
     return [text, n];
   };
   assert.deepEqual(await run('open', '想想下标从几开始'), ['想想下标从几开始', 1]);
@@ -161,4 +161,34 @@ test('公式：旧课程里直接写的式子能认出来并排好，普通文�
   assert.equal(renderTex('5 和 6'), null);
   assert.equal(renderTex(String.raw`\frac{1`), null);
   assert.deepEqual(mendTex({ a: ['$\frac{1}{2} \times \neq$'.replace('\\f', '\f').replace('\\t', '\t').replace('\\n', '\n')] }), { a: [String.raw`$\frac{1}{2} \times \neq$`] });
+});
+
+test('等级：旧进度算第 1 级，两台设备逐级取最好，先升等级低的', () => {
+  assert.deepEqual(levelsOf({ state: 'done', accuracy: 80 }), [80]);
+  assert.deepEqual(levelsOf({ state: 'skipped' }), []);
+  const p = (x: object) => ({ marks: { c: x }, xp: 0, days: [] }) as Parameters<typeof merge>[0];
+  const both = merge(p({ a: { state: 'done', accuracy: 90 } }), p({ a: { state: 'done', levels: [70, 60], accuracy: 65 } }));
+  assert.deepEqual(both.marks.c.a, { state: 'done', levels: [90, 60], accuracy: 75 });
+  const c = course([{ id: 'm', name: '', objective: '', concepts: [concept('a'), concept('b'), concept('x')] }]);
+  assert.equal(nextUpgrade(p({ a: { state: 'done', levels: [1, 1] }, b: { state: 'done', accuracy: 50 }, x: { state: 'skipped' } }), c)?.id, 'b');
+  assert.equal(nextUpgrade(p({ a: { state: 'done', levels: [1, 1, 1] } }), c), undefined);
+});
+
+test('等级：高等级点开才出题，只出一次并存下，知识点改了重出，没有讲解卡', async () => {
+  const q = (n: number) => ({ kind: 'judge', statement: `第 ${n} 句`, answer: true, explain }) as const;
+  const c = course([{ id: 'm', name: '', objective: '', concepts: [{ ...concept('a'), lesson: [q(0)] }] }]);
+  let made = 0;
+  let saved: never | null = null;
+  const t = createTutor({
+    generate: async () => { made++; return { steps: [{ kind: 'card', title: '', body: '讲' }, q(1), q(2), q(3)] } as never; },
+    loadLevels: async () => saved, saveLevels: async (_a: string, _b: string, v: unknown) => { saved = v as never; }, concurrency: 1,
+  } as unknown as Parameters<typeof createTutor>[0]);
+  assert.equal((await t.level(c, 'a', 1)).length, 1);
+  const [x, y] = await Promise.all([t.level(c, 'a', 2), t.level(c, 'a', 2)]);
+  assert.deepEqual([made, x.length, x === y], [1, 3, true]);
+  await t.level(c, 'a', 2);
+  assert.equal(made, 1);
+  c.modules[0].concepts[0].summary = '改了';
+  await t.level(c, 'a', 2);
+  assert.equal(made, 2);
 });

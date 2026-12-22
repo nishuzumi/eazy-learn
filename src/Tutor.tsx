@@ -3,7 +3,7 @@ import type { Message } from '../shared/course.ts';
 import { ask } from './api.ts';
 import { Composer, Messages } from './Chat.tsx';
 
-type Scene = { course: string; concept: string; step: number; order?: number[]; card: boolean; state: 'open' | 'right' | 'wrong' };
+type Scene = { course: string; concept: string; level: number; step: number; order?: number[]; card: boolean; state: 'open' | 'right' | 'wrong' };
 
 const QUICK = {
   card: ['换个说法讲一遍', '举个具体的例子'],

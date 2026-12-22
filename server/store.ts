@@ -1,10 +1,11 @@
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import { Course, type Message } from '../shared/course.ts';
+import { Course, type Message, type MoreLevels } from '../shared/course.ts';
 
 const DATA = resolve(process.env.DATA_DIR ?? 'data');
 const DIR = join(DATA, 'courses');
 const CHATS = join(DATA, 'chats');
+const LEVELS = join(DATA, 'levels');
 const EXAMPLES = resolve('examples');
 const file = (id: string) => join(DIR, `${id}.json`);
 
@@ -44,7 +45,19 @@ export async function list(): Promise<Course[]> {
 export async function remove(id: string) {
   await rm(file(id), { force: true });
   await rm(join(CHATS, `${id}.json`), { force: true });
+  await rm(join(LEVELS, id), { recursive: true, force: true });
 }
+
+const levelFile = (id: string, concept: string) => join(LEVELS, id, `${encodeURIComponent(concept).replaceAll('.', '%2E')}.json`);
+export async function loadLevels(id: string, concept: string): Promise<MoreLevels | null> {
+  try {
+    return JSON.parse(await readFile(levelFile(id, concept), 'utf8'));
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw e;
+  }
+}
+export const saveLevels = (id: string, concept: string, levels: MoreLevels) => writeJson(levelFile(id, concept), levels);
 
 /** 对话和课程分开存：导出的课程文件里不会带上你和 agent 说过的话。 */
 export async function loadChat(id: string): Promise<Message[]> {

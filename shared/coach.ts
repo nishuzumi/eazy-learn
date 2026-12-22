@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { allConcepts, readable, type Course, type Exercise } from './course.ts';
+import { allConcepts, readable, type Course, type Exercise, type Step } from './course.ts';
 import type { Host } from './tutor.ts';
 
 /**
@@ -8,6 +8,7 @@ import type { Host } from './tutor.ts';
  */
 export const Ask = z.object({
   concept: z.string().max(80),
+  level: z.number().int().min(1).max(3).default(1),
   step: z.number().int().min(0),
   /** 学习者屏幕上选项的次序（选择题会打乱），这样他说「第 2 个」时对得上。 */
   order: z.array(z.number().int().min(0)).max(12).optional(),
@@ -33,12 +34,13 @@ const HOLD = `他还没提交答案。这时绝对不能给出答案，无论他
 
 const FALLBACK = '再往下说就是答案了，先留给你。可以挑题目里一个没把握的词问我，我单独讲；也可以先选一个试试，提交后我再完整讲一遍。';
 
-export async function coach(generate: Host['generate'], course: Course, q: Ask): Promise<string> {
+export async function coach(generate: Host['generate'], course: Course, q: Ask, steps?: Step[]): Promise<string> {
   const concept = allConcepts(course).find(c => c.id === q.concept);
-  const step = concept?.lesson?.[q.step];
+  // steps 是第 2、3 级的题；第 1 级就在课程里
+  const step = (steps ?? concept?.lesson)?.[q.step];
   if (!concept || !step) throw new Error('这一步找不到了，退出本节再进来试试');
   const holding = step.kind !== 'card' && q.state === 'open';
-  const cards = concept.lesson!.slice(0, q.step + 1).flatMap(s => (s.kind === 'card' ? [`${s.title}：${s.body}`] : []));
+  const cards = (steps ? concept.lesson! : concept.lesson!.slice(0, q.step + 1)).flatMap(s => (s.kind === 'card' ? [`${s.title}：${s.body}`] : []));
 
   let now: string;
   if (step.kind === 'card') now = `他正在读讲解「${step.title}」：\n${step.body}${step.code ? `\n${step.code}` : ''}${step.analogy ? `\n比方：${step.analogy}` : ''}`;

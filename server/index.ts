@@ -10,14 +10,16 @@ import { Ask, coach } from '../shared/coach.ts';
 import { createTutor, importCopy, newCourse } from '../shared/tutor.ts';
 import { generateObject } from './agent.ts';
 import { deeptutorConfigured, draftOutline } from './deeptutor.ts';
-import { appendChat, list, listExamples, load, loadChat, remove, save } from './store.ts';
+import { appendChat, list, listExamples, load, loadChat, loadLevels, remove, save, saveLevels } from './store.ts';
 
-const { thinking, isBuilding, startTurn, startBuild, view } = createTutor({
+const { thinking, isBuilding, startTurn, startBuild, view, level } = createTutor({
   generate: generateObject,
   load,
   save,
   loadChat,
   appendChat,
+  loadLevels,
+  saveLevels,
   draftOutline: deeptutorConfigured ? draftOutline : undefined,
   concurrency: Number(process.env.BUILD_CONCURRENCY ?? 3),
 });
@@ -81,6 +83,20 @@ app.post('/api/courses/:id/chat', async c => {
   return c.json({ id });
 });
 
+/** 取第 n 级的题，没有就现出。 */
+app.post('/api/courses/:id/levels', async c => {
+  const course = await load(c.req.param('id'));
+  if (!course) return c.json(MISSING, 404);
+  const q = z.object({ concept: z.string().max(80), level: z.number().int().min(1).max(3) }).safeParse(await c.req.json().catch(() => null));
+  if (!q.success) return c.json({ error: '没有这一级' }, 400);
+  try {
+    return c.json({ steps: await level(course, q.data.concept, q.data.level) });
+  } catch (e) {
+    console.error(e);
+    return c.json({ error: e instanceof Error ? e.message : String(e) }, 502);
+  }
+});
+
 /** 上课时问助教。不存对话。 */
 app.post('/api/courses/:id/ask', async c => {
   const course = await load(c.req.param('id'));
@@ -88,7 +104,7 @@ app.post('/api/courses/:id/ask', async c => {
   const q = Ask.safeParse(await c.req.json().catch(() => null));
   if (!q.success) return c.json({ error: '先写点什么（最多 4000 字）' }, 400);
   try {
-    return c.json({ reply: await coach(generateObject, course, q.data) });
+    return c.json({ reply: await coach(generateObject, course, q.data, q.data.level > 1 ? await level(course, q.data.concept, q.data.level) : undefined) });
   } catch (e) {
     console.error(e);
     return c.json({ error: e instanceof Error ? e.message : String(e) }, 502);
