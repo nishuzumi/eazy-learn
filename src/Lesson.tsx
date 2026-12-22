@@ -96,10 +96,11 @@ function Lesson({ course, concept, level, steps, canAsk, canMake, onExit, onOpen
   const progress = useProgress();
   const [before] = useState(() => levelsOf(progress.marks[course.id]?.[concept.id]).length);
 
-  // 一开始做这一级，就在后台准备接下来要的：先是下一级，快通关时再加上下一关。失败了不打扰，走到时会再出。
+  // 一进来就在后台同时出这一关的下一级和下一关，出好就存进数据库，刷新或换设备都不用重出。
+  // 失败了不打扰：做下一级时会再试，真走到那里也会现出。
   useEffect(() => {
     if (level < levelsNeeded()) getLevel(course.id, concept.id, level + 1).catch(() => {});
-    const next = level + 1 >= levelsNeeded() ? conceptAfter(progress, course, concept.id) : null;
+    const next = conceptAfter(progress, course, concept.id);
     if (canMake && next && !next.lesson) getLevel(course.id, next.id, 1).catch(() => {});
   }, []);
 
