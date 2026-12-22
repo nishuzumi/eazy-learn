@@ -15,6 +15,7 @@ export async function generateObject<T>(o: {
   schema: z.ZodType<T>;
   instructions: string;
   prompt: string;
+  onText?: (soFar: string) => void;
 }): Promise<T> {
   await mkdir(WORKSPACE, { recursive: true });
   const agent = new HarnessAgent({
@@ -38,8 +39,10 @@ export async function generateObject<T>(o: {
   });
   // 真正的失败原因只出现在流里；不读它，后面只会得到一句「No output generated」。
   let failure: unknown;
+  let soFar = '';
   for await (const part of result.fullStream) {
     if (part.type === 'error') failure = part.error;
+    if (part.type === 'text-delta') o.onText?.((soFar += part.text));
   }
   if (failure) throw failure instanceof Error ? failure : new Error(String(failure));
   return (await result.output) as T;

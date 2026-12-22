@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { allConcepts, LEVELS, type Concept, type Course, type Exercise, type Step } from '../shared/course.ts';
-import { getLevel } from './api.ts';
+import { getLevel, getMaking } from './api.ts';
+import type { Making } from '../shared/tutor.ts';
 import { answerText, ExerciseView, shuffle } from './exercises.tsx';
 import { Fruit } from './Fruit.tsx';
 import { Badge } from './Levels.tsx';
-import { conceptAfter, finish, levelsOf, nextConcept, useProgress, gradeOf } from './progress.ts';
+import { conceptAfter, finish, levelsNeeded, levelsOf, nextStep, useProgress, gradeOf } from './progress.ts';
 import { Scenery } from './Scene.tsx';
 import { Rich } from './Rich.tsx';
 import { Tutor } from './Tutor.tsx';
@@ -20,7 +21,7 @@ const PRAISE = ['答对了', '漂亮', '就是这样', '稳'];
 
 type Where = { course: Course; concept: Concept; level: number; canAsk: boolean; canMake: boolean; onExit: () => void; onOpen: (id: string, level?: number) => void };
 
-/** 上某一级的课。题还没出好就在这里等，好了自动开始。 */
+/** 上某一级的课。题还没出好就在这里看着进度等，好了自动开始。 */
 export function Play(at: Where) {
   const { course, concept, level, onExit } = at;
   const [steps, setSteps] = useState<Step[] | null>(level === 1 ? concept.lesson ?? null : null);
@@ -32,17 +33,40 @@ export function Play(at: Where) {
   useEffect(() => { if (!steps) load(); }, []);
   if (steps) return <Lesson {...at} steps={steps} />;
   return (
-    <div className="center making">
-      <Badge level={level - 1} state={level > 1 ? 'done' : 'open'} size={120} />
-      <h1>{level > 1 ? `${concept.name}，第 ${level} 级` : concept.name}</h1>
-      {error
-        ? <p className="error" role="alert">{error}</p>
-        : <div className="wait" role="status"><i /><p>正在出这一关的题，好了自动开始</p></div>}
-      {!error && level === 1 && concept.keywords.length > 0 && <ul className="recap">{concept.keywords.map(k => <li key={k.term}><b><Rich text={k.term} /></b> <Rich text={k.def} /></li>)}</ul>}
-      <div className="acts">
-        {error && <Button onClick={load}>再试一次</Button>}
-        <Button variant="secondary" onClick={onExit}>先回课程</Button>
+    <div className="lesson making">
+      <header><Button variant="ghost" size="icon" aria-label="退出" onClick={onExit}><X /></Button></header>
+      <main>
+        <Badge level={level - 1} state={level > 1 ? 'done' : 'open'} size={120} />
+        <h1>{concept.name}，{LEVELS[level - 1].name}</h1>
+        {error
+          ? <><p className="error" role="alert">{error}</p><Button autoFocus onClick={load}>再试一次</Button></>
+          : <Wait course={course.id} concept={concept.id} level={level} />}
+        {level === 1 && concept.keywords.length > 0 && <ul className="recap">{concept.keywords.map(k => <li key={k.term}><b><Rich text={k.term} /></b> <Rich text={k.def} /></li>)}</ul>}
+      </main>
+    </div>
+  );
+}
+
+/** 出题进度：一步一格，写完一步亮一格，数字来自 agent 正在写的内容。 */
+function Wait({ course, concept, level }: { course: string; concept: string; level: number }) {
+  const [making, setMaking] = useState<Making | null>(null);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const look = () => { setNow(Date.now()); getMaking(course, concept, level).then(m => { if (m) setMaking({ ...m }); }, () => {}); };
+    look();
+    const t = setInterval(look, 500);
+    return () => clearInterval(t);
+  }, []);
+  const total = Math.max(making?.total ?? (level === 1 ? 8 : 6), (making?.made ?? 0) + 1);
+  const made = making?.made ?? 0;
+  const seconds = making ? Math.max(0, Math.round((now - making.since) / 1000)) : 0;
+  return (
+    <div className="wait">
+      <div className="steps" role="progressbar" aria-label="出题进度" aria-valuenow={made} aria-valuemax={total}>
+        {Array.from({ length: total }, (_, i) => <i key={i} className={i < made ? 'full' : i === made ? 'busy' : ''} />)}
       </div>
+      <p><b role="status">{making?.writing ? `生成中：正在写第 ${made + 1} 步，共约 ${total} 步` : '生成中：正在构思题目'}</b></p>
+      <p className="note">已用 {seconds} 秒，好了自动开始</p>
     </div>
   );
 }
@@ -72,11 +96,11 @@ function Lesson({ course, concept, level, steps, canAsk, canMake, onExit, onOpen
   const progress = useProgress();
   const [before] = useState(() => levelsOf(progress.marks[course.id]?.[concept.id]).length);
 
-  // 一开始做这一关，就在后台准备接下来最可能要的：下一关，和这一关的下一级。失败了不打扰，点开时会再出。
+  // 一开始做这一级，就在后台准备接下来要的：先是下一级，快通关时再加上下一关。失败了不打扰，走到时会再出。
   useEffect(() => {
-    const next = conceptAfter(progress, course, concept.id);
+    if (level < levelsNeeded()) getLevel(course.id, concept.id, level + 1).catch(() => {});
+    const next = level + 1 >= levelsNeeded() ? conceptAfter(progress, course, concept.id) : null;
     if (canMake && next && !next.lesson) getLevel(course.id, next.id, 1).catch(() => {});
-    if (canAsk && level < LEVELS.length) getLevel(course.id, concept.id, level + 1).catch(() => {});
   }, []);
 
   const settle = (right: boolean) => {
@@ -195,27 +219,27 @@ function lookup(course: Course, term: string) {
   return null;
 }
 
-function Finish({ course, concept, level, up, accuracy, xp, canAsk, canMake, onExit, onOpen }: Where & { up: boolean; accuracy: number; xp: number }) {
+/** 一级做完：没通关就接着升级，三级都过了才走向下一关。主按钮只有一个，不用回地图。 */
+function Finish({ course, concept, level, up, accuracy, xp, canMake, onExit, onOpen }: Where & { up: boolean; accuracy: number; xp: number }) {
   const progress = useProgress();
-  const found = nextConcept(progress, course);
-  const next = found && (found.lesson || canMake) ? found : null;
-  const higher = canAsk && level < LEVELS.length ? level + 1 : null;
-  const climb = higher && <Button variant={next ? 'secondary' : 'default'} onClick={() => onOpen(concept.id, higher)}>挑战第 {higher} 级：{LEVELS[higher - 1].name}</Button>;
+  const found = nextStep(progress, course, concept);
+  const next = found && (found.concept.lesson || canMake) ? found : null;
+  const same = next?.concept.id === concept.id;
+  const clear = up && level >= levelsNeeded();
   return (
     <div className="lesson finish">
       <main>
-        <Scenery land={Math.max(0, course.modules.findIndex(m => m.concepts.includes(concept)))} />
+        <Scenery land={Math.max(0, course.modules.findIndex(m => m.concepts.some(c => c.id === concept.id)))} />
+        <Button variant="ghost" size="icon" className="leave" aria-label="退出" onClick={onExit}><X /></Button>
         <div className={up ? 'ripe' : ''}><Badge level={level} state="done" size={190} /></div>
-        <h1>{!up ? `又练了一遍「${concept.name}」` : level === 1 ? `学会了「${concept.name}」` : level === LEVELS.length ? `「${concept.name}」满级了` : `「${concept.name}」升到第 ${level} 级`}</h1>
+        <h1>{!up ? `又练了一遍「${concept.name}」` : clear ? `「${concept.name}」通关了` : `「${concept.name}」过了第 ${level} 级`}</h1>
+        {same && <p><b>再过 {levelsNeeded() - next.level + 1} 级就通关，解锁下一关</b></p>}
         <dl><div><dt>首次答对</dt><dd>{accuracy}%</dd></div><div><dt>评级</dt><dd>{gradeOf(accuracy)}</dd></div><div><dt>经验</dt><dd>+{xp}</dd></div></dl>
-        {level === 1 && <ul className="recap">{concept.keywords.map(k => <li key={k.term}><b><Rich text={k.term} /></b> <Rich text={k.def} /></li>)}</ul>}
       </main>
       <footer><div className="foot">
-        <Button variant="secondary" onClick={onExit}>回到课程</Button>
-        {climb}
         {next
-          ? <Button onClick={() => onOpen(next.id)}>下一个：{next.name}</Button>
-          : !climb && <Button onClick={onExit}>完成</Button>}
+          ? <Button autoFocus onClick={() => onOpen(next.concept.id, next.level)}>{same ? `继续第 ${next.level} 级：${LEVELS[next.level - 1].name}` : `下一关：${next.concept.name}`}</Button>
+          : <Button autoFocus onClick={onExit}>全部走完了，看看地图</Button>}
       </div></footer>
     </div>
   );

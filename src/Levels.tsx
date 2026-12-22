@@ -16,15 +16,15 @@ const Arcs = ({ level }: { level: number }) => {
 
 const ICON = {
   play: <path d="M26 21v22l19-11Z" />,
-  star: <path d="M32 18l4.3 9 9.7 1.2-7.2 6.8 2 9.8L32 40l-8.8 4.8 2-9.8-7.2-6.8 9.7-1.2Z" />,
   tick: <path className="line" d="M22 33l7 7 14-15" />,
+  lock: <path className="line thin" d={LOCK} />,
   jump: <path d="M19 22v20l13-10ZM33 22v20l13-10Z" />,
   crown: <path d={CROWN} />,
 };
 
 /** 地图上的一关：圆环加可以按下去的大按钮。 */
 export function Stop({ level, state, now, open, name, onClick }: { level: number; state: FruitState; now: boolean; open: boolean; name: string; onClick: () => void }) {
-  const icon = level === LEVELS.length ? 'crown' : level ? 'tick' : state === 'skipped' ? 'jump' : now ? 'play' : 'star';
+  const icon = level === LEVELS.length ? 'crown' : now ? 'play' : level ? 'tick' : state === 'skipped' ? 'jump' : 'lock';
   return (
     <button className={`stop s${level} ${state} ${now ? 'now' : ''}`} aria-expanded={open} aria-label={`${name}：${level ? `第 ${level} 级，${LEVELS[level - 1].name}` : STATE_NAME[state]}`} onClick={onClick}>
       <svg className={`badge l${level}`} viewBox="0 0 64 64" aria-hidden="true"><Arcs level={level} /></svg>
@@ -45,15 +45,15 @@ export function Badge({ level, state, size }: { level: number; state: FruitState
   );
 }
 
-/** 三级闯关：学完一级解锁下一级，学过的可以重来。canMore 为假时（没登录）只有第 1 级；canMake 表示没出题的关点开能现出。 */
-export function Levels({ course, concept, canMore, canMake, onStart }: { course: string; concept: Concept; canMore: boolean; canMake: boolean; onStart: (level: number) => void }) {
+/** 三级闯关：学完一级解锁下一级，学过的可以重来。canMore 为假时（没登录）只有第 1 级；canMake 表示没出题的关点开能现出；locked 是前面还有关没通，只能重练学过的。 */
+export function Levels({ course, concept, canMore, canMake, locked, onStart }: { course: string; concept: Concept; canMore: boolean; canMake: boolean; locked: boolean; onStart: (level: number) => void }) {
   const done = levelsOf(useProgress().marks[course]?.[concept.id]);
   return (
     <>
       <ol className="levels">
         {LEVELS.map(({ name, hint }, i) => {
           const passed = i < done.length;
-          const open = (!!concept.lesson || canMake) && i <= done.length && (i === 0 || canMore);
+          const open = (!!concept.lesson || canMake) && i <= done.length && (i === 0 || canMore) && (passed || !locked);
           const now = open && !passed;
           return (
             <li key={name} className={`v${i + 1} ${passed ? 'passed' : now ? 'now' : open ? '' : 'locked'}`}>

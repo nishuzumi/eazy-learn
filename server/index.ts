@@ -12,7 +12,7 @@ import { generateObject } from './agent.ts';
 import { deeptutorConfigured, draftOutline } from './deeptutor.ts';
 import { appendChat, list, listExamples, load, loadChat, loadLevels, remove, save, saveLevels } from './store.ts';
 
-const { thinking, isBuilding, startTurn, startBuild, view, level } = createTutor({
+const { thinking, isBuilding, startTurn, startBuild, view, level, levelProgress } = createTutor({
   generate: generateObject,
   load,
   save,
@@ -82,6 +82,8 @@ app.post('/api/courses/:id/chat', async c => {
   startTurn(id, { role: 'user', ...said.data });
   return c.json({ id });
 });
+
+app.get('/api/courses/:id/making', c => c.json({ making: levelProgress(c.req.param('id'), c.req.query('concept') ?? '', Number(c.req.query('level'))) }));
 
 /** 取第 n 级的题，没有就现出。 */
 app.post('/api/courses/:id/levels', async c => {

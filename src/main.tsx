@@ -3,11 +3,11 @@ import 'katex/dist/katex.min.css';
 import './styles.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { Listed } from '../shared/course.ts';
+import { LEVELS, type Listed } from '../shared/course.ts';
 import { boot, getStatus, importCourse, listCourses, listExamples, openExample, removeCourse, startSession, type Example, type Status } from './api.ts';
 import { Composer } from './Chat.tsx';
 import { Fruit } from './Fruit.tsx';
-import { counts, streak, useProgress } from './progress.ts';
+import { counts, setNeed, streak, useProgress } from './progress.ts';
 import { Courses } from './Outline.tsx';
 import { Scenery } from './Scene.tsx';
 import { Study, type View } from './Study.tsx';
@@ -38,7 +38,7 @@ function App() {
   const reload = useCallback(() => listCourses().then(c => { setCourses(c); setError(''); }, e => setError(e.message)), []);
   useEffect(() => {
     void reload();
-    getStatus().then(setStatus, () => {});
+    getStatus().then(s => { setNeed(s.canAsk ? LEVELS.length : 1); setStatus(s); }, () => {});
     const on = () => { setRoute(fromHash()); setMenu(false); void reload(); };
     addEventListener('hashchange', on);
     return () => removeEventListener('hashchange', on);

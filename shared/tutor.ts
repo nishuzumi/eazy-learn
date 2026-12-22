@@ -8,7 +8,7 @@ import { allConcepts, cleanPrereqs, Concept, Course, Keyword, Step, stepProblem,
  * 每条消息先判断意图（追问、画树、改树、答疑），需要动知识图时再走第二步。
  */
 export type Host = {
-  generate<T>(o: { schema: z.ZodType<T>; instructions: string; prompt: string }): Promise<T>;
+  generate<T>(o: { schema: z.ZodType<T>; instructions: string; prompt: string; onText?: (soFar: string) => void }): Promise<T>;
   load(id: string): Promise<Course | null>;
   save(course: Course): Promise<unknown>;
   loadChat(id: string): Promise<Message[]>;
@@ -20,6 +20,9 @@ export type Host = {
   saveLevels(id: string, concept: string, levels: MoreLevels): Promise<unknown>;
   concurrency: number;
 };
+
+/** 一份题出到哪了：made 是已经写完几步，total 是大约几步。还在构思时 made 为 0、writing 为假。 */
+export type Making = { since: number; writing: boolean; made: number; total: number };
 
 /** 再试也没用的失败（额度用完、没有授权）：立刻停下，不去试剩下的知识点。 */
 export class StopError extends Error {}
@@ -222,8 +225,11 @@ export function createTutor(host: Host) {
   async function buildLesson(course: Course, c: Concept, level = 1, asked: Step[] = []): Promise<Step[]> {
     const before = allConcepts(course);
     const learned = before.slice(0, before.indexOf(c)).map(x => x.name);
+    const at = progress.get(`${course.id}/${c.id}/${level}`);
     const { steps } = await host.generate({
       schema: Lesson,
+      // 每一步都有一个 kind；看到下一个，说明上一个写完了
+      onText: soFar => { if (at) Object.assign(at, { writing: true, made: Math.max(0, (soFar.match(/"kind"\s*:/g)?.length ?? 0) - 1) }); },
       instructions: level > 1 ? `${LESSON_RULES}\n\n${HARDER[level]}` : LESSON_RULES,
       prompt: `课程：${course.title}（${course.topic}）
 学习者：${course.audience}
@@ -242,10 +248,15 @@ export function createTutor(host: Host) {
   }
 
   const making = new Map<string, Promise<Step[]>>();
+  const progress = new Map<string, Making>();
+  const levelProgress = (id: string, conceptId: string, n: number) => progress.get(`${id}/${conceptId}/${n}`) ?? null;
   /** 同一份题同时来要，只出一次。 */
   function once(key: string, make: () => Promise<Step[]>): Promise<Step[]> {
     let job = making.get(key);
-    if (!job) making.set(key, (job = make().finally(() => making.delete(key))));
+    if (!job) {
+      progress.set(key, { since: Date.now(), writing: false, made: 0, total: key.endsWith('/1') ? 8 : 6 });
+      making.set(key, (job = make().finally(() => { making.delete(key); progress.delete(key); })));
+    }
     return job;
   }
 
@@ -283,7 +294,7 @@ export function createTutor(host: Host) {
       ? { ...course, build: { phase: 'paused', message: '出题中断了' } }
       : course;
 
-  return { thinking, isBuilding, startTurn, startBuild, view, level };
+  return { thinking, isBuilding, startTurn, startBuild, view, level, levelProgress };
 }
 
 const newId = () => crypto.randomUUID().slice(0, 8);

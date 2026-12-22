@@ -1,4 +1,5 @@
 import type { Ask } from '../shared/coach.ts';
+import type { Making } from '../shared/tutor.ts';
 import type { Step, Course, Listed, Session } from '../shared/course.ts';
 
 export type Status = { canCreate: boolean; canAsk: boolean; canPublish: boolean; planner?: string };
@@ -27,6 +28,8 @@ export const say = (id: string, text: string, focus?: string) => call<Ref>('POST
 export const build = (id: string) => call<Ref>('POST', `/courses/${id}/build`);
 /** 取第 n 级的题；第 2、3 级没出过的话现出。 */
 export const getLevel = (id: string, concept: string, level: number) => call<{ steps: Step[] }>('POST', `/courses/${id}/levels`, { concept, level }).then(r => r.steps);
+/** 某一级的题出到哪了；没在出就是 null。 */
+export const getMaking = (id: string, concept: string, level: number) => call<{ making: Making | null }>('GET', `/courses/${id}/making?concept=${encodeURIComponent(concept)}&level=${level}`).then(r => r.making);
 /** 上课时问助教。 */
 export const ask = (id: string, q: Ask) => call<{ reply: string }>('POST', `/courses/${id}/ask`, q).then(r => r.reply);
 export const removeCourse = (id: string) => call<Ref>('DELETE', `/courses/${id}`);

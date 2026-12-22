@@ -2,8 +2,9 @@ import { useSyncExternalStore } from 'react';
 import { allConcepts, LEVELS, type Concept, type Course } from '../shared/course.ts';
 
 /** 学习进度和课程文件分开，所以分享课程不会带上进度。存在浏览器里；云端版还会同步到学习者自己的私有数据。 */
-/** levels：每一级最好的首次答对率，学到第几级就有几项；accuracy 是它们的平均。没有 levels 的旧记录算学完第 1 级。 */
-type Mark = { state: 'done' | 'skipped'; accuracy?: number; levels?: number[] };
+/** levels：每一级最好的首次答对率，学到第几级就有几项；accuracy 是它们的平均。没有 levels 的旧记录算学完第 1 级。
+ * done 只表示做过题；三级全过才算通关。没通关但主动跳过的，pass 为真。 */
+type Mark = { state: 'done' | 'skipped'; accuracy?: number; levels?: number[]; pass?: boolean };
 export type Store = { marks: Record<string, Record<string, Mark>>; xp: number; days: string[] };
 
 const KEY = 'shixue:progress:v1';
@@ -34,10 +35,12 @@ function update(next: Store) {
 let push: ((s: Store) => void) | undefined;
 
 export const levelsOf = (m?: Mark): number[] => (m?.state === 'done' ? m.levels ?? [m.accuracy ?? 0] : []);
+/** 主动跳过了：不用通关也放行。 */
+const released = (m?: Mark) => m?.state === 'skipped' || !!m?.pass;
 /** 两组成绩逐级取最好的，合成一条「学会了」的记录。 */
-function passed(a: number[], b: number[]): Mark {
+function passed(a: number[], b: number[], pass: boolean): Mark {
   const levels = Array.from({ length: Math.max(a.length, b.length) }, (_, i) => Math.max(a[i] ?? 0, b[i] ?? 0));
-  return { state: 'done', levels, accuracy: Math.round(levels.reduce((x, y) => x + y, 0) / levels.length) };
+  return { state: 'done', levels, accuracy: Math.round(levels.reduce((x, y) => x + y, 0) / levels.length), ...(pass && { pass }) };
 }
 
 /** 合并两份进度：学会的优先于跳过的，不丢任何一边。 */
@@ -46,8 +49,8 @@ export function merge(a: Store, b: Store): Store {
   for (const [course, theirs] of Object.entries(b.marks)) {
     const mine = { ...marks[course] };
     for (const [id, m] of Object.entries(theirs)) {
-      if (mine[id]?.state !== 'done') mine[id] = m;
-      else if (m.state === 'done') mine[id] = passed(levelsOf(mine[id]), levelsOf(m));
+      if (mine[id]?.state !== 'done') mine[id] = m.state === 'done' && released(mine[id]) ? { ...m, pass: true } : m;
+      else if (m.state === 'done') mine[id] = passed(levelsOf(mine[id]), levelsOf(m), released(mine[id]) || released(m));
     }
     marks[course] = mine;
   }
@@ -76,17 +79,20 @@ const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate(
 
 export function finish(courseId: string, conceptId: string, level: number, accuracy: number, xp: number) {
   const today = dayKey(new Date());
-  setMarks(courseId, m => void (m[conceptId] = passed(levelsOf(m[conceptId]), Object.assign(Array(level).fill(0), { [level - 1]: accuracy }))), {
+  setMarks(courseId, m => void (m[conceptId] = passed(levelsOf(m[conceptId]), Object.assign(Array(level).fill(0), { [level - 1]: accuracy }), released(m[conceptId]))), {
     xp: store.xp + xp,
     days: store.days.includes(today) ? store.days : [...store.days, today],
   });
 }
 
 export const skip = (courseId: string, ids: string[]) =>
-  setMarks(courseId, m => ids.forEach(id => (m[id] ??= { state: 'skipped' })));
+  setMarks(courseId, m => ids.forEach(id => (m[id] = m[id] ? { ...m[id], pass: true } : { state: 'skipped' })));
 
 export const unskip = (courseId: string, ids: string[]) =>
-  setMarks(courseId, m => ids.forEach(id => m[id]?.state === 'skipped' && delete m[id]));
+  setMarks(courseId, m => ids.forEach(id => {
+    if (m[id]?.state === 'skipped') delete m[id];
+    else if (m[id]) m[id] = { ...m[id], pass: undefined };
+  }));
 
 /** 连续学习天数；今天还没学时，从昨天算起，不算断。 */
 export function streak(days: string[], now = new Date()): number {
@@ -99,7 +105,7 @@ export function streak(days: string[], now = new Date()): number {
 
 export type FruitState = 'done' | 'skipped' | 'open' | 'far';
 
-export const STATE_NAME: Record<FruitState, string> = { done: '已学会', skipped: '已跳过', open: '可以学', far: '前置未学' };
+export const STATE_NAME: Record<FruitState, string> = { done: '已通关', skipped: '已跳过', open: '正在闯', far: '未解锁' };
 
 /** 评级和它的最低首次答对率。 */
 export const GRADES = [['S', 95], ['A', 80], ['B', 60], ['C', 0]] as const;
@@ -112,26 +118,48 @@ export function courseGrade(p: Store, course: Course) {
   const scores = all.flatMap(c => (marks[c.id]?.state === 'done' ? [marks[c.id].accuracy ?? 0] : []));
   if (!scores.length) return null;
   const accuracy = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
-  return { letter: gradeOf(accuracy)!, accuracy, complete: all.every(c => marks[c.id]) };
+  return { letter: gradeOf(accuracy)!, accuracy, complete: all.every(c => ['done', 'skipped'].includes(fruitState(p, course, c))) };
 }
 
-/** open：先修都已掌握或跳过；far：还有先修没学（仍然可以直接学）。 */
-export function fruitState(p: Store, course: Course, c: Concept): FruitState {
-  const marks = p.marks[course.id] ?? {};
-  return marks[c.id]?.state ?? (c.prereqs.every(id => marks[id]) ? 'open' : 'far');
+/** 要过几级才算通关。没有 Claude 可用时出不了后两级，过第 1 级就算。 */
+let need: number = LEVELS.length;
+export function setNeed(n: number) {
+  if (n === need) return;
+  need = n;
+  store = { ...store };
+  listeners.forEach(f => f());
 }
+export const levelsNeeded = () => need;
 
+const cleared = (m?: Mark) => levelsOf(m).length >= need;
+
+/** 学习是一条直线：正在闯的是第一个没通关也没跳过的，它后面的都锁着。 */
 export const nextConcept = (p: Store, course: Course) =>
-  allConcepts(course).find(c => fruitState(p, course, c) === 'open');
+  allConcepts(course).find(c => { const m = p.marks[course.id]?.[c.id]; return !cleared(m) && !released(m); });
 
-/** 学完 id 这一关之后，会轮到哪一关。 */
+export function fruitState(p: Store, course: Course, c: Concept): FruitState {
+  const m = p.marks[course.id]?.[c.id];
+  if (cleared(m)) return 'done';
+  if (released(m)) return 'skipped';
+  return nextConcept(p, course)?.id === c.id ? 'open' : 'far';
+}
+
+/** 接下来该做哪一关的第几级。from 是刚做完的那关：没通关就接着升级，通关了才往前走。 */
+export function nextStep(p: Store, course: Course, from?: Concept): { concept: Concept; level: number } | null {
+  const done = (c: Concept) => levelsOf(p.marks[course.id]?.[c.id]).length;
+  const own = from && done(from) < need && fruitState(p, course, from) !== 'far' ? from : undefined;
+  const concept = own ?? nextConcept(p, course) ?? nextUpgrade(p, course);
+  return concept ? { concept, level: done(concept) + 1 } : null;
+}
+
+/** id 这一关通关之后，会轮到哪一关。 */
 export const conceptAfter = (p: Store, course: Course, id: string) =>
-  nextConcept({ ...p, marks: { ...p.marks, [course.id]: { ...p.marks[course.id], [id]: { state: 'done' } } } }, course);
+  nextConcept({ ...p, marks: { ...p.marks, [course.id]: { ...p.marks[course.id], [id]: { state: 'skipped' } } } }, course);
 
-/** 都学过一遍后，下一个可以升级的知识点：先补等级最低的。 */
+/** 整条路走完后，跳过的关里做过一部分、还能升级的：先补等级最低的。 */
 export function nextUpgrade(p: Store, course: Course) {
   const at = (c: Concept) => levelsOf(p.marks[course.id]?.[c.id]).length;
-  return allConcepts(course).filter(c => at(c) > 0 && at(c) < LEVELS.length).sort((a, b) => at(a) - at(b))[0];
+  return allConcepts(course).filter(c => at(c) > 0 && at(c) < need).sort((a, b) => at(a) - at(b))[0];
 }
 
 export const counts = (p: Store, course: Course) => {

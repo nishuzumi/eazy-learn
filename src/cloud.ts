@@ -131,13 +131,13 @@ async function readAll() {
 }
 
 const host: Host = {
-  async generate({ schema, instructions, prompt }) {
+  async generate({ schema, instructions, prompt, onText }) {
     const { sample } = await env;
     if (!sample) throw new StopError('这里用不了 Claude，登录后再试');
     const format = JSON.stringify(z.toJSONSchema(schema));
     const raw = await told(sample.json(
       `${instructions}\n\n---\n${prompt}\n\n---\n只回复一个 JSON 对象，不要任何其他文字。它必须符合这个 JSON Schema：\n${format}`,
-      { cache: false, effort: 'low' },
+      { cache: false, effort: 'low', ...(onText && { onText: ({ text }: { text: string }) => onText(text) }) },
     ));
     const parsed = schema.safeParse(mendTex(raw));
     if (!parsed.success) {
@@ -184,7 +184,7 @@ const host: Host = {
   },
   concurrency: 2,
 };
-const { thinking, isBuilding, startTurn, startBuild, view, level } = createTutor(host);
+const { thinking, isBuilding, startTurn, startBuild, view, level, levelProgress } = createTutor(host);
 
 const quantum = Course.parse(example);
 const own = (id: string) => {
@@ -249,6 +249,8 @@ export async function getLevel(id: string, concept: string, n: number) {
   if (n === 1 && !mine.has(id) && !allConcepts(course).find(c => c.id === concept)?.lesson) throw new Error('这一关还没有题，先把课程存为你的副本');
   return level(course, concept, n);
 }
+
+export const getMaking = async (id: string, concept: string, n: number) => levelProgress(id, concept, n);
 
 export async function build(id: string) {
   const course = structuredClone(own(id));

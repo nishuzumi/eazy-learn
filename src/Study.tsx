@@ -8,8 +8,8 @@ import { Levels } from './Levels.tsx';
 import { Play } from './Lesson.tsx';
 import { Trail } from './Outline.tsx';
 import { Rich } from './Rich.tsx';
-import { counts, courseGrade, fruitState, gradeOf, levelsOf, nextConcept, nextUpgrade, skip, unskip, useProgress } from './progress.ts';
-import { MessageCircle, Network, Route, Share2, X } from 'lucide-react';
+import { counts, courseGrade, fruitState, gradeOf, levelsOf, nextConcept, nextStep, skip, unskip, useProgress } from './progress.ts';
+import { Lock, MessageCircle, Network, Route, Share2, X } from 'lucide-react';
 import { Button } from './ui/button.tsx';
 import { Dialog } from './ui/dialog.tsx';
 import { Badge, Card } from './ui/surface.tsx';
@@ -58,8 +58,7 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
   const module = course.modules.find(m => m.id === selected);
   const n = counts(progress, course);
   const grade = courseGrade(progress, course);
-  const next = nextConcept(progress, course);
-  const upgrade = nextUpgrade(progress, course);
+  const next = nextStep(progress, course);
   const grown = course.modules.length > 0;
   const act = (job: Promise<unknown>) => job.then(refresh, e => setError(e.message));
 
@@ -100,12 +99,11 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
             {error ? <span className="error">{error}</span>
               : thinking && phase === 'draft' ? <span>{thinking}…</span>
               : phase === 'draft' ? <><span>{course.outlineBy === 'deeptutor' ? '大纲来自 DeepTutor。' : ''}先看看结构，想改就在对话里说。</span>{owner && <Button onClick={() => act(build(id))}>就这样，开始出题</Button>}</>
-              : view === 'read' && selected ? null // 关卡展开着，别挡住它的按钮
+              : selected ? null // 关卡或详情展开着，别挡住它的按钮
               : phase === 'lessons' ? <span>{course.build.message}，现在就可以开始闯关</span>
               : phase === 'error' || phase === 'paused' ? <><span>{course.build.message}</span>{owner && <Button onClick={() => act(build(id))}>继续出题</Button>}</>
-              : selected || (view === 'read' && next) ? null
-              : next?.lesson ? <Button onClick={() => start(next.id)}>{n.done ? '继续学' : '开始学'}：{next.name}</Button>
-              : upgrade && canAsk && <Button onClick={() => start(upgrade.id, levelsOf(progress.marks[course.id]?.[upgrade.id]).length + 1)}>升级：{upgrade.name}</Button>}
+              : view === 'read' || !next || !(next.concept.lesson || canMake) ? null
+              : <Button onClick={() => start(next.concept.id, next.level)}>{n.levels ? '继续闯' : '开始学'}：{next.concept.name}</Button>}
           </div>
           {view === 'graph' && (concept || module) && (
             <Card asChild><aside className="detail">
@@ -121,14 +119,15 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
   );
 }
 
-const STATE = { done: '已学会', skipped: '已跳过', open: '可以学', far: '前置还没学，也可以直接学' };
+const STATE = { done: '已通关', skipped: '已跳过', open: '正在闯', far: '还没解锁' };
 
 function ConceptDetail({ course, concept: c, canMore, canMake, onSelect, onStart }: { course: Course; concept: Concept; canMore: boolean; canMake: boolean; onSelect: (id: string) => void; onStart: (level: number) => void }) {
   const progress = useProgress();
   const state = fruitState(progress, course, c);
   const mark = progress.marks[course.id]?.[c.id];
   const level = levelsOf(mark).length;
-  const goal = level < LEVELS.length && (level === 0 || canMore) ? level + 1 : null;
+  const blocker = state === 'far' ? nextConcept(progress, course) : undefined;
+  const goal = !blocker && level < LEVELS.length && (level === 0 || canMore) ? level + 1 : null;
   const prereqs = allConcepts(course).filter(x => c.prereqs.includes(x.id));
   const unlocks = allConcepts(course).filter(x => x.prereqs.includes(c.id));
   return (
@@ -136,8 +135,10 @@ function ConceptDetail({ course, concept: c, canMore, canMake, onSelect, onStart
       <p className={`state ${state}`}>{level ? `第 ${level} 级，${LEVELS[level - 1].name}。评级 ${gradeOf(mark!.accuracy)}` : STATE[state]}</p>
       <h2>{c.name}</h2>
       <p><Rich text={c.summary} /></p>
-      <Levels course={course.id} concept={c} canMore={canMore} canMake={canMake} onStart={onStart} />
+      {blocker && <p className="lockd"><Lock />先通关「{blocker.name}」，这一关才会解锁</p>}
+      <Levels course={course.id} concept={c} canMore={canMore} canMake={canMake} locked={!!blocker} onStart={onStart} />
       <div className="acts">
+        {blocker && <Button onClick={() => onSelect(blocker.id)}>去闯「{blocker.name}」</Button>}
         {goal && <Button disabled={!c.lesson && !canMake} onClick={() => onStart(goal)}>{!c.lesson && !canMake ? '还没出题' : goal === 1 ? '开始学' : `升到第 ${goal} 级`}</Button>}
         {state === 'skipped'
           ? <Button variant="secondary" onClick={() => unskip(course.id, [c.id])}>取消跳过</Button>

@@ -6,7 +6,7 @@ import { coach, leaks } from '../shared/coach.ts';
 import { applyOutline, createTutor } from '../shared/tutor.ts';
 import { draw, moduleDeps, place } from '../src/layout.ts';
 import { findMath, mendTex, renderTex } from '../src/math.ts';
-import { courseGrade, gradeOf, levelsOf, merge, nextUpgrade, streak } from '../src/progress.ts';
+import { courseGrade, gradeOf, fruitState, levelsOf, merge, nextStep, nextUpgrade, streak } from '../src/progress.ts';
 
 const explain = '';
 const concept = (id: string, prereqs: string[] = []) => ({ id, name: id, type: 'concept' as const, summary: '', prereqs, keywords: [] });
@@ -72,10 +72,10 @@ test('知识图：节点不重叠，每条前置关系都有线且不穿过别�
 test('评级：按首次答对率，跳过的不计，没学完是暂评', () => {
   assert.deepEqual([100, 80, 60, 40, undefined].map(a => gradeOf(a)), ['S', 'A', 'B', 'C', null]);
   const c = course([{ id: 'm', name: '', objective: '', concepts: [concept('a'), concept('b'), concept('x')] }]);
-  const p = (marks: Record<string, { state: 'done' | 'skipped'; accuracy?: number }>) => ({ marks: { c: marks }, xp: 0, days: [] });
+  const p = (marks: Record<string, { state: 'done' | 'skipped'; accuracy?: number; levels?: number[] }>) => ({ marks: { c: marks }, xp: 0, days: [] });
   assert.equal(courseGrade(p({ a: { state: 'skipped' } }), c), null);
   assert.deepEqual(courseGrade(p({ a: { state: 'done', accuracy: 100 }, b: { state: 'done', accuracy: 60 } }), c), { letter: 'A', accuracy: 80, complete: false });
-  assert.equal(courseGrade(p({ a: { state: 'done', accuracy: 100 }, b: { state: 'skipped' }, x: { state: 'skipped' } }), c)!.complete, true);
+  assert.equal(courseGrade(p({ a: { state: 'done', accuracy: 100, levels: [100, 100, 100] }, b: { state: 'skipped' }, x: { state: 'skipped' } }), c)!.complete, true);
 });
 
 test('改树时，没变的知识点保留题目，变了的重新出题', () => {
@@ -236,4 +236,24 @@ test('出题：点开还在排队的关会插队，只出一次，并且存进�
   fail = '';
   const again = t.level(structuredClone(stored), 'x', 1); await tick(); open.get('x')!(); await again;
   assert.deepEqual([has(), stored.build.phase], ['abxy', 'ready']);
+});
+
+test('通关：三级全过才解锁下一关，跳过只放行，做过的成绩不丢', () => {
+  const c = course([{ id: 'm', name: '', objective: '', concepts: ['a', 'b', 'x'].map(id => concept(id)) }]);
+  const all = allConcepts(c);
+  const p = (x: object) => ({ marks: { c: x }, xp: 0, days: [] }) as Parameters<typeof merge>[0];
+  const look = (x: object) => all.map(k => fruitState(p(x), c, k)).join();
+  const step = (x: object, from?: number) => { const s = nextStep(p(x), c, from === undefined ? undefined : all[from]); return s && `${s.concept.id}${s.level}`; };
+  const lv = (...levels: number[]) => ({ state: 'done', levels, accuracy: 90 });
+  assert.equal(look({}), 'open,far,far');
+  assert.equal(look({ a: lv(90, 90) }), 'open,far,far');
+  assert.equal(step({ a: lv(90) }, 0), 'a2');
+  assert.equal(look({ a: lv(9, 9, 9) }), 'done,open,far');
+  assert.equal(step({ a: lv(9, 9, 9) }, 0), 'b1');
+  assert.equal(look({ a: { ...lv(90), pass: true } }), 'skipped,open,far');
+  assert.equal(step({ a: { ...lv(90), pass: true } }, 0), 'a2', '回来补跳过的关，接着升级');
+  assert.equal(step({ a: lv(90), b: lv(90) }, 1), 'a2', '旧进度：前面没通关，先回到前面');
+  assert.equal(step({ a: lv(9, 9, 9), b: lv(9, 9, 9), x: lv(9, 9, 9) }, 2), null);
+  const both = merge(p({ a: { state: 'skipped' } }), p({ a: lv(70) }));
+  assert.deepEqual([both.marks.c.a.pass, both.marks.c.a.levels], [true, [70]]);
 });
