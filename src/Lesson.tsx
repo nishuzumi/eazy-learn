@@ -5,8 +5,13 @@ import { answerText, ExerciseView, shuffle } from './exercises.tsx';
 import { Fruit } from './Fruit.tsx';
 import { Badge } from './Levels.tsx';
 import { finish, levelsOf, nextConcept, useProgress, gradeOf } from './progress.ts';
+import { Scenery } from './Scene.tsx';
 import { Rich } from './Rich.tsx';
 import { Tutor } from './Tutor.tsx';
+import { X } from 'lucide-react';
+import { Button } from './ui/button.tsx';
+import { Dialog } from './ui/dialog.tsx';
+import { Progress } from './ui/surface.tsx';
 
 // 助教开着还是收着，换下一节时保持不变。宽屏默认开在旁边，窄屏点开才出现。
 let tutorOpen = matchMedia('(min-width: 1081px)').matches;
@@ -32,8 +37,8 @@ export function Play(at: Where) {
       <h1>第 {level} 级：{LEVELS[level - 1].name}</h1>
       {error ? <p className="error" role="alert">{error}</p> : <p>正在按你的基础出更难的题，出好会存下来，下次直接学</p>}
       <div className="acts">
-        {error && <button className="primary" onClick={load}>再试一次</button>}
-        <button className="quiet" onClick={onExit}>先回课程</button>
+        {error && <Button onClick={load}>再试一次</Button>}
+        <Button variant="secondary" onClick={onExit}>先回课程</Button>
       </div>
     </div>
   );
@@ -106,12 +111,12 @@ function Lesson({ course, concept, level, steps, canAsk, onExit, onOpen }: Where
     <div className={`class ${canAsk && asking ? 'asking' : ''}`}>
     <div className="lesson">
       <header>
-        <button className="icon" aria-label="退出本节" onClick={() => (at ? setLeaving(true) : onExit())}>
-          <svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" /></svg>
-        </button>
-        <div className="bar" role="progressbar" aria-label="本节进度" aria-valuenow={at} aria-valuemax={queue.length}><i style={{ width: `${(at / queue.length) * 100}%` }} /></div>
+        <Button variant="ghost" size="icon" aria-label="退出本节" onClick={() => (at ? setLeaving(true) : onExit())}>
+          <X />
+        </Button>
+        <Progress aria-label="本节进度" value={at} max={queue.length} />
         <span className="combo">{combo > 1 ? `连对 ${combo}` : `${concept.name}，${LEVELS[level - 1].name}`}</span>
-        {canAsk && !asking && <button className="quiet" onClick={() => toggle(true)}>问助教</button>}
+        {canAsk && !asking && <Button variant="secondary" onClick={() => toggle(true)}>问助教</Button>}
       </header>
 
       <main ref={top}>
@@ -148,21 +153,17 @@ function Lesson({ course, concept, level, steps, canAsk, onExit, onOpen }: Where
               </div>
             </div>
           ) : (
-            !isCard && <button className="quiet" onClick={() => settle(false)}>不会，看答案</button>
+            !isCard && <Button variant="secondary" onClick={() => settle(false)}>不会，看答案</Button>
           )}
-          <button className="primary" disabled={!ready} onClick={primary}>{isCard ? '懂了' : checked ? '继续' : '检查'}</button>
+          <Button disabled={!ready} onClick={primary}>{isCard ? '懂了' : checked ? '继续' : '检查'}</Button>
         </div>
       </footer>
 
       {leaving && (
-        <div className="veil">
-          <div className="dialog" role="alertdialog" aria-label="退出本节">
-            <Fruit state="done" mood="sad" size={88} />
-            <h2>现在退出，这一节要重新开始</h2>
-            <button className="primary" autoFocus onClick={() => setLeaving(false)}>继续学</button>
-            <button className="quiet" onClick={onExit}>退出</button>
-          </div>
-        </div>
+        <Dialog title="现在退出，这一节要重新开始" onClose={() => setLeaving(false)} picture={<Fruit state="done" mood="sad" size={88} />}>
+          <Button autoFocus onClick={() => setLeaving(false)}>继续学</Button>
+          <Button variant="secondary" onClick={onExit}>退出</Button>
+        </Dialog>
       )}
     </div>
     {canAsk && (
@@ -188,21 +189,22 @@ function Finish({ course, concept, level, up, accuracy, xp, canAsk, onExit, onOp
   const progress = useProgress();
   const next = nextConcept(progress, course);
   const higher = canAsk && level < LEVELS.length ? level + 1 : null;
-  const climb = higher && <button className={next?.lesson ? 'quiet' : 'primary'} onClick={() => onOpen(concept.id, higher)}>挑战第 {higher} 级：{LEVELS[higher - 1].name}</button>;
+  const climb = higher && <Button variant={next?.lesson ? 'secondary' : 'default'} onClick={() => onOpen(concept.id, higher)}>挑战第 {higher} 级：{LEVELS[higher - 1].name}</Button>;
   return (
     <div className="lesson finish">
       <main>
+        <Scenery land={Math.max(0, course.modules.findIndex(m => m.concepts.includes(concept)))} />
         <div className={up ? 'ripe' : ''}><Badge level={level} state="done" size={190} /></div>
         <h1>{!up ? `又练了一遍「${concept.name}」` : level === 1 ? `学会了「${concept.name}」` : level === LEVELS.length ? `「${concept.name}」满级了` : `「${concept.name}」升到第 ${level} 级`}</h1>
         <dl><div><dt>首次答对</dt><dd>{accuracy}%</dd></div><div><dt>评级</dt><dd>{gradeOf(accuracy)}</dd></div><div><dt>经验</dt><dd>+{xp}</dd></div></dl>
         {level === 1 && <ul className="recap">{concept.keywords.map(k => <li key={k.term}><b><Rich text={k.term} /></b> <Rich text={k.def} /></li>)}</ul>}
       </main>
       <footer><div className="foot">
-        <button className="quiet" onClick={onExit}>回到课程</button>
+        <Button variant="secondary" onClick={onExit}>回到课程</Button>
         {climb}
         {next?.lesson
-          ? <button className="primary" onClick={() => onOpen(next.id)}>下一个：{next.name}</button>
-          : !climb && <button className="primary" onClick={onExit}>完成</button>}
+          ? <Button onClick={() => onOpen(next.id)}>下一个：{next.name}</Button>
+          : !climb && <Button onClick={onExit}>完成</Button>}
       </div></footer>
     </div>
   );

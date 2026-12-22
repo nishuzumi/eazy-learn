@@ -6,6 +6,7 @@ import { draw, homes, place, type Box, type Drawing } from './layout.ts';
 import { Rich } from './Rich.tsx';
 import { Badge } from './Levels.tsx';
 import { fruitState, levelsOf, useProgress, type FruitState } from './progress.ts';
+import { Button } from './ui/button.tsx';
 
 type Look = 'on' | 'near' | 'away' | '';
 type ConceptData = { label: string; state: FruitState; level: number; look: Look; color: number; keywords: string };
@@ -134,8 +135,8 @@ function Flow({ course, selected, onSelect }: { course: Course; selected: string
       <Background gap={22} size={1.6} />
       <Controls showInteractive={false} position="bottom-left" />
       <Panel position="top-left" className="legend">
-        <button className="tool" aria-pressed={keywords} onClick={() => setKeywords(!keywords)}>关键词</button>
-        {Object.keys(moved).length > 0 && <button className="tool" onClick={() => { setMoved({}); keep(spot, {}); }}>恢复排列</button>}
+        <Button variant="outline" size="sm" aria-pressed={keywords} onClick={() => setKeywords(!keywords)}>关键词</Button>
+        {Object.keys(moved).length > 0 && <Button variant="outline" size="sm" onClick={() => { setMoved({}); keep(spot, {}); }}>恢复排列</Button>}
         <span>箭头从先学的指向后学的，节点可以拖动</span>
       </Panel>
     </ReactFlow>

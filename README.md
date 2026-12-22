@@ -59,6 +59,8 @@ DeepTutor 连不上时会自动退回本机 agent，课程文件的 `outlineBy` 
 - `server/local-session.ts`：官方适配器默认跑在云端沙箱里，这个文件让它跑在本机，并沿用你自己的 `claude` 登录态。换 agent 或换成 Vercel Sandbox，只需要改这两个文件。
 - `shared/tutor.ts`：对话、画图、改图和出题的流程与提示词，两个版本共用。改图时没变的知识点会保留已经出好的题；中断后点「继续出题」会从缺的地方接着做。
 - `shared/course.ts`：课程文件格式，以及六种题型（选择、判断、填空、配对、排序、滑块估算）的定义和校验。
+- `src/ui/`：统一的界面组件，按 shadcn/ui 的写法（Radix + Tailwind），颜色在 `src/styles.css` 的 `@theme` 里接到柿学自己的配色。题目和关卡按钮是游戏元素，单独画。
+- `src/Scene.tsx`：柿子园的风景，七种地貌，浅色是白天，深色是夜晚。
 - `src/Canvas.tsx`、`src/layout.ts`：知识图画布（React Flow）和排版。
 - `src/api.ts` / `src/cloud.ts`：本地版和云端版的数据层，接口相同。
 - `data/`：你的课程和对话，只留在本机，不进 Git。学习进度只存在浏览器里。

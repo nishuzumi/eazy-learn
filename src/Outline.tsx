@@ -3,7 +3,10 @@ import { allConcepts, LEVELS, readable, type Concept, type Course, type Exercise
 import { Fruit } from './Fruit.tsx';
 import { Levels, Stop } from './Levels.tsx';
 import { counts, courseGrade, fruitState, gradeOf, GRADES, levelsOf, nextConcept, skip, unskip, useProgress } from './progress.ts';
+import { landOf, Prop, Ridge, Scenery } from './Scene.tsx';
 import { Rich } from './Rich.tsx';
+import { Button } from './ui/button.tsx';
+import { Badge, Card } from './ui/surface.tsx';
 
 /** 每个知识点一格的进度条，按章节分段。 */
 export function Cells({ course }: { course: Course }) {
@@ -42,22 +45,26 @@ export function Trail({ course, canMore, from, onStart, onFocus }: { course: Cou
   const toggle = (id: string) => { setOpen(open === id ? null : id); onFocus(open === id ? null : id); };
 
   return (
-    <div className="outline">
-      <section className="sum">
+    <div className="journey">
+      <div className="intro">
+      <Scenery low />
+      <Card className="sum">
         <div>
           <p><b>{n.done}</b> / {n.total} 关已通过{n.skipped > 0 && `，跳过 ${n.skipped} 关`}，等级 {n.levels} / {n.total * LEVELS.length}</p>
           <Cells course={course} />
           <details className="note"><summary>等级和评级怎么算</summary>每关三级，只有做题才能升级，跳过的关等级是 0，随时能回来补。评级看每一级第一次就答对的比例，重学取最好的一次，各级取平均：{GRADES.map(([l, min]) => (min ? `${l} ≥ ${min}%` : `${l} 更低`)).join('，')}。</details>
         </div>
         <Grade course={course} />
-      </section>
+      </Card>
+      </div>
       {course.modules.map((m, k) => {
         const left = m.concepts.filter(c => !progress.marks[course.id]?.[c.id]).map(c => c.id);
         return (
-          <section key={m.id}>
-            <header className={`chapter k${k % 7}`}>
+          <section key={m.id} className={landOf(k)}>
+            {k > 0 && <Ridge n={k} />}
+            <header className="chapter">
               <div><h2>{m.name}</h2><p><Rich text={m.objective} /></p></div>
-              {left.length > 0 && <button onClick={() => skip(course.id, left)}>跳过这章</button>}
+              {left.length > 0 && <Button variant="clear" size="md" onClick={() => skip(course.id, left)}>跳过这章</Button>}
             </header>
             <ol className="trail">
               {m.concepts.map(c => {
@@ -66,10 +73,14 @@ export function Trail({ course, canMore, from, onStart, onFocus }: { course: Cou
                 const mark = progress.marks[course.id]?.[c.id];
                 const level = levelsOf(mark).length;
                 const x = swayAt(i);
-                const last = c === m.concepts.at(-1);
+                const end = i === all.length - 1;
+                const turn = c === m.concepts.at(-1);
+                const free = x < 0 ? 'l' : 'r';
                 const ahead = all.slice(0, i).filter(p => !progress.marks[course.id]?.[p.id]).map(p => p.id);
                 return (
                   <li key={c.id} ref={c.id === target ? here : undefined}>
+                    {c.id !== now && <Prop land={k} n={i} side={free} />}
+                    <Prop land={k} n={i + 2} side={free === 'l' ? 'r' : 'l'} far />
                     <div className={`spot ${x < 0 ? 'flip' : ''}`} style={{ '--x': `${x}px` } as CSSProperties}>
                       <Stop level={level} state={state} now={c.id === now} open={open === c.id} name={c.name} onClick={() => toggle(c.id)} />
                       <div className="plate" onClick={() => toggle(c.id)}>
@@ -79,7 +90,7 @@ export function Trail({ course, canMore, from, onStart, onFocus }: { course: Cou
                       {c.id === now && <span className="mate"><Fruit state="done" mood="happy" size={58} /></span>}
                     </div>
                     {open === c.id && <Station course={course} concept={c} canMore={canMore} ahead={ahead} onStart={level => onStart(c.id, level)} />}
-                    {!last && <svg className={`road ${mark ? 'walked' : ''}`} viewBox="-100 0 200 44" aria-hidden="true"><path d={`M${x},-6 C${x},22 ${swayAt(i + 1)},22 ${swayAt(i + 1)},50`} /></svg>}
+                    {!end && <Road from={x} to={swayAt(i + 1)} walked={!!mark} turn={turn} />}
                   </li>
                 );
               })}
@@ -87,7 +98,22 @@ export function Trail({ course, canMore, from, onStart, onFocus }: { course: Cou
           </section>
         );
       })}
+      <footer className={`goal ${landOf(course.modules.length - 1)}`}>
+        <Fruit state={n.done === n.total ? 'done' : 'far'} mood={n.done === n.total ? 'wow' : 'happy'} size={84} />
+        <p><b>{n.done === n.total ? '这条路走完了' : '终点'}</b>{n.done < n.total && <><br />还有 {n.total - n.done} 关等你做题点亮</>}</p>
+      </footer>
     </div>
+  );
+}
+
+/** 两关之间的小路。turn 是一章的最后一段，要长一些，一直通到下一片地貌的坡后面。 */
+function Road({ from, to, walked, turn }: { from: number; to: number; walked: boolean; turn: boolean }) {
+  const h = turn ? 150 : 44;
+  const d = `M${from},-44 V-8 C${from},${h / 2} ${to},${h / 2} ${to},${h + 8} V${h + 40}`;
+  return (
+    <svg className={`road ${walked ? 'walked' : ''} ${turn ? 'turn' : ''}`} style={{ height: h }} viewBox={`-100 0 200 ${h}`} aria-hidden="true">
+      <path className="edge" d={d} /><path className="top" d={d} /><path className="step" d={d} />
+    </svg>
   );
 }
 
@@ -102,16 +128,16 @@ function Station({ course, concept: c, canMore, ahead, onStart }: { course: Cour
   const asks = c.lesson?.filter((s): s is Exercise => s.kind !== 'card') ?? [];
   const needs = allConcepts(course).filter(x => c.prereqs.includes(x.id));
   return (
-    <div className="station" ref={box}>
+    <Card className="station" ref={box}>
       <p><Rich text={c.summary} /></p>
       {needs.length > 0 && <p className="note">前置知识：{needs.map(x => x.name).join('、')}</p>}
       <Levels course={course.id} concept={c} canMore={canMore} onStart={onStart} />
       {state !== 'done' && (
         <div className="acts">
-          {ahead.length > 0 && <button className="quiet" onClick={() => skip(course.id, ahead)}>跳到这一关</button>}
+          {ahead.length > 0 && <Button variant="secondary" onClick={() => skip(course.id, ahead)}>跳到这一关</Button>}
           {state === 'skipped'
-            ? <button className="quiet" onClick={() => unskip(course.id, [c.id])}>取消跳过</button>
-            : <button className="quiet" onClick={() => skip(course.id, [c.id])}>跳过这一关</button>}
+            ? <Button variant="secondary" onClick={() => unskip(course.id, [c.id])}>取消跳过</Button>
+            : <Button variant="secondary" onClick={() => skip(course.id, [c.id])}>跳过这一关</Button>}
         </div>
       )}
       <details>
@@ -128,13 +154,13 @@ function Station({ course, concept: c, canMore, ahead, onStart }: { course: Cour
           ))}
           {asks.length > 0 && (
             <div className="page">
-              <h3>第 1 级的 {asks.length} 道题<button className="link" aria-pressed={answers} onClick={() => setAnswers(!answers)}>{answers ? '收起答案' : '显示答案'}</button></h3>
+              <h3>第 1 级的 {asks.length} 道题<Button variant="link" aria-pressed={answers} onClick={() => setAnswers(!answers)}>{answers ? '收起答案' : '显示答案'}</Button></h3>
               <ol>{asks.map((s, i) => <li key={i}><Question step={s} answers={answers} /></li>)}</ol>
             </div>
           )}
         </div>
       </details>
-    </div>
+    </Card>
   );
 }
 
@@ -172,11 +198,13 @@ const PHASE: Record<Course['build']['phase'], string> = { empty: '', draft: '还
 function CourseCard({ course: c, onOpen }: { course: Course; onOpen: () => void }) {
   const n = counts(useProgress(), c);
   return (
-    <button className="course" onClick={onOpen}>
+    <Card asChild><button className="course" onClick={onOpen}>
+      <span className="cover"><Scenery low land={[...c.id].reduce((a, x) => a + x.charCodeAt(0), 0) % 7} /></span>
       <span className="head"><span><b>{c.title}</b><small>{c.subtitle}</small></span><Grade course={c} /></span>
       <Cells course={c} />
-      <small>{n.done} / {n.total} 已学会{n.skipped > 0 && `，跳过 ${n.skipped}`}{PHASE[c.build.phase] && `，${PHASE[c.build.phase]}`}</small>
+      <small>{n.done} / {n.total} 已学会{n.skipped > 0 && `，跳过 ${n.skipped}`}</small>
+      {PHASE[c.build.phase] && <Badge variant="secondary">{PHASE[c.build.phase]}</Badge>}
       <small>{c.modules.map((m: Module) => m.name).join('、')}</small>
-    </button>
+    </button></Card>
   );
 }

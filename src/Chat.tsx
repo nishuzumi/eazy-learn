@@ -2,6 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Message } from '../shared/course.ts';
 import { Fruit } from './Fruit.tsx';
 import { Rich } from './Rich.tsx';
+import { ArrowUp } from 'lucide-react';
+import { Button } from './ui/button.tsx';
+import { Textarea } from './ui/surface.tsx';
 
 /** 没发出去的草稿。云端网页更新时会重新加载，靠它把草稿放回来。 */
 export const draft = { text: '' };
@@ -36,7 +39,7 @@ export function Composer({ placeholder, disabled, autoFocus, temporary, tag, onS
   return (
     <form className="composer" onSubmit={e => { e.preventDefault(); void send(); }}>
       {tag}
-      <textarea aria-label={placeholder} rows={2} value={text} maxLength={4000} placeholder={placeholder} autoFocus={autoFocus}
+      <Textarea aria-label={placeholder} rows={2} value={text} maxLength={4000} placeholder={placeholder} autoFocus={autoFocus}
         onChange={e => setText(e.target.value)}
         onKeyDown={e => {
           // isComposing：中文输入法选字时的回车不算发送。
@@ -45,7 +48,7 @@ export function Composer({ placeholder, disabled, autoFocus, temporary, tag, onS
             void send();
           }
         }} />
-      <button className="send" aria-label="发送" disabled={off}><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" /></svg></button>
+      <Button size="icon" className="send" aria-label="发送" disabled={off}><ArrowUp strokeWidth={3} /></Button>
       {error && <p className="error" role="alert">{error}</p>}
     </form>
   );

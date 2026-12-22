@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import tailwind from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
@@ -13,12 +14,12 @@ const slimKatex = {
 export default defineConfig(({ mode }) =>
   mode === 'cloud'
     ? {
-        plugins: [slimKatex, react(), viteSingleFile()],
+        plugins: [slimKatex, tailwind(), react(), viteSingleFile()],
         resolve: { alias: [{ find: /^\.\/api\.ts$/, replacement: new URL('./src/cloud.ts', import.meta.url).pathname }] },
         build: { outDir: 'dist-cloud' },
       }
     : {
-        plugins: [slimKatex, react()],
+        plugins: [slimKatex, tailwind(), react()],
         server: { proxy: { '/api': `http://127.0.0.1:${process.env.PORT ?? 8787}` } },
       },
 );
