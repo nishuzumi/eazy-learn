@@ -7,15 +7,23 @@ import { boot, getStatus, importCourse, listCourses, listExamples, openExample, 
 import { Composer } from './Chat.tsx';
 import { Fruit } from './Fruit.tsx';
 import { counts, streak, useProgress } from './progress.ts';
-import { Study } from './Study.tsx';
+import { Courses } from './Outline.tsx';
+import { Study, type View } from './Study.tsx';
 
-/** 路由只有两种：空地址是新对话，#c-<课程 id> 是一次学习。 */
-const fromHash = () => /^#c-([a-z0-9-]+)$/.exec(location.hash)?.[1] ?? null;
-const go = (id: string | null) => { location.hash = id ? `c-${id}` : ''; };
+/** 路由：空地址是新对话，#courses 是全部课程，#c-<id> 是一门课的知识图，#read-<id> 是它的内容。 */
+type Route = { page: 'new' | 'courses' } | { page: 'course'; id: string; view: View };
+function fromHash(): Route {
+  if (location.hash === '#courses') return { page: 'courses' };
+  const m = /^#(c|read)-([a-z0-9-]+)$/.exec(location.hash);
+  return m ? { page: 'course', id: m[2], view: m[1] === 'c' ? 'graph' : 'read' } : { page: 'new' };
+}
+const go = (hash: string) => { location.hash = hash; };
+const goCourse = (id: string, view: View = 'graph') => go(`${view === 'graph' ? 'c' : 'read'}-${id}`);
 
 function App() {
   const progress = useProgress();
-  const [id, setId] = useState(fromHash);
+  const [route, setRoute] = useState(fromHash);
+  const id = route.page === 'course' ? route.id : null;
   const [courses, setCourses] = useState<Listed[] | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState('');
@@ -27,20 +35,19 @@ function App() {
   useEffect(() => {
     void reload();
     getStatus().then(setStatus, () => {});
-    const on = () => { setId(fromHash()); setMenu(false); void reload(); };
+    const on = () => { setRoute(fromHash()); setMenu(false); void reload(); };
     addEventListener('hashchange', on);
     return () => removeEventListener('hashchange', on);
   }, []);
 
   const owner = status?.canCreate ?? true;
-  const open = (job: Promise<{ id: string }>) => job.then(r => go(r.id), e => setError(e.message));
+  const open = (job: Promise<{ id: string }>) => job.then(r => goCourse(r.id), e => setError(e.message));
   const drop = async (cid: string) => {
     setRemoving(null);
-    await removeCourse(cid).then(() => { if (cid === id) go(null); return reload(); }, e => setError(e.message));
+    await removeCourse(cid).then(() => { if (cid === id) go(''); return reload(); }, e => setError(e.message));
   };
 
   const mine = (courses ?? []).filter(c => c.mine);
-  const others = (courses ?? []).filter(c => !c.mine);
   const row = (c: Listed) => {
     const n = counts(progress, c);
     return (
@@ -49,7 +56,7 @@ function App() {
           <div className="sure"><span>删除「{c.title}」？</span><button onClick={() => drop(c.id)}>删除</button><button autoFocus onClick={() => setRemoving(null)}>保留</button></div>
         ) : (
           <>
-            <button className="go" aria-current={c.id === id} onClick={() => go(c.id)}><span>{c.title}</span>{n.total > 0 && <small>{n.done}/{n.total}</small>}</button>
+            <button className="go" aria-current={c.id === id} onClick={() => goCourse(c.id)}><span>{c.title}</span>{n.total > 0 && <small>{n.done}/{n.total}</small>}</button>
             {c.mine && <button className="del" aria-label={`删除${c.title}`} onClick={() => setRemoving(c.id)}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button>}
           </>
         )}
@@ -61,12 +68,12 @@ function App() {
     <div className={`app ${menu ? 'menu' : ''}`}>
       <button className="icon burger" aria-label="菜单" aria-expanded={menu} onClick={() => setMenu(!menu)}><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
       <nav className="side">
-        <button className="logo" onClick={() => go(null)}><Fruit state="done" mood="happy" size={30} />柿学</button>
-        {owner && <button className="new" aria-current={!id} onClick={() => go(null)}>新的学习</button>}
-        <h2>我的课程</h2>
+        <button className="logo" onClick={() => go('')}><Fruit state="done" mood="happy" size={30} />柿学</button>
+        {owner && <button className="new" aria-current={route.page === 'new'} onClick={() => go('')}>新的学习</button>}
+        <button aria-current={route.page === 'courses'} onClick={() => go('courses')}>全部课程</button>
+        <h2>学习对话</h2>
         <ul>{mine.map(row)}</ul>
-        {!mine.length && !error && <p className="note">{courses ? '还没有课程' : '正在读取…'}</p>}
-        {others.length > 0 && <><h2>课程库</h2><ul>{others.map(row)}</ul></>}
+        {!mine.length && !error && <p className="note">{courses ? '还没有对话' : '正在读取…'}</p>}
         {error && <p className="error" role="alert">{error}</p>}
         <footer>
           {owner && <button onClick={() => file.current!.click()}>导入课程</button>}
@@ -79,21 +86,34 @@ function App() {
           {status?.planner && <p className="note">大纲：{status.planner}</p>}
         </footer>
       </nav>
-      <main className="main">{id ? <Study key={id} id={id} status={status} onChanged={reload} /> : <Start owner={owner} onOpen={open} />}</main>
+      <main className="main">
+        {route.page === 'course' ? <Study key={route.id} id={route.id} view={route.view} onView={v => goCourse(route.id, v)} status={status} onChanged={reload} />
+          : route.page === 'courses' || !owner ? <Courses courses={courses} onOpen={cid => goCourse(cid, 'read')}><Examples have={courses} onOpen={open} /></Courses>
+          : <Start onOpen={open} />}
+      </main>
     </div>
   );
 }
 
-function Start({ owner, onOpen }: { owner: boolean; onOpen: (job: Promise<{ id: string }>) => void }) {
-  const [examples, setExamples] = useState<Example[]>([]);
-  useEffect(() => { listExamples().then(setExamples, () => {}); }, []);
+type Open = (job: Promise<{ id: string }>) => void;
+
+function Start({ onOpen }: { onOpen: Open }) {
   return (
     <div className="center">
-      <h1><Fruit state="done" mood="happy" size={52} />{owner ? '想学点什么？' : '从侧栏选一门课'}</h1>
-      {owner && <Composer autoFocus placeholder="说说你想学的东西，以及你现在的基础" onSend={text => startSession(text).then(r => go(r.id))} />}
-      {examples.map(e => <p className="note" key={e.id}>想先看看成品？<button className="link" onClick={() => onOpen(openExample(e.id))}>打开示例：{e.title}</button></p>)}
+      <h1><Fruit state="done" mood="happy" size={52} />想学点什么？</h1>
+      <Composer autoFocus placeholder="说说你想学的东西，以及你现在的基础" onSend={text => startSession(text).then(r => goCourse(r.id))} />
+      <Examples onOpen={onOpen} />
     </div>
   );
+}
+
+/** 示例课入口；已经在列表里的不再重复。 */
+function Examples({ have, onOpen }: { have?: Listed[] | null; onOpen: Open }) {
+  const [examples, setExamples] = useState<Example[]>([]);
+  useEffect(() => { listExamples().then(setExamples, () => {}); }, []);
+  return examples.filter(e => !have?.some(c => c.id === e.id)).map(e => (
+    <p className="note" key={e.id}>想先看看成品？<button className="link" onClick={() => onOpen(openExample(e.id))}>打开示例：{e.title}</button></p>
+  ));
 }
 
 boot(() => createRoot(document.getElementById('root')!).render(<App />));

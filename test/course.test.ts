@@ -3,8 +3,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { allConcepts, cleanPrereqs, Course, stepProblem, type Module, type Step } from '../shared/course.ts';
 import { applyOutline } from '../shared/tutor.ts';
-import { keywordId, layoutTree } from '../src/layout.ts';
-import { merge, streak } from '../src/progress.ts';
+import { layoutGraph } from '../src/layout.ts';
+import { courseGrade, gradeOf, merge, streak } from '../src/progress.ts';
 
 const explain = '';
 const concept = (id: string, prereqs: string[] = []) => ({ id, name: id, type: 'concept' as const, summary: '', prereqs, keywords: [] });
@@ -41,21 +41,32 @@ const course = (modules: Module[]): Course => ({
   format: 'shixue-course@1', id: 'c', title: '', subtitle: '', topic: '', audience: '', createdAt: '', outlineBy: 'agent', modules, build: { phase: 'empty', message: '' },
 });
 
-test('画布上的节点不重叠，收起的分支不占位', () => {
-  const modules: Module[] = [1, 4, 2].map((n, i) => ({
-    id: `m${i}`, name: '', objective: '',
-    concepts: Array.from({ length: n }, (_, k) => ({ ...concept(`${i}-${k}`), keywords: [{ term: 'a', def: '' }, { term: 'b', def: '' }] })),
-  }));
-  const trunk = ['root', 'm0', 'm1', 'm2'];
-  for (const open of [trunk, [...trunk, '0-0', '1-2'], [...trunk, ...allConcepts(course(modules)).map(c => c.id)]]) {
-    const nodes = layoutTree(course(modules), new Set(open));
-    for (const [i, a] of nodes.entries()) for (const b of nodes.slice(i + 1)) {
-      const apart = a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
-      assert.ok(apart, `${a.id} 和 ${b.id} 重叠`);
+test('知识图：节点不重叠，独立章节并排，前置章节在上面，每条前置关系都有线', () => {
+  const quantum = Course.parse(JSON.parse(readFileSync('examples/quantum-101.json', 'utf8')));
+  const mod = (id: string, concepts: Module['concepts']): Module => ({ id, name: '', objective: '', concepts });
+  const fork = course([mod('a', [concept('a1'), concept('a2', ['a1'])]), mod('b', [concept('b1', ['a2'])]), mod('c', [concept('c1', ['a1']), concept('c2'), concept('c3', ['c1'])]), mod('d', [concept('d1', ['b1', 'c3', 'a1'])])]);
+  for (const c of [quantum, fork]) for (const cols of [2, 4]) for (const open of [[], allConcepts(c).map(k => k.id)]) {
+    const { nodes, edges } = layoutGraph(c, new Set(open), cols);
+    for (const kind of ['module', 'concept']) {
+      const same = nodes.filter(n => n.kind === kind);
+      for (const [i, a] of same.entries()) for (const b of same.slice(i + 1)) {
+        assert.ok(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y, `${a.id} 和 ${b.id} 重叠`);
+      }
     }
-    assert.equal(nodes.some(n => n.id === keywordId('0-0', 0)), open.includes('0-0'));
+    assert.equal(edges.length, allConcepts(c).flatMap(k => k.prereqs).length);
+    assert.ok(edges.every(e => !/NaN|undefined/.test(e.path)));
   }
-  assert.equal(layoutTree(course(modules), new Set(['root'])).length, 4);
+  const y = (id: string) => layoutGraph(fork, new Set()).nodes.find(n => n.id === id)!.y;
+  assert.ok(y('a') < y('b') && y('b') === y('c') && y('c') < y('d'));
+});
+
+test('评级：按首次答对率，跳过的不计，没学完是暂评', () => {
+  assert.deepEqual([100, 80, 60, 40, undefined].map(a => gradeOf(a)), ['S', 'A', 'B', 'C', null]);
+  const c = course([{ id: 'm', name: '', objective: '', concepts: [concept('a'), concept('b'), concept('x')] }]);
+  const p = (marks: Record<string, { state: 'done' | 'skipped'; accuracy?: number }>) => ({ marks: { c: marks }, xp: 0, days: [] });
+  assert.equal(courseGrade(p({ a: { state: 'skipped' } }), c), null);
+  assert.deepEqual(courseGrade(p({ a: { state: 'done', accuracy: 100 }, b: { state: 'done', accuracy: 60 } }), c), { letter: 'A', accuracy: 80, complete: false });
+  assert.equal(courseGrade(p({ a: { state: 'done', accuracy: 100 }, b: { state: 'skipped' }, x: { state: 'skipped' } }), c)!.complete, true);
 });
 
 test('改树时，没变的知识点保留题目，变了的重新出题', () => {

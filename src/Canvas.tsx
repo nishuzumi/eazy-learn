@@ -1,83 +1,73 @@
 import '@xyflow/react/dist/style.css';
-import { Background, Controls, Handle, MarkerType, Panel, Position, ReactFlow, ReactFlowProvider, useReactFlow, BaseEdge, type Edge, type EdgeProps, type Node, type NodeProps } from '@xyflow/react';
+import { Background, BaseEdge, Controls, Handle, MarkerType, Panel, Position, ReactFlow, ReactFlowProvider, useReactFlow, type Edge, type EdgeProps, type Node, type NodeProps } from '@xyflow/react';
 import { useEffect, useMemo, useState } from 'react';
-import { allConcepts, type Course } from '../shared/course.ts';
-import { keywordId, layoutTree, type TreeNode } from './layout.ts';
-import { fruitState, useProgress, type FruitState } from './progress.ts';
+import { allConcepts, type Course, type Keyword } from '../shared/course.ts';
+import { layoutGraph } from './layout.ts';
+import { fruitState, gradeOf, STATE_NAME, useProgress, type FruitState } from './progress.ts';
 
-type Data = {
-  label: string;
-  note?: string;
-  kind: TreeNode['kind'];
-  state?: FruitState;
-  on: boolean;
-  needed: boolean;
-  hidden: number;
-  open: boolean;
-  onToggle?: () => void;
-};
-const MARK: Record<FruitState, string> = { done: '已学会', skipped: '已跳过', open: '可以学', far: '先修未学' };
+type Look = 'on' | 'near' | 'away' | '';
+type ConceptData = { label: string; state: FruitState; grade: string; look: Look; keywords: Keyword[]; open: boolean; onToggle: () => void };
+type ModuleData = { label: string; done: number; total: number; look: Look };
 
-function Box({ data: d }: NodeProps<Node<Data>>) {
+const Ports = () => (
+  <>
+    <Handle type="target" position={Position.Top} isConnectable={false} />
+    <Handle type="source" position={Position.Bottom} isConnectable={false} />
+  </>
+);
+
+export const Mark = ({ state }: { state: FruitState }) => (
+  <i className={`mark ${state}`} role="img" aria-label={STATE_NAME[state]}>{state === 'done' && <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg>}</i>
+);
+
+function ConceptBox({ data: d }: NodeProps<Node<ConceptData>>) {
   return (
-    <div className={`box ${d.kind} ${d.state ?? ''} ${d.on ? 'on' : ''} ${d.needed ? 'needed' : ''}`}>
-      <Handle type="target" position={Position.Left} isConnectable={false} />
-      {d.state && <i className="mark" role="img" aria-label={MARK[d.state]}>{d.state === 'done' && <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg>}</i>}
-      <span><b>{d.label}</b>{d.note && <small>{d.note}</small>}</span>
-      {d.onToggle && (
-        <button className="fold nodrag" aria-expanded={d.open} aria-label={`${d.open ? '收起' : '展开'}${d.label}`}
-          onClick={e => { e.stopPropagation(); d.onToggle!(); }}>{d.open ? '−' : d.hidden}</button>
+    <div className={`box concept ${d.state} ${d.look}`}>
+      <Ports />
+      <div className="face-row"><Mark state={d.state} /><b>{d.label}</b>{d.grade && <em>{d.grade}</em>}</div>
+      {d.open && <ul>{d.keywords.map(k => <li key={k.term} title={k.def}>{k.term}</li>)}</ul>}
+      {d.keywords.length > 0 && (
+        <button className="fold nodrag" aria-expanded={d.open} aria-label={`${d.open ? '收起' : '展开'}${d.label}的关键词`}
+          onClick={e => { e.stopPropagation(); d.onToggle(); }}>{d.open ? '−' : '+'}</button>
       )}
-      <Handle type="source" position={Position.Right} isConnectable={false} />
-      <Handle type="target" id="side" position={Position.Right} isConnectable={false} />
     </div>
   );
 }
-/** 知识点都在同一列，先修线从右侧绕一个弯，不穿过节点。 */
-function Prereq({ sourceX: x, sourceY: a, targetX, targetY: b, markerEnd }: EdgeProps) {
-  const bend = x + Math.min(50 + Math.abs(b - a) * 0.12, 110);
-  return <BaseEdge path={`M${x + 14},${a} C${bend},${a} ${bend},${b} ${targetX + 16},${b}`} markerEnd={markerEnd} />;
+function ModuleBox({ data: d }: NodeProps<Node<ModuleData>>) {
+  return <div className={`box module ${d.look}`}><Ports /><span><b>{d.label}</b><small>{d.done} / {d.total}</small></span></div>;
 }
-const nodeTypes = { box: Box };
-const edgeTypes = { prereq: Prereq };
+const Line = ({ data, markerEnd }: EdgeProps<Edge<{ path: string }>>) => <BaseEdge path={data!.path} markerEnd={markerEnd} />;
+
+const nodeTypes = { concept: ConceptBox, module: ModuleBox, extent: () => null };
+const edgeTypes = { line: Line };
 // 四边给浮动按钮留出位置。
-const FIT = { padding: { top: '64px', bottom: '92px', left: '24px', right: '36px' }, maxZoom: 1.1 } as const;
+const FIT = { padding: { top: '64px', bottom: '92px', left: '24px', right: '24px' }, maxZoom: 1.1 } as const;
 
 function Flow({ course, selected, onSelect }: { course: Course; selected: string | null; onSelect: (id: string | null) => void }) {
   const progress = useProgress();
   const flow = useReactFlow();
-  const trunk = useMemo(() => ['root', ...course.modules.map(m => m.id)], [course.modules]);
-  const shape = allConcepts(course).map(c => c.id).join();
-  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(trunk));
-  const allOpen = allConcepts(course).every(c => open.has(c.id));
+  const all = allConcepts(course);
+  const shape = all.map(c => `${c.id}<${c.prereqs}`).join();
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const allOpen = all.every(c => open.has(c.id));
+  const [narrow] = useState(() => matchMedia('(max-width: 760px)').matches);
+  const graph = useMemo(() => layoutGraph(course, open, narrow ? 2 : 4), [course, open]);
 
-  // agent 改了树：新分支默认展开，并重新适配视野。
+  // agent 改了图，或者整体展开收起：重新适配视野。
   useEffect(() => {
-    setOpen(o => new Set([...o, ...trunk]));
     const t = setTimeout(() => void flow.fitView({ ...FIT, duration: 300 }), 60);
     return () => clearTimeout(t);
-  }, [shape]);
-
-  const tree = useMemo(() => layoutTree(course, open), [course, open]);
-
-  const toggle = (id: string) => {
-    const next = new Set(open);
-    if (!next.delete(id)) next.add(id);
-    // 让被点的节点停在原地，其余节点围着它展开。
-    const y = (t: TreeNode[]) => t.find(n => n.id === id)!.y;
-    const v = flow.getViewport();
-    void flow.setViewport({ ...v, y: v.y - (y(layoutTree(course, next)) - y(tree)) * v.zoom });
-    setOpen(next);
-  };
+  }, [shape, allOpen]);
 
   // 详情卡会盖住画布一角：把选中的节点挪到没被盖住的地方。
   useEffect(() => {
-    const n = tree.find(n => n.id === selected);
+    const n = graph.nodes.find(n => n.id === selected);
     const card = document.querySelector('.detail')?.getBoundingClientRect();
     const area = document.querySelector('.react-flow')?.getBoundingClientRect();
     if (!n || !card || !area) return;
     const v = flow.getViewport();
-    const [left, right] = [n.x * v.zoom + v.x, (n.x + n.width + 90) * v.zoom + v.x]; // 90：先修线绕弯的宽度
+    const wide = n.kind === 'module' ? 160 : n.width;
+    const [left, right] = [n.x * v.zoom + v.x, (n.x + wide) * v.zoom + v.x + 16];
     const [top, bottom] = [n.y * v.zoom + v.y, (n.y + n.height) * v.zoom + v.y];
     const sheet = card.width >= area.width - 1; // 窄屏时详情从底部升起
     const maxX = sheet ? area.width : card.left - area.left - 12;
@@ -87,57 +77,65 @@ function Flow({ course, selected, onSelect }: { course: Course; selected: string
     if (dx || dy) void flow.setViewport({ ...v, x: v.x + dx, y: v.y + dy }, { duration: 250 });
   }, [selected]);
 
-  const chosen = allConcepts(course).find(c => c.id === selected);
-  const nodes: Node<Data>[] = useMemo(() => {
-    const text = new Map<string, { label: string; note?: string; state?: FruitState }>([['root', { label: course.title }]]);
-    for (const m of course.modules) {
-      text.set(m.id, { label: m.name });
-      for (const c of m.concepts) {
-        text.set(c.id, { label: c.name, state: fruitState(progress, course, c) });
-        c.keywords.forEach((k, i) => text.set(keywordId(c.id, i), { label: k.term, note: k.def }));
-      }
-    }
-    return tree.map(n => ({
-      id: n.id,
-      type: 'box',
-      position: { x: n.x, y: n.y },
-      width: n.width,
-      height: n.height,
-      data: {
-        ...text.get(n.id)!,
-        kind: n.kind,
-        on: n.id === selected,
-        needed: chosen?.prereqs.includes(n.id) ?? false,
-        hidden: n.children,
-        open: open.has(n.id),
-        onToggle: n.children && n.kind !== 'root' ? () => toggle(n.id) : undefined,
-      },
-    }));
-  }, [tree, course, progress, selected]);
+  // 选中一个知识点时，只突出它的前置和它能解锁的；选中章节时，突出连到本章的线。
+  const focus = useMemo(() => {
+    if (!selected) return null;
+    const inside = new Set(course.modules.find(m => m.id === selected)?.concepts.map(c => c.id) ?? [selected]);
+    const lines = graph.edges.filter(e => inside.has(e.source) || inside.has(e.target));
+    return { inside, lines: new Set(lines.map(e => e.id)), near: new Set(lines.flatMap(e => [e.source, e.target])) };
+  }, [graph, selected]);
 
-  const edges: Edge[] = useMemo(() => {
-    const visible = new Set(tree.map(n => n.id));
-    return [
-      ...tree.filter(n => n.parent).map(n => ({ id: `e-${n.id}`, source: n.parent!, target: n.id, className: n.kind })),
-      ...(chosen && visible.has(chosen.id) ? chosen.prereqs.filter(p => visible.has(p)).map(p => ({
-        id: `p-${p}`, source: p, target: chosen.id, targetHandle: 'side', type: 'prereq', className: 'prereq', zIndex: 5,
-        markerEnd: { type: MarkerType.ArrowClosed, color: 'var(--act)', width: 14, height: 14 },
-      })) : []),
-    ];
-  }, [tree, chosen]);
+  const nodes: Node[] = useMemo(() => {
+    const concepts = new Map(all.map(c => [c.id, c]));
+    const modules = new Map(course.modules.map(m => [m.id, m]));
+    // 看不见的一块，撑到绕行线的外沿：适配视野时只认节点，不认线。
+    const extent: Node = { id: '_extent', type: 'extent', position: { x: 0, y: 0 }, width: graph.width, height: graph.height, zIndex: -2, data: {}, style: { pointerEvents: 'none' } };
+    return [extent, ...graph.nodes.map(({ id, kind, x, y, width, height }) => {
+      const base = { id, position: { x, y }, width, height };
+      if (kind === 'module') {
+        const m = modules.get(id)!;
+        const done = m.concepts.filter(c => fruitState(progress, course, c) === 'done').length;
+        return { ...base, type: 'module', zIndex: -1, data: { label: m.name, done, total: m.concepts.length, look: id === selected ? 'on' : '' } satisfies ModuleData };
+      }
+      const c = concepts.get(id)!;
+      const look: Look = !focus ? '' : focus.inside.has(id) ? (id === selected ? 'on' : '') : focus.near.has(id) ? 'near' : 'away';
+      return {
+        ...base,
+        type: 'concept',
+        data: {
+          label: c.name,
+          state: fruitState(progress, course, c),
+          grade: gradeOf(progress.marks[course.id]?.[id]?.accuracy) ?? '',
+          look,
+          keywords: c.keywords,
+          open: open.has(id),
+          onToggle: () => setOpen(o => { const next = new Set(o); if (!next.delete(id)) next.add(id); return next; }),
+        } satisfies ConceptData,
+      };
+    })];
+  }, [graph, course, progress, focus, selected]);
+
+  const edges: Edge[] = useMemo(() => graph.edges.map(e => {
+    const hot = focus?.lines.has(e.id);
+    return {
+      ...e,
+      type: 'line',
+      className: !focus ? '' : hot ? 'hot' : 'away',
+      zIndex: hot ? 1 : 0,
+      data: { path: e.path },
+      markerEnd: { type: MarkerType.ArrowClosed, color: hot ? 'var(--act)' : 'var(--xy-edge-stroke)', width: 13, height: 13 },
+    };
+  }), [graph, focus]);
 
   return (
     <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} nodesDraggable={false} nodesConnectable={false}
       elementsSelectable={false} minZoom={0.2} maxZoom={2} fitView fitViewOptions={FIT}
-      onNodeClick={(_, n) => {
-        const kind = (n.data as Data).kind;
-        onSelect(kind === 'root' ? null : kind === 'keyword' ? n.id.split('/')[0] : n.id);
-      }}
-      onPaneClick={() => onSelect(null)}>
+      onNodeClick={(_, n) => onSelect(n.id)} onPaneClick={() => onSelect(null)}>
       <Background gap={22} size={1.6} />
       <Controls showInteractive={false} position="bottom-left" />
-      <Panel position="top-left">
-        <button className="tool" onClick={() => setOpen(new Set(allOpen ? trunk : [...trunk, ...allConcepts(course).map(c => c.id)]))}>{allOpen ? '收起关键词' : '展开全部关键词'}</button>
+      <Panel position="top-left" className="legend">
+        <button className="tool" onClick={() => setOpen(new Set(allOpen ? [] : all.map(c => c.id)))}>{allOpen ? '收起关键词' : '展开关键词'}</button>
+        <span>箭头：先学 → 再学</span>
       </Panel>
     </ReactFlow>
   );

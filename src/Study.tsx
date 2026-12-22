@@ -3,16 +3,20 @@ import { allConcepts, type Concept, type Course, type Session } from '../shared/
 import { build, getSession, importCourse, publish, saveFile, say, type Status } from './api.ts';
 import { Canvas } from './Canvas.tsx';
 import { Composer, Messages } from './Chat.tsx';
+import { moduleDeps } from './layout.ts';
 import { Lesson } from './Lesson.tsx';
-import { counts, fruitState, nextConcept, skip, unskip, useProgress } from './progress.ts';
+import { Outline } from './Outline.tsx';
+import { counts, courseGrade, fruitState, gradeOf, nextConcept, skip, unskip, useProgress } from './progress.ts';
 
-export function Study({ id, status, onChanged }: { id: string; status: Status | null; onChanged: () => void }) {
+export type View = 'graph' | 'read';
+
+export function Study({ id, view, onView, status, onChanged }: { id: string; view: View; onView: (v: View) => void; status: Status | null; onChanged: () => void }) {
   const progress = useProgress();
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
   const [playing, setPlaying] = useState<string | null>(null);
-  const [tab, setTab] = useState<'chat' | 'tree'>('tree'); // 只在窄屏起作用
+  const [talking, setTalking] = useState(false); // 只在窄屏起作用：盖住右边，显示对话
   const [sharing, setSharing] = useState(false);
 
   const refresh = useCallback(() => getSession(id).then(s => { setSession(s); setError(''); }, e => setError(e.message)), [id]);
@@ -37,20 +41,22 @@ export function Study({ id, status, onChanged }: { id: string; status: Status | 
   const concept = allConcepts(course).find(c => c.id === selected);
   const module = course.modules.find(m => m.id === selected);
   const n = counts(progress, course);
+  const grade = courseGrade(progress, course);
   const next = nextConcept(progress, course);
   const grown = course.modules.length > 0;
   const act = (job: Promise<unknown>) => job.then(refresh, e => setError(e.message));
 
   return (
-    <div className={`study ${grown ? `split show-${owner ? tab : 'tree'}` : ''}`}>
+    <div className={`study ${grown ? `split show-${owner && talking ? 'chat' : 'work'}` : ''}`}>
       {grown && (
         <header className="bar-top">
           <div><h1>{course.title}</h1><p>{course.subtitle}</p></div>
-          <span className="tally"><b>{n.done}</b> / {n.total}</span>
-          {owner && <div className="tabs" role="tablist">
-            <button role="tab" aria-selected={tab === 'chat'} onClick={() => setTab('chat')}>对话</button>
-            <button role="tab" aria-selected={tab === 'tree'} onClick={() => setTab('tree')}>知识树</button>
-          </div>}
+          <span className="tally"><b>{n.done}</b> / {n.total}{grade && <em className={`g${grade.letter}`}>{grade.letter}</em>}</span>
+          <div className="tabs" role="tablist">
+            {owner && <button className="talk" role="tab" aria-selected={talking} onClick={() => setTalking(true)}>对话</button>}
+            <button role="tab" className={view === 'graph' ? 'now' : ''} aria-selected={view === 'graph' && !talking} onClick={() => { setTalking(false); onView('graph'); }}>知识图</button>
+            <button role="tab" className={view === 'read' ? 'now' : ''} aria-selected={view === 'read' && !talking} onClick={() => { setTalking(false); onView('read'); }}>课程内容</button>
+          </div>
           {!owner && status?.canCreate && <button className="quiet" onClick={() => importCourse(course).then(r => { location.hash = `c-${r.id}`; }, e => setError(e.message))}>存为我的副本</button>}
           {phase === 'ready' && <button className="quiet" onClick={() => setSharing(true)}>分享</button>}
         </header>
@@ -60,28 +66,30 @@ export function Study({ id, status, onChanged }: { id: string; status: Status | 
         <section className="chat" aria-label="和 agent 对话">
           <Messages chat={chat} thinking={thinking} nameOf={cid => allConcepts(course).find(c => c.id === cid)?.name} />
           <Composer disabled={thinking !== null} autoFocus={!grown}
-            placeholder={concept ? `问问「${concept.name}」，或让我改知识树` : grown ? '提问，或告诉我怎么改知识树' : '继续说'}
+            placeholder={concept ? `问问「${concept.name}」，或让我改知识图` : grown ? '提问，或告诉我怎么改知识图' : '继续说'}
             tag={concept && <button type="button" className="focus" onClick={() => setSelected(null)}>正在看：{concept.name}<span aria-label="取消">×</span></button>}
             onSend={text => say(id, text, concept?.id).then(refresh)} />
         </section>
       )}
 
       {grown && (
-        <section className="canvas" aria-label="知识树画布">
-          <Canvas course={course} selected={selected} onSelect={setSelected} />
+        <section className="canvas" aria-label={view === 'graph' ? '知识图' : '课程内容'}>
+          {view === 'graph'
+            ? <Canvas course={course} selected={selected} onSelect={setSelected} />
+            : <Outline course={course} onStart={setPlaying} onFocus={setSelected} />}
           <div className="cta" role="status">
             {error ? <span className="error">{error}</span>
               : thinking && phase === 'draft' ? <span>{thinking}…</span>
               : phase === 'draft' ? <><span>{course.outlineBy === 'deeptutor' ? '大纲来自 DeepTutor。' : ''}先看看结构，想改就在对话里说。</span>{owner && <button className="primary" onClick={() => act(build(id))}>就这样，开始出题</button>}</>
               : phase === 'lessons' ? <span>{course.build.message}，出好的可以先学</span>
               : phase === 'error' || phase === 'paused' ? <><span>{course.build.message}</span>{owner && <button className="primary" onClick={() => act(build(id))}>继续出题</button>}</>
-              : next?.lesson && !selected && <button className="primary" onClick={() => setPlaying(next.id)}>{n.done ? '继续学' : '开始学'}：{next.name}</button>}
+              : next?.lesson && (!selected || view === 'read') && <button className="primary" onClick={() => setPlaying(next.id)}>{n.done ? '继续学' : '开始学'}：{next.name}</button>}
           </div>
-          {(concept || module) && (
+          {view === 'graph' && (concept || module) && (
             <aside className="detail">
               <button className="icon" aria-label="关闭详情" onClick={() => setSelected(null)}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
               {concept && <ConceptDetail course={course} concept={concept} onSelect={setSelected} onStart={() => setPlaying(concept.id)} />}
-              {module && <ModuleDetail course={course} module={module} />}
+              {module && <ModuleDetail course={course} module={module} onSelect={setSelected} />}
             </aside>
           )}
         </section>
@@ -91,16 +99,17 @@ export function Study({ id, status, onChanged }: { id: string; status: Status | 
   );
 }
 
-const STATE = { done: '已学会', skipped: '已跳过', open: '可以学', far: '还有先修没学，也可以直接学' };
+const STATE = { done: '已学会', skipped: '已跳过', open: '可以学', far: '前置还没学，也可以直接学' };
 
 function ConceptDetail({ course, concept: c, onSelect, onStart }: { course: Course; concept: Concept; onSelect: (id: string) => void; onStart: () => void }) {
   const progress = useProgress();
   const state = fruitState(progress, course, c);
   const accuracy = progress.marks[course.id]?.[c.id]?.accuracy;
   const prereqs = allConcepts(course).filter(x => c.prereqs.includes(x.id));
+  const unlocks = allConcepts(course).filter(x => x.prereqs.includes(c.id));
   return (
     <>
-      <p className={`state ${state}`}>{STATE[state]}{state === 'done' && accuracy !== undefined && `，首次答对 ${accuracy}%`}</p>
+      <p className={`state ${state}`}>{STATE[state]}{state === 'done' && accuracy !== undefined && `，评级 ${gradeOf(accuracy)}，答对 ${accuracy}%`}</p>
       <h2>{c.name}</h2>
       <p>{c.summary}</p>
       <div className="acts">
@@ -111,25 +120,28 @@ function ConceptDetail({ course, concept: c, onSelect, onStart }: { course: Cour
       </div>
       <h3>关键词</h3>
       <dl>{c.keywords.map(k => <div key={k.term}><dt>{k.term}</dt><dd>{k.def}</dd></div>)}</dl>
-      {prereqs.length > 0 && <><h3>先修</h3><div className="acts">{prereqs.map(p => <button className="quiet" key={p.id} onClick={() => onSelect(p.id)}>{p.name}</button>)}</div></>}
+      {prereqs.length > 0 && <><h3>前置知识</h3><div className="acts">{prereqs.map(p => <button className="quiet" key={p.id} onClick={() => onSelect(p.id)}>{p.name}</button>)}</div></>}
+      {unlocks.length > 0 && <><h3>学会后能接着学</h3><div className="acts">{unlocks.map(p => <button className="quiet" key={p.id} onClick={() => onSelect(p.id)}>{p.name}</button>)}</div></>}
     </>
   );
 }
 
-function ModuleDetail({ course, module: m }: { course: Course; module: Course['modules'][number] }) {
+function ModuleDetail({ course, module: m, onSelect }: { course: Course; module: Course['modules'][number]; onSelect: (id: string) => void }) {
+  const needs = moduleDeps(course).get(m.id)!.map(id => course.modules.find(x => x.id === id)!);
   const progress = useProgress();
   const states = m.concepts.map(c => fruitState(progress, course, c));
   const ids = m.concepts.map(c => c.id);
   const left = states.filter(s => s === 'open' || s === 'far').length;
   return (
     <>
-      <p className="state">模块，{m.concepts.length} 个知识点</p>
+      <p className="state">章节，{m.concepts.length} 个知识点</p>
       <h2>{m.name}</h2>
       <p>{m.objective}</p>
       <div className="acts">
         {left > 0 && <button className="quiet" onClick={() => skip(course.id, ids)}>这些我都会，跳过 {left} 个</button>}
         {states.includes('skipped') && <button className="quiet" onClick={() => unskip(course.id, ids)}>取消跳过</button>}
       </div>
+      {needs.length > 0 && <><h3>前置章节</h3><div className="acts">{needs.map(x => <button className="quiet" key={x.id} onClick={() => onSelect(x.id)}>{x.name}</button>)}</div></>}
     </>
   );
 }
@@ -142,7 +154,7 @@ function Share({ session: { course, mine, published }, status, onChanged, onClos
     <div className="veil" onClick={e => e.target === e.currentTarget && onClose()} onKeyDown={e => e.key === 'Escape' && onClose()}>
       <div className="dialog" role="dialog" aria-label="分享课程">
         <h2>分享这门课</h2>
-        <p>分享的是知识树和题目，不含你的对话和学习进度。</p>
+        <p>分享的是知识图和题目，不含你的对话和学习进度。</p>
         {mine && status?.canPublish && (published
           ? <>
               <p>已经放进课程库。能打开这个网页的人，都能在侧栏看到它。</p>

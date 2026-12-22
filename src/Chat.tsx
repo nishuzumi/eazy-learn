@@ -55,7 +55,7 @@ export function Messages({ chat, thinking, nameOf }: { chat: Message[]; thinking
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [chat.length, thinking]);
   return (
     <div className="messages" aria-live="polite">
-      {!chat.length && !thinking && <p className="note">可以问任何知识点，也可以让我改这棵树，比如「再浅一点」「加一章讲实战」。</p>}
+      {!chat.length && !thinking && <p className="note">可以问任何知识点，也可以让我改这张图，比如「再浅一点」「加一章讲实战」。</p>}
       {chat.map((m, i) => (
         <div key={i} className={`msg ${m.role}`}>
           {m.role === 'agent' && <Fruit state="done" mood="happy" size={28} />}

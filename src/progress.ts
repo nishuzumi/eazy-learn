@@ -37,7 +37,10 @@ export function merge(a: Store, b: Store): Store {
   const marks: Store['marks'] = { ...a.marks };
   for (const [course, theirs] of Object.entries(b.marks)) {
     const mine = { ...marks[course] };
-    for (const [id, m] of Object.entries(theirs)) if (mine[id]?.state !== 'done') mine[id] = m;
+    for (const [id, m] of Object.entries(theirs)) {
+      if (mine[id]?.state !== 'done') mine[id] = m;
+      else if (m.state === 'done') mine[id] = { state: 'done', accuracy: Math.max(mine[id].accuracy ?? 0, m.accuracy ?? 0) };
+    }
     marks[course] = mine;
   }
   return { marks, xp: Math.max(a.xp, b.xp), days: [...new Set([...a.days, ...b.days])] };
@@ -65,7 +68,7 @@ const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate(
 
 export function finish(courseId: string, conceptId: string, accuracy: number, xp: number) {
   const today = dayKey(new Date());
-  setMarks(courseId, m => void (m[conceptId] = { state: 'done', accuracy }), {
+  setMarks(courseId, m => void (m[conceptId] = { state: 'done', accuracy: Math.max(accuracy, m[conceptId]?.accuracy ?? 0) }), {
     xp: store.xp + xp,
     days: store.days.includes(today) ? store.days : [...store.days, today],
   });
@@ -87,6 +90,22 @@ export function streak(days: string[], now = new Date()): number {
 }
 
 export type FruitState = 'done' | 'skipped' | 'open' | 'far';
+
+export const STATE_NAME: Record<FruitState, string> = { done: '已学会', skipped: '已跳过', open: '可以学', far: '前置未学' };
+
+/** 评级和它的最低首次答对率。 */
+export const GRADES = [['S', 95], ['A', 80], ['B', 60], ['C', 0]] as const;
+export const gradeOf = (accuracy?: number) => (accuracy === undefined ? null : GRADES.find(([, min]) => accuracy >= min)![0]);
+
+/** 整门课的评级：已学会的知识点首次答对率的平均。还有没学也没跳过的，就只是暂评。 */
+export function courseGrade(p: Store, course: Course) {
+  const marks = p.marks[course.id] ?? {};
+  const all = allConcepts(course);
+  const scores = all.flatMap(c => (marks[c.id]?.state === 'done' ? [marks[c.id].accuracy ?? 0] : []));
+  if (!scores.length) return null;
+  const accuracy = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+  return { letter: gradeOf(accuracy)!, accuracy, complete: all.every(c => marks[c.id]) };
+}
 
 /** open：先修都已掌握或跳过；far：还有先修没学（仍然可以直接学）。 */
 export function fruitState(p: Store, course: Course, c: Concept): FruitState {

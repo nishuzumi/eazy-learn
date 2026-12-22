@@ -5,7 +5,7 @@ import { allConcepts, cleanPrereqs, Concept, Course, Keyword, Step, stepProblem,
  * 学习 agent 的大脑：对话、画树、出题。它不关心跑在哪里——
  * 本地版接本机 Claude Code 和文件（server/），云端版接网页自带的 Claude 和数据库（src/cloud.ts）。
  *
- * 每条消息先判断意图（追问、画树、改树、答疑），需要动知识树时再走第二步。
+ * 每条消息先判断意图（追问、画树、改树、答疑），需要动知识图时再走第二步。
  */
 export type Host = {
   generate<T>(o: { schema: z.ZodType<T>; instructions: string; prompt: string }): Promise<T>;
@@ -24,16 +24,16 @@ export class StopError extends Error {}
 const text = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 const Turn = z.object({
-  action: z.enum(['reply', 'outline']).describe('outline = 现在就画出或修改知识树；reply = 只回复'),
+  action: z.enum(['reply', 'outline']).describe('outline = 现在就画出或修改知识图；reply = 只回复'),
   reply: z.string().describe('给学习者看的话'),
   topic: z.string().describe('综合对话得出的学习主题，不超过 40 字；还不清楚就写空字符串'),
   audience: z.string().describe('综合对话得出的学习者基础和目标，不超过 150 字；不清楚就写空字符串'),
 });
 
-const TURN_RULES = `你是一位学习向导，帮助用户学会任何领域的东西。界面左边是你们的对话，右边是知识树画布。
+const TURN_RULES = `你是一位学习向导，帮助用户学会任何领域的东西。界面左边是你们的对话，右边是知识图画布。
 决定 action：
-- 还没有知识树：主题明确就选 outline，直接画，不要盘问。只有主题含糊到无法下手时才选 reply，问一个最关键的问题。没说基础时按零基础处理，并在回复里说明可以再调整。
-- 已有知识树：用户要增删、调整深浅或顺序时选 outline；用户在问知识、闲聊或问进度时选 reply。
+- 还没有知识图：主题明确就选 outline，直接画，不要盘问。只有主题含糊到无法下手时才选 reply，问一个最关键的问题。没说基础时按零基础处理，并在回复里说明可以再调整。
+- 已有知识图：用户要增删、调整深浅或顺序时选 outline；用户在问知识、闲聊或问进度时选 reply。
 写 reply：
 - 选 outline 时，一两句话说明你打算怎么安排，不要罗列大纲，画布会显示。
 - 答疑时直接讲清楚，用他的背景打比方，200 字以内。若他正在看某个知识点，就围绕它回答。
@@ -53,7 +53,7 @@ const Outline = z.object({
           name: z.string().describe('知识点关键词，不超过 8 字'),
           type: Concept.shape.type,
           summary: z.string().describe('一句话讲清它是什么，不超过 40 字'),
-          prereqs: z.array(z.string()).describe('直接先修知识点的 id，只能引用排在前面的，0-2 个'),
+          prereqs: z.array(z.string()).describe('直接先修知识点的 id，只能引用排在前面的，0-3 个，不要列间接的'),
           keywords: z.array(Keyword).describe('2-4 个术语'),
         }),
       ),
@@ -62,10 +62,10 @@ const Outline = z.object({
 });
 type Outline = z.infer<typeof Outline>;
 
-const OUTLINE_RULES = `你是掌握式学习的课程架构师。为学习者设计一棵知识树：模块是分支，知识点是节点，术语是叶子。
+const OUTLINE_RULES = `你是掌握式学习的课程架构师。为学习者设计一张知识图：模块是章节，知识点是节点，前置关系是连线。
 - 默认 4-5 个模块，每个模块 3-4 个知识点，从学习者现有水平逐步到能动手。用户对规模有要求时听用户的。
 - 每个知识点只讲一件事，5 分钟能学完。
-- 先修关系要真实，可以跨模块。
+- 前置关系要真实：学 B 必须先懂 A，才写 A 是 B 的前置，可以跨模块，也可以隔着模块。这是一张图，不是一条链：互不依赖的知识点和模块不要硬连，让学习者能选不同的路走。
 - 用学习者的语言和他已有的背景来命名、解释。
 - 修改已有的树时，只动用户要求的部分；没变的知识点原样保留 id、name 和 summary。`;
 
@@ -108,7 +108,7 @@ export function createTutor(host: Host) {
 
     const decision = await host.generate({ schema: Turn, instructions: TURN_RULES, prompt: context });
     if (decision.action === 'reply') return host.appendChat(id, { role: 'agent', text: decision.reply });
-    if (isBuilding(id)) return host.appendChat(id, { role: 'agent', text: '正在出题，暂时不能改知识树。等出完题再告诉我怎么改。' });
+    if (isBuilding(id)) return host.appendChat(id, { role: 'agent', text: '正在出题，暂时不能改知识图。等出完题再告诉我怎么改。' });
 
     await host.appendChat(id, { role: 'agent', text: decision.reply });
     course.topic = decision.topic || course.topic;
@@ -118,7 +118,7 @@ export function createTutor(host: Host) {
 
   async function redraw(course: Course, context: string) {
     const first = !course.modules.length;
-    let prompt = `${context}\n\n主题：${course.topic}\n学习者：${course.audience}\n\n按用户最后的要求${first ? '设计' : '修改'}知识树，输出完整的树。`;
+    let prompt = `${context}\n\n主题：${course.topic}\n学习者：${course.audience}\n\n按用户最后的要求${first ? '设计' : '修改'}知识图，输出完整的知识图。`;
 
     if (first && host.draftOutline) {
       busy.set(course.id, 'DeepTutor 正在规划教学大纲');
@@ -131,7 +131,7 @@ export function createTutor(host: Host) {
       }
     }
 
-    busy.set(course.id, first ? '正在画知识树' : '正在修改知识树');
+    busy.set(course.id, first ? '正在画知识图' : '正在修改知识图');
     applyOutline(course, await host.generate({ schema: Outline, instructions: OUTLINE_RULES, prompt }));
     await host.save(course);
   }
@@ -255,8 +255,8 @@ export function importCopy(raw: unknown): Course {
 /** 换上新的树。内容没变的知识点保留已经出好的题。 */
 export function applyOutline(course: Course, outline: Outline) {
   const concepts = outline.modules.flatMap(m => m.concepts);
-  if (!concepts.length) throw new Error('知识树是空的');
-  if (new Set(concepts.map(c => c.id)).size !== concepts.length) throw new Error('知识树里有重复的知识点');
+  if (!concepts.length) throw new Error('知识图是空的');
+  if (new Set(concepts.map(c => c.id)).size !== concepts.length) throw new Error('知识图里有重复的知识点');
 
   const old = new Map(allConcepts(course).map(c => [c.id, c]));
   course.title = outline.title;
@@ -285,7 +285,7 @@ function describe(course: Course, chat: Message[], focus?: string) {
     concepts: m.concepts.map(({ lesson: _, ...c }) => c),
   }));
   return [
-    `当前知识树：${tree.length ? JSON.stringify(tree) : '还没有'}`,
+    `当前知识图：${tree.length ? JSON.stringify(tree) : '还没有'}`,
     at && `用户正在看的知识点：${at.name}（${at.summary}）`,
     `对话：\n${chat.slice(-16).map(m => `${m.role === 'user' ? '用户' : '你'}：${m.text}`).join('\n')}`,
   ].filter(Boolean).join('\n\n');

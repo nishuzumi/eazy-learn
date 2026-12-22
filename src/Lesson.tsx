@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { allConcepts, type Concept, type Course, type Exercise } from '../shared/course.ts';
 import { answerText, ExerciseView } from './exercises.tsx';
 import { Fruit } from './Fruit.tsx';
-import { finish, nextConcept, useProgress } from './progress.ts';
+import { finish, nextConcept, useProgress, gradeOf } from './progress.ts';
 import { Rich } from './Rich.tsx';
 
 const PRAISE = ['答对了', '漂亮', '就是这样', '稳'];
@@ -152,11 +152,11 @@ function Finish({ course, concept, accuracy, xp, onExit, onOpen }: {
       <main>
         <div className="ripe"><Fruit state="done" mood="wow" size={190} /></div>
         <h1>学会了「{concept.name}」</h1>
-        <dl><div><dt>首次答对</dt><dd>{accuracy}%</dd></div><div><dt>经验</dt><dd>+{xp}</dd></div></dl>
+        <dl><div><dt>首次答对</dt><dd>{accuracy}%</dd></div><div><dt>评级</dt><dd>{gradeOf(accuracy)}</dd></div><div><dt>经验</dt><dd>+{xp}</dd></div></dl>
         <ul className="recap">{concept.keywords.map(k => <li key={k.term}><b>{k.term}</b> {k.def}</li>)}</ul>
       </main>
       <footer><div className="foot">
-        <button className="quiet" onClick={onExit}>回到画布</button>
+        <button className="quiet" onClick={onExit}>回到课程</button>
         {next?.lesson
           ? <button className="primary" onClick={() => onOpen(next.id)}>下一个：{next.name}</button>
           : <button className="primary" onClick={onExit}>完成</button>}

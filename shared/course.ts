@@ -150,7 +150,7 @@ export function stepProblem(s: Step): string | null {
   }
 }
 
-/** 去掉指向不存在节点、自己或后面节点的先修关系，保证知识树无环。 */
+/** 去掉指向不存在节点、自己或后面节点的先修关系，保证知识图无环。 */
 export function cleanPrereqs(modules: Module[]): Module[] {
   const seen = new Set<string>();
   return modules.map(m => ({

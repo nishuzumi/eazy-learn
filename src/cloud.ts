@@ -211,7 +211,7 @@ export async function say(id: string, text: string, focus?: string) {
 
 export async function build(id: string) {
   const course = structuredClone(own(id));
-  if (thinking(id)) throw new Error('等 agent 改完知识树再开始');
+  if (thinking(id)) throw new Error('等 agent 改完知识图再开始');
   if (allConcepts(course).some(k => !k.lesson)) await startBuild(course);
   return { id };
 }
