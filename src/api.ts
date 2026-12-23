@@ -39,8 +39,10 @@ export const getLevel = (id: string, concept: string, level: number, again?: Aga
 export const getMaking = (id: string, concept: string, level: number, again = 0) => call<{ making: Making | null }>('GET', `/courses/${id}/making?concept=${encodeURIComponent(concept)}&level=${level}&again=${again}`).then(r => r.making);
 /** 跳关测试，每次都是新题。给了 review（各知识点学到第几级）就是复习。 */
 export const getExam = (id: string, concepts: string[], review?: number[]) => call<Exam>('POST', `/courses/${id}/exam`, { concepts, review });
+/** saved：问答记进了这门课的对话。 */
+export type Answer = Coached & { saved: boolean };
 /** 上课时问助教。 */
-export const ask = (id: string, q: Ask) => call<Coached>('POST', `/courses/${id}/ask`, q);
+export const ask = (id: string, q: Ask) => call<Answer>('POST', `/courses/${id}/ask`, q);
 /** 给正在做的题出 1-2 道铺垫题。 */
 export const getLead = (id: string, q: Hurdle) => call<{ steps: Exercise[] }>('POST', `/courses/${id}/lead`, q).then(r => r.steps);
 /** 记下难点，之后出的题都照顾到。 */

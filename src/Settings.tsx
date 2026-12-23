@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { Blocks, Database, Sparkles, User, Wand } from 'lucide-react';
+import { Tabs as T } from 'radix-ui';
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { tidyUrl, type Found } from '../shared/detect.ts';
 import { EFFORTS, effortsOf, ENGINES, PROTOCOLS, settingsProblem, urlProblem, type Engine, type SettingsInput, type SettingsView } from '../shared/settings.ts';
 import { PLUGINS } from '../shared/plugins.ts';
@@ -16,13 +18,21 @@ const Field = ({ label, note, ...props }: { label: string; note?: string } & Com
   <label className="field"><b>{label}</b><Input spellCheck={false} autoCapitalize="off" autoComplete="off" {...props} />{note && <small>{note}</small>}</label>
 );
 
-/** 选AI 引擎。「测试」用的是眼前填的内容，不用先保存。 */
+const Tab = ({ value, icon, children }: { value: string; icon: ReactNode; children: ReactNode }) => <T.Trigger value={value}>{icon}{children}</T.Trigger>;
+const Pane = ({ value, title, children }: { value: string; title: string; children: ReactNode }) => (
+  <T.Content value={value} className="settings-pane" tabIndex={-1}><h3>{title}</h3>{children}</T.Content>
+);
+
+/** 设置：左边选分类，右边是内容。只有「AI 模型」要点保存，其余马上生效。「测试」用的是眼前填的内容，不用先保存。 */
 export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+  const { canInstall } = usePlugins();
   const [full, setFull] = useState(always);
   const [s, setS] = useState<SettingsView | null>(null);
   const [key, setKey] = useState<string>();
   const [busy, setBusy] = useState<'test' | 'save' | null>(null);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
+  /** 导出数据或退出登录的报错。 */
+  const [failed, setFailed] = useState('');
   /** 眼前这个地址和密钥的识别结果。 */
   const [found, setFound] = useState<Found | null>(null);
   const [finding, setFinding] = useState(false);
@@ -97,91 +107,117 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
   };
 
   return (
-    <Dialog title="设置" onClose={onClose}>
-      {s && (
-        <form className="settings" onSubmit={e => { e.preventDefault(); void run('save'); }}>
-          <div className="field">
-            <b>AI 引擎</b>
-            <Select label="AI 引擎" value={s.engine} onChange={v => change({ engine: v as Engine })}
-              options={(Object.keys(ENGINES) as Engine[]).map(k => {
-                // 网站版在浏览器里运行，调不动电脑上的命令行
-                const localOnly = !!s.web && k !== 'custom';
-                return { value: k, name: ENGINES[k].name, hint: localOnly ? '仅本地版可用' : ENGINES[k].hint, disabled: localOnly };
-              })} />
-            <small>{ENGINES[s.engine].hint}</small>
-          </div>
+    <Dialog title="设置" onClose={onClose} className="settings-sheet h-[min(640px,calc(100%-2rem))] w-[min(820px,calc(100%-2rem))] gap-0 overflow-hidden p-0">
+      <T.Root className="contents" orientation="vertical" defaultValue="ai" onValueChange={() => setFailed('')}>
+        <T.List className="settings-nav" aria-label="设置分类">
+          <Tab value="ai" icon={<Sparkles />}>AI 模型</Tab>
+          <Tab value="motion" icon={<Wand />}>动效</Tab>
+          {canInstall && <Tab value="plugins" icon={<Blocks />}>插件</Tab>}
+          {s && <Tab value="more" icon={s.web ? <User /> : <Database />}>{s.web ? '账号' : '数据'}</Tab>}
+        </T.List>
 
-          {s.engine === 'custom' && <>
-            <Field label="接口地址" inputMode="url" value={s.custom.baseUrl} placeholder="https://api.deepseek.com"
-              onChange={e => { forget(); change({ custom: { ...s.custom, baseUrl: e.target.value } }); }}
-              onBlur={e => { if (e.target.value.trim()) find(e.target.value, key).catch(() => {}); }}
-              note={found ? `已识别：${PROTOCOLS[found.protocol]} 协议` : `自动识别 OpenAI 或 Anthropic 协议${s.web ? '，支持本机模型' : ''}`} />
-            <Field label="密钥（选填）" type="password" value={key ?? ''} placeholder={s.hasKey ? '已保存，留空则不修改' : ''}
-              onChange={e => { forget(); setSaid(null); setKey(e.target.value); }}
-              onBlur={() => { if (s.custom.baseUrl.trim()) find(s.custom.baseUrl, key).catch(() => {}); }}
-              note={s.web ? '仅保存在当前浏览器，直接发送至上述接口，不经过本站服务器' : '仅保存在本机，更换接口地址后需重新填写'} />
-            <div className="field">
-              <div className="field-head"><b>模型</b><Button type="button" variant="link" disabled={finding || !!busy} onClick={() => find(s.custom.baseUrl, key, true).catch(() => {})}>{finding ? '正在获取…' : found ? '刷新列表' : '获取模型'}</Button></div>
-              <ModelPicker value={s.models.custom} models={found?.models ?? []} onChange={m => change({ models: { ...s.models, custom: m } })} />
-              <small role="status" className={trouble || found?.denied ? 'error' : undefined}>{
-                trouble || (found?.denied ? (key || (key === undefined && s.hasKey) ? '密钥无效或无权限' : '此接口需要密钥')
-                  : found ? (found.models.length ? `共 ${found.models.length} 个模型` : '未获取到模型列表，请手动填写') : '')
-              }</small>
-            </div>
-          </>}
-          {s.engine !== 'custom' && <Field label="模型" value={s.models[s.engine]} onChange={e => change({ models: { ...s.models, [s.engine]: e.target.value } })} placeholder="留空则使用默认模型" />}
-          <div className="field">
-            <b>思考等级</b>
-            <Select label="思考等级" value={s.efforts[s.engine]} onChange={v => change({ efforts: { ...s.efforts, [s.engine]: v } })}
-              options={effortsOf(s.engine).map(e => ({ value: e, name: EFFORTS[e] }))} />
-            <small>等级越高，生成越慢，用量越多{s.engine === 'custom' ? '；需模型支持' : ''}</small>
-          </div>
+        <Pane value="ai" title="AI 模型">
+          {!s && <p className={said ? 'error' : 'note'}>{said?.text ?? '加载中…'}</p>}
+          {s && (
+            <form className="settings-form" onSubmit={e => { e.preventDefault(); void run('save'); }}>
+              <div className="settings-body">
+                <div className="field">
+                  <b>AI 引擎</b>
+                  <Select label="AI 引擎" value={s.engine} onChange={v => change({ engine: v as Engine })}
+                    options={(Object.keys(ENGINES) as Engine[]).map(k => {
+                      // 网站版在浏览器里运行，调不动电脑上的命令行
+                      const localOnly = !!s.web && k !== 'custom';
+                      return { value: k, name: ENGINES[k].name, hint: localOnly ? '仅本地版可用' : ENGINES[k].hint, disabled: localOnly };
+                    })} />
+                  <small>{ENGINES[s.engine].hint}</small>
+                </div>
 
-          <div className="field"><b>动效</b>
+                {s.engine === 'custom' && <>
+                  <Field label="接口地址" inputMode="url" value={s.custom.baseUrl} placeholder="https://api.deepseek.com"
+                    onChange={e => { forget(); change({ custom: { ...s.custom, baseUrl: e.target.value } }); }}
+                    onBlur={e => { if (e.target.value.trim()) find(e.target.value, key).catch(() => {}); }}
+                    note={found ? `已识别：${PROTOCOLS[found.protocol]} 协议` : `自动识别 OpenAI 或 Anthropic 协议${s.web ? '，支持本机模型' : ''}`} />
+                  <Field label="密钥（选填）" type="password" value={key ?? ''} placeholder={s.hasKey ? '已保存，留空则不修改' : ''}
+                    onChange={e => { forget(); setSaid(null); setKey(e.target.value); }}
+                    onBlur={() => { if (s.custom.baseUrl.trim()) find(s.custom.baseUrl, key).catch(() => {}); }}
+                    note={s.web ? '仅保存在当前浏览器，直接发送至上述接口，不经过本站服务器' : '仅保存在本机，更换接口地址后需重新填写'} />
+                  <div className="field">
+                    <div className="field-head"><b>模型</b><Button type="button" variant="link" disabled={finding || !!busy} onClick={() => find(s.custom.baseUrl, key, true).catch(() => {})}>{finding ? '正在获取…' : found ? '刷新列表' : '获取模型'}</Button></div>
+                    <ModelPicker value={s.models.custom} models={found?.models ?? []} onChange={m => change({ models: { ...s.models, custom: m } })} />
+                    <small role="status" className={trouble || found?.denied ? 'error' : undefined}>{
+                      trouble || (found?.denied ? (key || (key === undefined && s.hasKey) ? '密钥无效或无权限' : '此接口需要密钥')
+                        : found ? (found.models.length ? `共 ${found.models.length} 个模型` : '未获取到模型列表，请手动填写') : '')
+                    }</small>
+                  </div>
+                </>}
+                {s.engine !== 'custom' && <Field label="模型" value={s.models[s.engine]} onChange={e => change({ models: { ...s.models, [s.engine]: e.target.value } })} placeholder="留空则使用默认模型" />}
+                <div className="field">
+                  <b>思考等级</b>
+                  <Select label="思考等级" value={s.efforts[s.engine]} onChange={v => change({ efforts: { ...s.efforts, [s.engine]: v } })}
+                    options={effortsOf(s.engine).map(e => ({ value: e, name: EFFORTS[e] }))} />
+                  <small>等级越高，生成越慢，用量越多{s.engine === 'custom' ? '；需模型支持' : ''}</small>
+                </div>
+              </div>
+              <div className="settings-end">
+                <p className={said ? (said.ok ? 'fine' : 'error') : 'note'} role="status">{said?.text ?? (busy === 'test' ? '正在测试…' : '测试会发送一次请求，消耗少量额度')}</p>
+                <div className="acts">
+                  <Button type="submit" disabled={!!busy}>保存</Button>
+                  <Button type="button" variant="secondary" className="h-12" disabled={!!busy} onClick={() => run('test')}>测试连接</Button>
+                </div>
+              </div>
+            </form>
+          )}
+        </Pane>
+
+        <Pane value="motion" title="动效">
+          <div className="settings-body">
             <Tabs value={full ? 'full' : 'system'} onValueChange={v => { setAlways(v === 'full'); setFull(v === 'full'); }}>
               <TabsList aria-label="动效"><TabsTrigger value="system">跟随系统</TabsTrigger><TabsTrigger value="full">完整动效</TabsTrigger></TabsList>
             </Tabs>
           </div>
+        </Pane>
 
-          <Plugins shared={!!s.web} onError={text => setSaid({ ok: false, text })} />
-
-          <div className="acts settings-more">
-            {s.web
-              ? <><span>{s.web.email}</span><Button type="button" variant="link" disabled={!!busy} onClick={() => signOut().catch(e => setSaid({ ok: false, text: e.message }))}>退出登录</Button></>
-              : <Button type="button" variant="link" disabled={!!busy} onClick={() => backup().then(b => saveFile('轻松学备份.json', b), e => setSaid({ ok: false, text: e.message }))}>导出全部数据</Button>}
-          </div>
-          <div className="settings-end">
-            <p className={said ? (said.ok ? 'fine' : 'error') : 'note'} role="status">{said?.text ?? (busy === 'test' ? '正在测试…' : '测试会发送一次请求，消耗少量额度')}</p>
-            <div className="acts">
-              <Button type="submit" disabled={!!busy}>保存</Button>
-              <Button type="button" variant="secondary" className="h-12" disabled={!!busy} onClick={() => run('test')}>测试连接</Button>
+        {canInstall && (
+          <Pane value="plugins" title="插件">
+            <div className="settings-body">
+              <Plugins shared={!!s?.web} onError={setFailed} />
+              {failed && <p className="error" role="alert">{failed}</p>}
             </div>
-          </div>
-        </form>
-      )}
-      {!s && <p className={said ? 'error' : 'note'}>{said?.text ?? '加载中…'}</p>}
+          </Pane>
+        )}
+
+        {s && (
+          <Pane value="more" title={s.web ? '账号' : '数据'}>
+            <div className="settings-body">
+              {s.web
+                ? <div className="plugin"><span>{s.web.email}</span><Button type="button" variant="secondary" size="sm" disabled={!!busy} onClick={() => signOut().catch(e => setFailed(e.message))}>退出登录</Button></div>
+                : <div className="plugin"><span><b>全部数据</b><small>包含课程、对话和学习进度</small></span><Button type="button" variant="secondary" size="sm" disabled={!!busy} onClick={() => backup().then(b => saveFile('轻松学备份.json', b), e => setFailed(e.message))}>导出</Button></div>}
+              {failed && <p className="error" role="alert">{failed}</p>}
+            </div>
+          </Pane>
+        )}
+      </T.Root>
     </Dialog>
   );
 }
 
-/** 只给能安装的人看。马上生效，不用点保存。 */
+/** 只给能安装的人看，别人连这一栏都没有。马上生效，不用点保存。 */
 function Plugins({ shared, onError }: { /** 网站版：影响所有用户。 */ shared: boolean; onError: (text: string) => void }) {
-  const { installed, canInstall } = usePlugins();
+  const { installed } = usePlugins();
   const [busy, setBusy] = useState(false);
-  if (!canInstall) return null;
-  const change = (job: Promise<void>) => { setBusy(true); void job.catch(e => onError(e.message)).finally(() => setBusy(false)); };
+  const change = (job: Promise<void>) => { setBusy(true); onError(''); void job.catch(e => onError(e.message)).finally(() => setBusy(false)); };
   return (
-    <div className="field"><b>插件</b>
+    <>
       {PLUGINS.map(p => {
         const on = installed.includes(p.id);
         return (
           <div key={p.id} className="plugin">
-            <span><b>{p.name}</b><small>{p.about}</small></span>
+            <span><b>{p.name}</b><small>{p.about}，首次运行时下载</small></span>
             <Button type="button" variant="secondary" size="sm" disabled={busy} aria-label={`${on ? '卸载' : '安装'} ${p.name}`} onClick={() => change(on ? uninstall(p.id) : install([p.id]))}>{on ? '卸载' : '安装'}</Button>
           </div>
         );
       })}
-      {shared && <small>仅管理员可见，对所有用户生效</small>}
-    </div>
+      {shared && <small className="note">仅管理员可见，对所有用户生效</small>}
+    </>
   );
 }

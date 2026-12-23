@@ -6,7 +6,7 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { allConcepts, EXAM_MAX, type Course, type Session } from '../shared/course.ts';
-import { Ask, coach, Hurdle } from '../shared/coach.ts';
+import { Ask, coach, Hurdle, toMessages } from '../shared/coach.ts';
 import { createTutor, importCopy, importNote, newCourse } from '../shared/tutor.ts';
 import { detect, tidyUrl } from '../shared/detect.ts';
 import { Endpoint, ENGINES, SettingsInput, settingsProblem, urlProblem } from '../shared/settings.ts';
@@ -214,14 +214,19 @@ app.post('/api/courses/:id/exam', async c => {
   }
 });
 
-/** 上课时问助教。不存对话。 */
+/** 上课时问助教。问答记进这门课的对话；没记上也照样把回复给他，由界面说明。 */
 app.post('/api/courses/:id/ask', async c => {
   const course = await load(c.req.param('id'));
   if (!course) return c.json(MISSING, 404);
   const q = Ask.safeParse(await c.req.json().catch(() => null));
   if (!q.success) return c.json({ error: '请输入内容，最多 4000 字' }, 400);
   try {
-    return c.json(await coach(generateObject, course, q.data, q.data.level > 1 || q.data.again ? await level(course, q.data.concept, q.data.level, q.data.again ? { n: q.data.again, missed: [] } : undefined) : undefined));
+    const { concept, level: n, again, visit } = q.data;
+    const steps = n > 1 || again ? await level(course, concept, n, again ? { n: again, missed: [] } : undefined) : undefined;
+    const answer = await coach(generateObject, course, q.data, steps, await loadChat(course.id));
+    // 等回复的时候课程可能已经删了，别再留下一份对话
+    const saved = !!visit && !!(await load(course.id)) && await appendChat(course.id, ...toMessages(course, q.data, answer.reply, steps)).then(() => true, e => { console.error('对话没有存上:', e); return false; });
+    return c.json({ ...answer, saved });
   } catch (e) {
     console.error(e);
     return c.json({ error: e instanceof Error ? e.message : String(e) }, 502);

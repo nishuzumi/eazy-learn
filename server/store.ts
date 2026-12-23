@@ -89,8 +89,16 @@ export async function loadChat(id: string): Promise<Message[]> {
   }
 }
 
-export const appendChat = async (id: string, message: Message) =>
-  writeJson(join(CHATS, `${id}.json`), [...(await loadChat(id)), message]);
+/** 上课时提问和改知识图可能同时写同一份对话：排队，免得互相盖掉。 */
+const appending = new Map<string, Promise<void>>();
+export function appendChat(id: string, ...messages: Message[]): Promise<void> {
+  const job = (appending.get(id) ?? Promise.resolve()).catch(() => {}).then(async () =>
+    writeJson(join(CHATS, `${id}.json`), [...(await loadChat(id)), ...messages]));
+  appending.set(id, job);
+  const done = () => { if (appending.get(id) === job) appending.delete(id); };
+  job.then(done, done);
+  return job;
+}
 
 export async function listExamples(): Promise<Course[]> {
   const files = (await readdir(EXAMPLES)).filter(f => f.endsWith('.json'));

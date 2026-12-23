@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { allConcepts, EXAM_MAX, LEVELS, PASS, REVIEW_MAX, type Concept, type Course, type Session, type Again } from '../shared/course.ts';
+import { allConcepts, EXAM_MAX, LEVELS, PASS, REVIEW_MAX, type Concept, type Message, type Course, type Session, type Again } from '../shared/course.ts';
 import { pending, type Plugin } from '../shared/plugins.ts';
 import { build, choosePlugins, getSession, importCourse, login, say, type Status } from './api.ts';
 import { Canvas } from './Canvas.tsx';
-import { Composer, Messages } from './Chat.tsx';
+import { Composer, CourseTalk, draft, History, Messages } from './Chat.tsx';
 import { moduleDeps } from './layout.ts';
 import { Levels } from './Levels.tsx';
 import { Placement, Play } from './Lesson.tsx';
@@ -24,6 +24,9 @@ import { Tabs, TabsList, TabsTrigger } from './ui/tabs.tsx';
 const WIDE = matchMedia('(min-width: 1081px)');
 const onWide = (f: () => void) => { WIDE.addEventListener('change', f); return () => WIDE.removeEventListener('change', f); };
 
+/** 助教在地图上的快捷要求。只填进输入框，发不发由学习者定。 */
+const QUICK = ['降低难度', '增加实战章节'];
+
 export type View = 'graph' | 'read';
 
 export function Study({ id, view, onView, status, onChanged }: { id: string; view: View; onView: (v: View) => void; status: Status | null; onChanged: () => void }) {
@@ -37,6 +40,7 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
   const [later, setLater] = useState(false); // 这次打开先不复习
   const [talking, setTalking] = useState(false); // 只在窄屏起作用：盖住右边，显示对话
   const wide = useSyncExternalStore(onWide, () => WIDE.matches);
+  const [filled, setFilled] = useState(0); // 点了快捷要求，输入框要换上新的草稿
   const [sharing, setSharing] = useState(false);
   const [asking, setAsking] = useState<{ plugins: Plugin[]; then: () => void } | null>(null); // 课程建议的插件装不装
 
@@ -85,9 +89,9 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
   // 第 1 级已经出好的直接开始，不为插件等
   const start = (concept: string, level = 1) => {
     const has = level === 1 && allConcepts(course).find(c => c.id === concept)?.lesson;
-    if (has) open(concept, level); else prepare(() => open(concept, level));
+    if (has) open(concept, level); else void prepare(() => open(concept, level));
   };
-  if (playing && active) return <Play key={`${active.id}/${playing.level}/${playing.again?.n ?? 0}`} course={course} concept={active} level={playing.level} again={canAsk ? playing.again : undefined} canAsk={canAsk} canMake={canMake} onAdapted={status?.canCreate ? onChanged : undefined} onLoaded={() => void refresh()} onExit={() => { setSelected(active.id); setPlaying(null); void refresh(); }} onOpen={start} />;
+  if (playing && active) return <Play key={`${active.id}/${playing.level}/${playing.again?.n ?? 0}`} course={course} concept={active} level={playing.level} again={canAsk ? playing.again : undefined} canAsk={canAsk} canMake={canMake} chat={owner ? chat : undefined} onAsked={() => void refresh()} onAdapted={status?.canCreate ? onChanged : undefined} onLoaded={() => void refresh()} onExit={() => { setSelected(active.id); setPlaying(null); void refresh(); }} onOpen={start} />;
 
   const levelAt = (cid: string) => levelsOf(progress.marks[course.id]?.[cid]).length;
   // 快忘的，从最容易忘的开始，一次一组
@@ -113,6 +117,9 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
   const next = nextStep(progress, course);
   const grown = course.modules.length > 0;
   const copy = () => void importCourse(course).then(r => { location.hash = `c-${r.id}`; }, e => setError(e.message));
+  // 大纲确认之前是在商量课程，之后就是助教
+  const tutor = grown && phase !== 'draft';
+  const nameOf = (cid: string) => allConcepts(course).find(c => c.id === cid)?.name;
   const act = (job: Promise<unknown>) => job.then(refresh, e => setError(e.message));
 
   return (
@@ -123,7 +130,7 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
           <Score course={course} />
           <Tabs className="tabs" value={talking && owner && !wide ? 'chat' : view} onValueChange={v => { setTalking(v === 'chat'); if (v !== 'chat') onView(v as View); }}>
             <TabsList>
-              {owner && !wide && <TabsTrigger value="chat"><MessageCircle />对话</TabsTrigger>}
+              {owner && !wide && <TabsTrigger value="chat"><MessageCircle />{tutor ? '助教' : '对话'}</TabsTrigger>}
               <TabsTrigger value="read"><Route />闯关地图</TabsTrigger>
               <TabsTrigger value="graph"><Network />知识图</TabsTrigger>
             </TabsList>
@@ -134,10 +141,12 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
       )}
 
       {owner && (
-        <section className="chat" aria-label="对话">
-          <Messages chat={chat} thinking={thinking} nameOf={cid => allConcepts(course).find(c => c.id === cid)?.name} />
-          <Composer disabled={thinking !== null} autoFocus={!grown}
-            placeholder={concept ? `针对「${concept.name}」提问，或调整知识图` : grown ? '提问，或调整知识图' : '输入消息'}
+        <section className="chat" aria-label={tutor ? '助教' : '对话'}>
+          {tutor && <header><div><h2>助教</h2><p>解答疑问，调整课程</p></div></header>}
+          <Messages count={chat.length} thinking={thinking} empty="可提问，或调整课程。"><CourseTalk chat={chat} nameOf={nameOf} /></Messages>
+          {grown && <div className="quick">{QUICK.map(q => <Button key={q} variant="outline" size="sm" className="rounded-full" disabled={thinking !== null} onClick={() => { draft.text = [draft.text.trim(), q].filter(Boolean).join('\n'); setFilled(filled + 1); }}>{q}</Button>)}</div>}
+          <Composer key={filled} disabled={thinking !== null} autoFocus={!grown || filled > 0}
+            placeholder={concept ? `针对「${concept.name}」提问，或调整课程` : grown ? '提问，或调整课程' : '输入消息'}
             tag={concept && <button type="button" className="focus" onClick={() => setSelected(null)}>当前：{concept.name}<span aria-label="取消">×</span></button>}
             onSend={text => say(id, text, concept?.id).then(refresh)} />
         </section>
@@ -153,10 +162,10 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
               : thinking && phase === 'draft' ? <span>{thinking}…</span>
               : phase === 'draft' && !owner ? <><span>{status?.canCreate ? '本课程仅分享大纲，保存为副本后可生成题目。' : status?.guest ? '本课程仅分享大纲，登录后可生成题目。' : '本课程仅分享大纲。'}</span>
                   {status?.canCreate ? <Button onClick={copy}>保存为副本</Button> : status?.guest && <Button onClick={() => login()}>登录</Button>}</>
-              : phase === 'draft' ? <><span>{course.outlineBy === 'deeptutor' ? '大纲由 DeepTutor 生成。' : ''}请确认课程结构，可在对话中调整。</span>{owner && <Button onClick={() => prepare(() => void act(build(id)))}>确认并生成题目</Button>}</>
+              : phase === 'draft' ? <><span>{course.outlineBy === 'deeptutor' ? '大纲由 DeepTutor 生成。' : ''}请确认课程结构，可在对话中调整。</span>{owner && <Button onClick={() => void prepare(() => void act(build(id)))}>确认并生成题目</Button>}</>
               : selected ? null // 关卡或详情展开着，别挡住它的按钮
               : phase === 'lessons' ? <span>{course.build.message}，可先开始学习</span>
-              : phase === 'error' || phase === 'paused' ? <><span>{course.build.message}</span>{owner && <Button onClick={() => prepare(() => void act(build(id)))}>继续生成</Button>}</>
+              : phase === 'error' || phase === 'paused' ? <><span>{course.build.message}</span>{owner && <Button onClick={() => void prepare(() => void act(build(id)))}>继续生成</Button>}</>
               : stale.length && !later ? <><span>{stale.length} 个知识点待复习</span><div className="acts"><Button variant="ghost" onClick={() => setLater(true)}>稍后</Button><Button onClick={review}>开始复习</Button></div></>
               : view === 'read' || !next || !(next.concept.lesson || canMake) ? null
               : <Button onClick={() => start(next.concept.id, next.level)}>{againOf(progress, course.id, next.concept.id, next.level) ? '重考' : n.levels ? '继续学习' : '开始学习'}：{next.concept.name}</Button>}
@@ -164,7 +173,7 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
           {view === 'graph' && (concept || module) && (
             <Card asChild><aside className="detail">
               <Button variant="ghost" size="icon" aria-label="关闭详情" onClick={() => setSelected(null)}><X /></Button>
-              {concept && <ConceptDetail course={course} concept={concept} onSelect={setSelected} canMore={canAsk} canMake={canMake} onStart={level => start(concept.id, level)} onSkip={onSkip} />}
+              {concept && <ConceptDetail course={course} concept={concept} chat={chat} onSelect={setSelected} canMore={canAsk} canMake={canMake} onStart={level => start(concept.id, level)} onSkip={onSkip} />}
               {module && <ModuleDetail course={course} module={module} onSelect={setSelected} onSkip={onSkip} />}
             </aside></Card>
           )}
@@ -193,7 +202,7 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
 
 const STATE = { done: '已通关', skipped: '已跳过', open: '进行中', far: '未解锁' };
 
-function ConceptDetail({ course, concept: c, canMore, canMake, onSelect, onStart, onSkip }: { course: Course; concept: Concept; canMore: boolean; canMake: boolean; onSkip: (ids: string[]) => void; onSelect: (id: string) => void; onStart: (level: number) => void }) {
+function ConceptDetail({ course, concept: c, chat, canMore, canMake, onSelect, onStart, onSkip }: { course: Course; concept: Concept; chat: Message[]; canMore: boolean; canMake: boolean; onSkip: (ids: string[]) => void; onSelect: (id: string) => void; onStart: (level: number) => void }) {
   const progress = useProgress();
   const state = fruitState(progress, course, c);
   const mark = progress.marks[course.id]?.[c.id];
@@ -218,6 +227,7 @@ function ConceptDetail({ course, concept: c, canMore, canMake, onSelect, onStart
       </div>
       <h3>关键词</h3>
       <dl>{c.keywords.map(k => <div key={k.term}><dt><Rich text={k.term} /></dt><dd><Rich text={k.def} /></dd></div>)}</dl>
+      <History key={c.id} chat={chat} concept={c.id} nameOf={id => allConcepts(course).find(x => x.id === id)?.name} />
       {prereqs.length > 0 && <><h3>前置知识</h3><div className="acts">{prereqs.map(p => <Button variant="secondary" key={p.id} onClick={() => onSelect(p.id)}>{p.name}</Button>)}</div></>}
       {unlocks.length > 0 && <><h3>后续知识</h3><div className="acts">{unlocks.map(p => <Button variant="secondary" key={p.id} onClick={() => onSelect(p.id)}>{p.name}</Button>)}</div></>}
     </>

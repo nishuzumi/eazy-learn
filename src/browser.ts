@@ -11,10 +11,10 @@
 import example from '../examples/quantum-101.json';
 import { Backup } from '../shared/backup.ts';
 import { allConcepts, levelId, Course, type Again, type Listed, type Message, type MoreLevels, type Session } from '../shared/course.ts';
-import { coach, type Ask, type Hurdle } from '../shared/coach.ts';
+import { coach, toMessages, type Ask, type Hurdle } from '../shared/coach.ts';
 import { codeOf, readCode, sharedId } from '../shared/share.ts';
 import { createTutor, importCopy, importNote, newCourse, type Host } from '../shared/tutor.ts';
-import type { Example, Status } from './api.ts';
+import type { Answer, Example, Status } from './api.ts';
 import { absorb, connect, marksOf, type Store } from './progress.ts';
 import { z } from 'zod';
 
@@ -122,8 +122,8 @@ const host: Host = {
     }
     return chats.get(id)!;
   },
-  async appendChat(id, message) {
-    const messages = [...(await host.loadChat(id)), message];
+  async appendChat(id, ...added) {
+    const messages = [...(await host.loadChat(id)), ...added];
     chats.set(id, messages);
     const { db, at } = await home();
     await write(db, `${at}/chats/${id}`, { messages });
@@ -222,11 +222,15 @@ async function say(id: string, text: string, focus?: string) {
   return { id };
 }
 
-/** 上课时问助教。别人的课也能问，用的是打开网页的人自己的额度。 */
-async function ask(id: string, q: Ask) {
+/** 上课时问助教。别人的课也能问，用的是打开网页的人自己的额度，但对话不保存。 */
+async function ask(id: string, q: Ask): Promise<Answer> {
   await ready();
   const course = mine.get(id) ?? await others(id);
-  return coach(host.generate, course, q, q.level > 1 || q.again ? await level(course, q.concept, q.level, q.again ? { n: q.again, missed: [] } : undefined) : undefined);
+  const steps = q.level > 1 || q.again ? await level(course, q.concept, q.level, q.again ? { n: q.again, missed: [] } : undefined) : undefined;
+  const answer = await coach(host.generate, course, q, steps, mine.has(id) ? await host.loadChat(id).catch(() => []) : []);
+  // 等回复的时候课程可能已经删了，别再留下一份对话
+  const saved = !!q.visit && mine.has(id) && await host.appendChat(id, ...toMessages(course, q, answer.reply, steps)).then(() => true, e => { console.warn('对话没有存上:', e.message); return false; });
+  return { ...answer, saved };
 }
 
 async function getLead(id: string, q: Hurdle) {

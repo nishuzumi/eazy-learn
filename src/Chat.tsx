@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Message } from '../shared/course.ts';
 import { Fruit } from './Fruit.tsx';
 import { Rich } from './Rich.tsx';
@@ -54,26 +54,92 @@ export function Composer({ placeholder, disabled, autoFocus, temporary, tag, onS
   );
 }
 
-export function Messages({ chat, thinking, nameOf, empty = '可提问，或要求调整知识图，例如「降低难度」「增加实战章节」。', children }: { chat: Message[]; thinking: string | null; empty?: string; /** 接在最后一条后面。 */ children?: ReactNode; nameOf: (id: string) => string | undefined }) {
+type NameOf = (id: string) => string | undefined;
+
+function Bubble({ m, about }: { m: Message; about?: string }) {
+  return (
+    <div className={`msg ${m.role}`}>
+      {m.role === 'agent' && <Fruit state="done" size={26} />}
+      <div>
+        {about && <small>关于「{about}」</small>}
+        {m.text.split(/\n+/).map((p, k) => <p key={k}><Rich text={p} /></p>)}
+        {m.course && <Button variant="outline" size="sm" className="mt-2 w-fit" onClick={() => { location.hash = `c-${m.course}`; }}>打开子本</Button>}
+      </div>
+    </div>
+  );
+}
+
+/** 上课时的问答，换一题就隔开。 */
+export const Talk = ({ chat }: { chat: Message[] }) => chat.map((m, i) => (
+  <Fragment key={i}>
+    {m.lesson && m.lesson.label !== chat[i - 1]?.lesson?.label && <p className="at">{m.lesson.label}</p>}
+    <Bubble m={m} />
+  </Fragment>
+));
+
+const when = (time: number) => {
+  const d = new Date(time);
+  const clock = d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+  return `${d.toDateString() === new Date().toDateString() ? '今天' : `${d.getMonth() + 1} 月 ${d.getDate()} 日`} ${clock}`;
+};
+const asked = (chat: Message[]) => chat.filter(m => m.role === 'user').length;
+
+/** 同一次进关卡的问答收在一起，放在第一次提问的位置。 */
+export function byVisit(chat: Message[]): (Message | Message[])[] {
+  const visits = new Map<string, Message[]>();
+  return chat.flatMap(m => {
+    if (!m.lesson) return [m];
+    const visit = visits.get(m.lesson.visit);
+    if (visit) { visit.push(m); return []; }
+    const first = [m];
+    visits.set(m.lesson.visit, first);
+    return [first];
+  });
+}
+
+/** 一次上课的问答，默认收起。 */
+export function Visit({ chat, nameOf }: { chat: Message[]; nameOf: NameOf }) {
+  const { name, level, again, time } = chat[0].lesson!;
+  return (
+    <details className="visit">
+      <summary><b>{nameOf(chat[0].focus!) ?? name}</b> 第 {level} 级{again ? '重考' : ''}<small>{asked(chat)} 个提问，{when(time)}</small></summary>
+      <div><Talk chat={chat} /></div>
+    </details>
+  );
+}
+
+/** 某个知识点的全部提问：上课时的按次收起，在地图上针对它问的合成一组。 */
+export function History({ chat, concept, nameOf }: { chat: Message[]; concept: string; nameOf: NameOf }) {
+  const visits = byVisit(chat.filter(m => m.lesson && m.focus === concept)) as Message[][];
+  const talk = chat.filter(m => !m.lesson);
+  const onMap = talk.flatMap((m, i) => (m.role === 'user' && m.focus === concept ? [m, ...(talk[i + 1]?.role === 'agent' ? [talk[i + 1]] : [])] : []));
+  if (!visits.length && !onMap.length) return null;
+  return (
+    <>
+      <h3>提问记录</h3>
+      <div className="history">
+        {onMap.length > 0 && <details className="visit"><summary><b>课程对话</b><small>{asked(onMap)} 个提问</small></summary><div>{onMap.map((m, i) => <Bubble key={i} m={m} />)}</div></details>}
+        {visits.map(v => <Visit key={v[0].lesson!.visit} chat={v} nameOf={nameOf} />)}
+      </div>
+    </>
+  );
+}
+
+export function Messages({ count, thinking, empty, children }: { /** 变了就滚到底。 */ count: number; thinking: string | null; empty: string; children: ReactNode }) {
   const end = useRef<HTMLDivElement>(null);
   // 花括号不能省：新版浏览器的 scrollIntoView 会返回 Promise，React 会把它当成清理函数。
-  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [chat.length, thinking]);
+  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [count, thinking]);
   return (
     <div className="messages" aria-live="polite">
-      {!chat.length && !thinking && <p className="note">{empty}</p>}
-      {chat.map((m, i) => (
-        <div key={i} className={`msg ${m.role}`}>
-          {m.role === 'agent' && <Fruit state="done" size={26} />}
-          <div>
-            {m.focus && nameOf(m.focus) && <small>关于「{nameOf(m.focus)}」</small>}
-            {m.text.split(/\n+/).map((p, k) => <p key={k}><Rich text={p} /></p>)}
-            {m.course && <Button variant="outline" size="sm" className="mt-2 w-fit" onClick={() => { location.hash = `c-${m.course}`; }}>打开子本</Button>}
-          </div>
-        </div>
-      ))}
-      {thinking && <div className="msg agent busy"><Fruit state="open" size={26} /><div><p>{thinking}…</p></div></div>}
+      {!count && !thinking && <p className="note">{empty}</p>}
       {children}
+      {thinking && <div className="msg agent busy"><Fruit state="open" size={26} /><div><p>{thinking}…</p></div></div>}
       <div ref={end} />
     </div>
   );
 }
+
+/** 关于整门课的对话。上课时的提问收成卡片，不混在里面。 */
+export const CourseTalk = ({ chat, nameOf }: { chat: Message[]; nameOf: NameOf }) => byVisit(chat).map((m, i) => (
+  Array.isArray(m) ? <Visit key={m[0].lesson!.visit} chat={m} nameOf={nameOf} /> : <Bubble key={i} m={m} about={m.focus && nameOf(m.focus)} />
+));

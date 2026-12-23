@@ -127,7 +127,13 @@ export type Concept = z.infer<typeof Concept>;
 export type Module = z.infer<typeof Module>;
 export type Course = z.infer<typeof Course>;
 
-export type Message = { role: 'user' | 'agent'; text: string; focus?: string; /** 这条消息改编出的子本的 id。 */ course?: string };
+/** 上课时说的话出自哪里。visit 是哪一次进的关卡；name、label 照当时的样子记着，课程改过也认得出。 */
+export type InLesson = { visit: string; name: string; level: number; again: number; step: number; label: string; time: number };
+/** focus 是在说哪个知识点；有 lesson 的是上课时问的。 */
+export type Message = { role: 'user' | 'agent'; text: string; focus?: string; lesson?: InLesson; /** 这条消息改编出的子本的 id。 */ course?: string };
+
+/** 给学习者看的步骤名：讲解，或第几题。 */
+export const stepLabel = (steps: Step[], i: number) => (steps[i].kind === 'card' ? '讲解' : `第 ${steps.slice(0, i + 1).filter(s => s.kind !== 'card').length} 题`);
 /** 界面打开的一次学习。mine 为假时是别人的课：能学，不能改，也看不到对话。thinking 非空表示 agent 正在忙什么。 */
 export type Session = { course: Course; mine: boolean; published?: boolean; chat: Message[]; thinking: string | null };
 export type Listed = Course & { mine: boolean; /** 凭分享码打开的。 */ joined?: boolean };
@@ -138,7 +144,7 @@ export const allConcepts = (c: Course) => c.modules.flatMap(m => m.concepts);
 export const codeBefore = (steps: Step[], step: Step) => steps.slice(0, Math.max(0, steps.indexOf(step))).flatMap(s => ('code' in s && s.code ? [s.code] : []));
 
 /** 创建这门课时说的话；没有就用主题代替。 */
-export const promptOf = (c: Course, chat: Message[]) => c.prompt ?? chat.find(m => m.role === 'user')?.text ?? c.topic;
+export const promptOf = (c: Course, chat: Message[]) => c.prompt ?? chat.find(m => m.role === 'user' && !m.lesson)?.text ?? c.topic;
 
 /** 分享出去的样子：只有创建提示词和大纲，不带题目。topic 和 audience 是从对话里总结的，也不带。 */
 export const outlineOf = ({ master: _, ...c }: Course, prompt: string): Course => ({
