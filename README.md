@@ -28,7 +28,7 @@
 
 ## 运行本地版
 
-需要 Node 22+。默认用 Claude Code，要先登录（`claude auth login`）；也可以启动后在「设置」里换成别的。
+需要 Node 24（用 fnm 或 nvm 时，版本见 `.node-version`）。默认用 Claude Code，要先登录（`claude auth login`）；也可以启动后在「设置」里换成别的。
 
 ```bash
 npm install
