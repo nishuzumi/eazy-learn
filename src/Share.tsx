@@ -1,0 +1,97 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import type { Session } from '../shared/course.ts';
+import { codeOf, showCode } from '../shared/share.ts';
+import { getShare, openCode, publish, saveFile, share, stopShare, type ShareState, type Status } from './api.ts';
+import { Button } from './ui/button.tsx';
+import { Dialog } from './ui/dialog.tsx';
+import { Input } from './ui/surface.tsx';
+
+export function Share({ session: { course, mine, published }, status, onChanged, onClose }: { session: Session; status: Status | null; onChanged: () => void; onClose: () => void }) {
+  const [said, setSaid] = useState('');
+  const act = (job: Promise<unknown>, done: string) => job.then(() => setSaid(done), e => setSaid(e.message));
+  const lan = !status?.canPublish && !status?.codes && location.port !== '' && !['localhost', '127.0.0.1'].includes(location.hostname);
+  const theirs = codeOf(course.id);
+  return (
+    <Dialog title="分享课程" onClose={onClose}>
+        <p>仅分享知识图和题目，不包含对话和学习进度。</p>
+        {status?.codes && mine && <MyCode id={course.id} act={act} say={setSaid} />}
+        {status?.codes && !mine && theirs && <Code code={theirs} act={act} />}
+        {mine && status?.canPublish && (published
+          ? <>
+              <p>已发布到课程库，所有可访问本页面的用户均可学习。</p>
+              <Button autoFocus onClick={() => act(publish(course.id, true).then(onChanged), '已更新')}>更新课程库版本</Button>
+              <Button variant="secondary" onClick={() => act(publish(course.id, false).then(onChanged), '已取消发布')}>取消发布</Button>
+            </>
+          : <>
+              <p>发布后，可访问本页面的用户均可学习。页面默认仅自己可见，需在 Claude 的分享菜单中开放访问权限。</p>
+              <Button autoFocus onClick={() => act(publish(course.id, true).then(onChanged), '已发布到课程库')}>发布到课程库</Button>
+            </>)}
+        <Button variant="secondary" onClick={() => act(saveFile(`${course.title}.shixue.json`, JSON.stringify(course, null, 2)), '已保存，可通过「导入课程」打开')}>导出课程文件</Button>
+        {lan && <Button variant="secondary" onClick={() => act(navigator.clipboard.writeText(location.href), '链接已复制')}>复制链接</Button>}
+        <p role="status" className="note">{said}</p>
+    </Dialog>
+  );
+}
+
+type Act = (job: Promise<unknown>, done: string) => Promise<void>;
+
+function Code({ code, act }: { code: string; act: Act }) {
+  const link = `${location.origin}/#read-s-${code.toLowerCase()}`;
+  return (
+    <>
+      <p className="code" aria-label="分享码">{showCode(code)}</p>
+      <Button autoFocus onClick={() => act(navigator.clipboard.writeText(link), '链接已复制，无需登录即可打开')}>复制链接</Button>
+      <Button variant="secondary" onClick={() => act(navigator.clipboard.writeText(showCode(code)), '分享码已复制')}>复制分享码</Button>
+    </>
+  );
+}
+
+/** 自己的课：生成、更新、停用。 */
+function MyCode({ id, act, say }: { id: string; act: Act; say: (text: string) => void }) {
+  const [now, setNow] = useState<ShareState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [stopping, setStopping] = useState(false);
+  useEffect(() => { getShare(id).then(setNow, e => say(e.message)); }, []);
+  const run = (job: Promise<ShareState>, done: string) => {
+    setBusy(true);
+    setStopping(false);
+    void act(job.then(setNow), done).then(() => setBusy(false));
+  };
+  if (!now) return null;
+  if (!now.code) return <Button autoFocus disabled={busy} onClick={() => run(share(id), '')}>生成分享码</Button>;
+  return (
+    <>
+      <Code code={now.code} act={act} />
+      {now.stale && <>
+        <p className="note">课程有未同步的修改。</p>
+        <Button variant="secondary" disabled={busy} onClick={() => run(share(id), '已更新，分享码不变')}>同步更新</Button>
+      </>}
+      {stopping
+        ? <><p>停用后，该分享码和链接将永久失效。</p><div className="acts"><Button variant="destructive" size="sm" disabled={busy} onClick={() => run(stopShare(id), '已停用')}>停用</Button><Button variant="outline" size="sm" autoFocus onClick={() => setStopping(false)}>取消</Button></div></>
+        : <Button variant="link" disabled={busy} onClick={() => setStopping(true)}>停用分享码</Button>}
+    </>
+  );
+}
+
+/** 输入别人给的分享码，也认整条链接。 */
+export function EnterCode({ onOpen, onClose }: { onOpen: (id: string) => void; onClose: () => void }) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    await openCode(text).then(r => onOpen(r.id), e => setError(e.message));
+    setBusy(false);
+  };
+  return (
+    <Dialog title="输入分享码" onClose={onClose}>
+      <form className="login" onSubmit={submit}>
+        <Input aria-label="分享码" required autoFocus autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="K7QM-4XRP" value={text} onChange={e => setText(e.target.value)} />
+        <Button type="submit" disabled={busy}>打开课程</Button>
+      </form>
+      <p className="error" role="alert">{error}</p>
+    </Dialog>
+  );
+}

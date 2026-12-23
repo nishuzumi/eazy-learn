@@ -15,16 +15,16 @@ const isLocal = (url: URL) => ['localhost', '127.0.0.1', '[::1]'].includes(url.h
 /** 浏览器不说为什么连不上，只能按地址猜最可能的原因。 */
 export function whyUnreachable(baseUrl: string, page: { protocol: string; origin: string }): string {
   const url = new URL(baseUrl);
-  if (isLocal(url)) return `连不上 ${url.host}。确认模型已经启动，并允许 ${page.origin} 访问（Ollama 要设置 OLLAMA_ORIGINS）；浏览器问能不能访问本地网络时，选允许`;
-  if (url.protocol === 'http:' && page.protocol === 'https:') return `浏览器不让 https 网页连 ${url.host} 这样的 http 地址。换成 https 地址，或者用本地版柿学`;
-  return `连不上 ${url.host}。检查地址和网络；有些服务不允许网页直接调用，那就要用本地版柿学`;
+  if (isLocal(url)) return `无法连接 ${url.host}。请确认模型已启动，且允许 ${page.origin} 访问（Ollama 需设置 OLLAMA_ORIGINS），并在浏览器中允许访问本地网络`;
+  if (url.protocol === 'http:' && page.protocol === 'https:') return `浏览器禁止 https 页面访问 http 地址 ${url.host}。请使用 https 地址或本地版柿学`;
+  return `无法连接 ${url.host}。请检查地址和网络。部分服务不支持网页直接调用，请使用本地版柿学`;
 }
 
 function whyRefused(status: number, detail: string): Error {
-  if (status === 401 || status === 403) return new StopError(`接口拒绝了请求，检查密钥${detail}`);
-  if (status === 404) return new StopError(`没有找到这个接口或模型，检查地址和模型名${detail}`);
-  if (status === 429) return new StopError(`用得太频繁，或者额度用完了${detail}`);
-  return new Error(`模型接口出错了（${status}）${detail}`);
+  if (status === 401 || status === 403) return new StopError(`接口拒绝请求，请检查密钥${detail}`);
+  if (status === 404) return new StopError(`接口或模型不存在，请检查地址和模型名称${detail}`);
+  if (status === 429) return new StopError(`请求过于频繁或额度已用尽${detail}`);
+  return new Error(`模型接口错误（${status}）${detail}`);
 }
 
 /** 逐条读出 SSE 里的 JSON。 */
@@ -78,7 +78,7 @@ async function complete(m: Model, system: string, user: string, onText?: (soFar:
     let reply = '';
     let cut = false;
     for await (const e of events(res.body!, alive)) {
-      if (e.error) throw new Error(`模型接口出错了：${String(e.error.message ?? e.error).slice(0, 200)}`);
+      if (e.error) throw new Error(`模型接口错误：${String(e.error.message ?? e.error).slice(0, 200)}`);
       const more = anthropic ? e.delta?.text : e.choices?.[0]?.delta?.content;
       if (more) {
         reply += more;
@@ -86,10 +86,10 @@ async function complete(m: Model, system: string, user: string, onText?: (soFar:
       }
       cut ||= e.choices?.[0]?.finish_reason === 'length' || e.delta?.stop_reason === 'max_tokens';
     }
-    if (cut) throw new Error('模型没写完就停了：它一次能写的太短，换个模型，或调大上下文长度');
+    if (cut) throw new Error('模型输出被截断，请更换模型或增大上下文长度');
     return reply;
   } catch (e) {
-    if (stop.signal.aborted) throw new Error('模型太久没有回应');
+    if (stop.signal.aborted) throw new Error('模型响应超时');
     throw e;
   } finally {
     clearTimeout(timer!);
@@ -102,6 +102,6 @@ export const generateWith = (m: Model): Host['generate'] => async ({ schema, ins
     return schema.parse(mendTex(readJson(reply)));
   } catch (e) {
     console.warn('回复不合格式:', e instanceof Error ? e.message : e, reply.slice(0, 500));
-    throw new Error('模型的回复格式不对，再试一次；总是这样就换个模型');
+    throw new Error('模型返回格式错误，请重试或更换模型');
   }
 };

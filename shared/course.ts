@@ -115,7 +115,7 @@ export type Course = z.infer<typeof Course>;
 export type Message = { role: 'user' | 'agent'; text: string; focus?: string };
 /** 界面打开的一次学习。mine 为假时是别人的课：能学，不能改，也看不到对话。thinking 非空表示 agent 正在忙什么。 */
 export type Session = { course: Course; mine: boolean; published?: boolean; chat: Message[]; thinking: string | null };
-export type Listed = Course & { mine: boolean };
+export type Listed = Course & { mine: boolean; /** 凭分享码打开的。 */ joined?: boolean };
 
 export const allConcepts = (c: Course) => c.modules.flatMap(m => m.concepts);
 
@@ -180,9 +180,9 @@ export function readable(s: Exclude<Step, { kind: 'card' }>): { ask: string; opt
 
 /** 每个知识点分三级。第 1 级就是课程自带的 lesson；后两级在学习者点开时才出题，各存各的，不进课程文件。 */
 export const LEVELS = [
-  { name: '认识', hint: '先讲再练' },
-  { name: '会用', hint: '换个场景' },
-  { name: '精通', hint: '综合难题' },
+  { name: '认识', hint: '讲解与基础练习' },
+  { name: '会用', hint: '应用练习' },
+  { name: '精通', hint: '综合练习' },
 ] as const;
 /** 及格线：首次答对率到这个数才过级。 */
 export const PASS = 80;

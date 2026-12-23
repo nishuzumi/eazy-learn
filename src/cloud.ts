@@ -5,7 +5,7 @@
 import { z } from 'zod';
 import { StopError } from '../shared/tutor.ts';
 import type { SettingsInput, SettingsView } from '../shared/settings.ts';
-import type { Status } from './api.ts';
+import type { ShareState, Status } from './api.ts';
 import { createBrowser, type Db } from './browser.ts';
 import { draft } from './Chat.tsx';
 import { mendTex } from './math.ts';
@@ -21,14 +21,14 @@ declare global {
 const use = async <T>(name: string) => ((await window.claude?.use(name).catch(() => null)) ?? null) as T | null;
 
 const WHY: Record<string, string> = {
-  not_granted: '你还没有允许这个网页使用 Claude。刷新页面后可以重新允许',
-  sampling_disabled: '你的账号现在不能在网页里使用 Claude',
-  session_expired: '登录过期了，重新登录 Claude 后再试',
-  rate_limited: 'Claude 用得太频繁，或者额度到了上限，过一会儿再继续',
-  refused: 'Claude 拒绝了这个请求，换个说法试试',
-  prompt_too_large: '内容太长了',
-  quota_exceeded: '存储空间满了，删掉一些课程再试',
-  revoked: '和数据库的连接断开了，刷新页面再试',
+  not_granted: '未授权使用 Claude，请刷新页面后重新授权',
+  sampling_disabled: '当前账号无法在网页中使用 Claude',
+  session_expired: '登录已过期，请重新登录 Claude',
+  rate_limited: '请求过于频繁或额度已用尽，请稍后再试',
+  refused: '请求被拒绝，请修改内容后重试',
+  prompt_too_large: '内容过长',
+  quota_exceeded: '存储空间不足，请删除部分课程',
+  revoked: '数据库连接已断开，请刷新页面',
 };
 const STOP = ['not_granted', 'sampling_disabled', 'session_expired', 'rate_limited', 'not_declared', 'capability_disabled'];
 
@@ -36,7 +36,7 @@ const STOP = ['not_granted', 'sampling_disabled', 'session_expired', 'rate_limit
 function explain(e: unknown): Error {
   if (e instanceof Error) return e;
   const code = (e as { code?: string })?.code ?? '';
-  const message = WHY[code] ?? '连接出了点问题，稍后再试';
+  const message = WHY[code] ?? '连接异常，请稍后再试';
   return STOP.includes(code) ? new StopError(message) : new Error(message);
 }
 const told = <T>(job: Promise<T>) => job.catch(e => { throw explain(e); });
@@ -52,10 +52,10 @@ const env: Promise<Env> = (async () => {
 const core = createBrowser({
   env: () => env,
   explain,
-  needLogin: '登录 Claude 后才能保存课程',
+  needLogin: '登录 Claude 后可保存课程',
   async generate({ schema, instructions, prompt, onText }) {
     const { sample } = await env;
-    if (!sample) throw new StopError('这里用不了 Claude，登录后再试');
+    if (!sample) throw new StopError('登录 Claude 后可使用此功能');
     const format = JSON.stringify(z.toJSONSchema(schema));
     const raw = await told(sample.json(
       `${instructions}\n\n---\n${prompt}\n\n---\n只回复一个 JSON 对象，不要任何其他文字。它必须符合这个 JSON Schema：\n${format}`,
@@ -64,7 +64,7 @@ const core = createBrowser({
     const parsed = schema.safeParse(mendTex(raw));
     if (!parsed.success) {
       console.warn('Claude 的回复不合格式:', parsed.error.message, raw);
-      throw new Error('Claude 的回复格式不对');
+      throw new Error('模型返回格式错误，请重试');
     }
     return parsed.data;
   },
@@ -73,20 +73,26 @@ export const { getStatus, listCourses, listExamples, getSession, startSession, s
 
 export async function saveFile(filename: string, data: string) {
   const downloads = await use<Downloads>('downloads');
-  if (!downloads) throw new Error('这里不能保存文件');
+  if (!downloads) throw new Error('当前环境不支持保存文件');
   await downloads.save({ filename, data }).catch(e => {
-    throw new Error(e?.code === 'declined' ? '没有保存' : '文件没有保存成功');
+    throw new Error(e?.code === 'declined' ? '已取消保存' : '文件保存失败');
   });
 }
 
 /** 云端只能用打开网页的人自己的 Claude，没有可选的；status 里没有 engine，界面也不会显示设置。 */
-const fixed = async (): Promise<never> => { throw new Error('云端版不能换 agent'); };
+const fixed = async (): Promise<never> => { throw new Error('云端版不支持此设置'); };
 export const getSettings = (): Promise<SettingsView> => fixed();
 export const saveSettings = (_: SettingsInput): Promise<SettingsView> => fixed();
 export const testSettings = (_: SettingsInput): Promise<{ ms: number }> => fixed();
 
 export const signOut = async (): Promise<void> => {};
 export const login = () => {};
+
+const webOnly = async (): Promise<never> => { throw new Error('仅网站版支持分享码'); };
+export const getShare = (_id: string): Promise<ShareState> => webOnly();
+export const share = (_id: string): Promise<ShareState> => webOnly();
+export const stopShare = (_id: string): Promise<ShareState> => webOnly();
+export const openCode = (_text: string): Promise<{ id: string }> => webOnly();
 export const backup = async (): Promise<string> => fixed();
 
 /** 网页更新会重新加载：把没发出去的话放回输入框。 */

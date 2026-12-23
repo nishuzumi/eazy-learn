@@ -60,11 +60,11 @@ function custom({ custom: c, models, apiKey }: Saved): Setup {
 }
 
 const LOGIN = {
-  claude: '命令行的 claude 没有登录或登录过期了。在终端运行 claude auth login',
-  codex: 'codex 没有登录或登录过期了。在终端运行 codex login',
-  opencode: 'opencode 没有登录或登录过期了。在终端运行 opencode auth login',
-  pi: 'pi 没有登录或登录过期了。在终端运行 pi，再输入 /login',
-  custom: '接口不认这个密钥，到「设置」里检查一下',
+  claude: 'Claude Code 未登录或登录已过期，请在终端运行 claude auth login',
+  codex: 'Codex 未登录或登录已过期，请在终端运行 codex login',
+  opencode: 'OpenCode 未登录或登录已过期，请在终端运行 opencode auth login',
+  pi: 'Pi 未登录或登录已过期，请在终端运行 pi，再输入 /login',
+  custom: '密钥无效，请在「设置」中检查',
 };
 
 /** 登录失效再试也没用，直接说怎么办；其他失败照原话。 */

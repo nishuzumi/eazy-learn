@@ -63,6 +63,6 @@ export async function generateWith<T>(s: Saved, o: Request<T>): Promise<T> {
     return o.schema.parse(mendTex(readJson(reply)));
   } catch (e) {
     console.warn('回复不合格式:', e instanceof Error ? e.message : e, reply.slice(0, 500));
-    throw new Error('agent 的回复格式不对，再试一次；总是这样就换个模型');
+    throw new Error('模型返回格式错误，请重试或更换模型');
   }
 }

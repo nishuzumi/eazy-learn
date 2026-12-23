@@ -2,11 +2,11 @@ import { z } from 'zod';
 
 /** 用谁来对话和出题，都通过 Vercel AI SDK 的 harness 驱动。本地版专用，存在 data/settings.json。 */
 export const ENGINES = {
-  claude: { name: 'Claude Code', hint: '用命令行 claude 的登录', model: 'claude-sonnet-5-6' },
-  codex: { name: 'Codex', hint: '用 codex 的登录，或 OPENAI_API_KEY', model: '' },
-  opencode: { name: 'OpenCode', hint: '用 opencode 的登录，或各家的 API Key 环境变量', model: '' },
-  pi: { name: 'Pi', hint: '用 pi 的登录，或各家的 API Key 环境变量', model: '' },
-  custom: { name: '自定义', hint: '填地址、密钥和模型，DeepSeek、Kimi、GLM、Ollama 等都能接', model: '' },
+  claude: { name: 'Claude Code', hint: '使用 claude 命令行的登录状态', model: 'claude-sonnet-5-6' },
+  codex: { name: 'Codex', hint: '使用 codex 的登录状态，或 OPENAI_API_KEY', model: '' },
+  opencode: { name: 'OpenCode', hint: '使用 opencode 的登录状态，或各服务商的 API Key 环境变量', model: '' },
+  pi: { name: 'Pi', hint: '使用 pi 的登录状态，或各服务商的 API Key 环境变量', model: '' },
+  custom: { name: '自定义', hint: '自行配置接口，支持 DeepSeek、Kimi、GLM、Ollama 等', model: '' },
 } as const;
 export type Engine = keyof typeof ENGINES;
 
@@ -33,6 +33,6 @@ export type SettingsView = Settings & { hasKey: boolean; /** 网站版：只能�
 /** 缺了什么；都齐了就是 null。 */
 export function settingsProblem(s: Settings): string | null {
   if (s.engine !== 'custom') return null;
-  if (!URL.canParse(s.custom.baseUrl) || !/^https?:\/\//.test(s.custom.baseUrl)) return '接口地址要以 http:// 或 https:// 开头';
-  return s.models.custom ? null : '填上模型名';
+  if (!URL.canParse(s.custom.baseUrl) || !/^https?:\/\//.test(s.custom.baseUrl)) return '接口地址需以 http:// 或 https:// 开头';
+  return s.models.custom ? null : '请填写模型名称';
 }

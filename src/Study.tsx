@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { allConcepts, EXAM_MAX, LEVELS, PASS, REVIEW_MAX, type Concept, type Course, type Session, type Again } from '../shared/course.ts';
-import { build, getSession, importCourse, publish, saveFile, say, type Status } from './api.ts';
+import { build, getSession, importCourse, say, type Status } from './api.ts';
 import { Canvas } from './Canvas.tsx';
 import { Composer, Messages } from './Chat.tsx';
 import { moduleDeps } from './layout.ts';
@@ -11,6 +11,7 @@ import { Rich } from './Rich.tsx';
 import { againOf, counts, due, fruitState, gradeOf, levelsOf, nextConcept, nextStep, skip, unskip, useProgress } from './progress.ts';
 import { Lock, MessageCircle, Network, Route, Share2, X } from 'lucide-react';
 import { Score } from './Score.tsx';
+import { Share } from './Share.tsx';
 import { Button } from './ui/button.tsx';
 import { Dialog } from './ui/dialog.tsx';
 import { Card } from './ui/surface.tsx';
@@ -97,17 +98,17 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
               <TabsTrigger value="graph"><Network />知识图</TabsTrigger>
             </TabsList>
           </Tabs>
-          {!owner && status?.canCreate && <Button variant="secondary" onClick={() => importCourse(course).then(r => { location.hash = `c-${r.id}`; }, e => setError(e.message))}>存为我的副本</Button>}
+          {!owner && status?.canCreate && <Button variant="secondary" onClick={() => importCourse(course).then(r => { location.hash = `c-${r.id}`; }, e => setError(e.message))}>保存为副本</Button>}
           {phase === 'ready' && <Button variant="secondary" onClick={() => setSharing(true)}><Share2 />分享</Button>}
         </header>
       )}
 
       {owner && (
-        <section className="chat" aria-label="和 agent 对话">
+        <section className="chat" aria-label="对话">
           <Messages chat={chat} thinking={thinking} nameOf={cid => allConcepts(course).find(c => c.id === cid)?.name} />
           <Composer disabled={thinking !== null} autoFocus={!grown}
-            placeholder={concept ? `问问「${concept.name}」，或让我改知识图` : grown ? '提问，或告诉我怎么改知识图' : '继续说'}
-            tag={concept && <button type="button" className="focus" onClick={() => setSelected(null)}>正在看：{concept.name}<span aria-label="取消">×</span></button>}
+            placeholder={concept ? `针对「${concept.name}」提问，或调整知识图` : grown ? '提问，或调整知识图' : '输入消息'}
+            tag={concept && <button type="button" className="focus" onClick={() => setSelected(null)}>当前：{concept.name}<span aria-label="取消">×</span></button>}
             onSend={text => say(id, text, concept?.id).then(refresh)} />
         </section>
       )}
@@ -120,13 +121,13 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
           <div className="cta" role="status">
             {error ? <span className="error">{error}</span>
               : thinking && phase === 'draft' ? <span>{thinking}…</span>
-              : phase === 'draft' ? <><span>{course.outlineBy === 'deeptutor' ? '大纲来自 DeepTutor。' : ''}先看看结构，想改就在对话里说。</span>{owner && <Button onClick={() => act(build(id))}>就这样，开始出题</Button>}</>
+              : phase === 'draft' ? <><span>{course.outlineBy === 'deeptutor' ? '大纲由 DeepTutor 生成。' : ''}请确认课程结构，可在对话中调整。</span>{owner && <Button onClick={() => act(build(id))}>确认并生成题目</Button>}</>
               : selected ? null // 关卡或详情展开着，别挡住它的按钮
-              : phase === 'lessons' ? <span>{course.build.message}，现在就可以开始闯关</span>
-              : phase === 'error' || phase === 'paused' ? <><span>{course.build.message}</span>{owner && <Button onClick={() => act(build(id))}>继续出题</Button>}</>
-              : stale.length && !later ? <><span>{stale.length} 个知识点快忘了</span><div className="acts"><Button variant="ghost" onClick={() => setLater(true)}>先不</Button><Button onClick={review}>复习一下</Button></div></>
+              : phase === 'lessons' ? <span>{course.build.message}，可先开始学习</span>
+              : phase === 'error' || phase === 'paused' ? <><span>{course.build.message}</span>{owner && <Button onClick={() => act(build(id))}>继续生成</Button>}</>
+              : stale.length && !later ? <><span>{stale.length} 个知识点待复习</span><div className="acts"><Button variant="ghost" onClick={() => setLater(true)}>稍后</Button><Button onClick={review}>开始复习</Button></div></>
               : view === 'read' || !next || !(next.concept.lesson || canMake) ? null
-              : <Button onClick={() => start(next.concept.id, next.level)}>{againOf(progress, course.id, next.concept.id, next.level) ? (canAsk ? '换题重考' : '再考一次') : n.levels ? '继续闯' : '开始学'}：{next.concept.name}</Button>}
+              : <Button onClick={() => start(next.concept.id, next.level)}>{againOf(progress, course.id, next.concept.id, next.level) ? '重考' : n.levels ? '继续学习' : '开始学习'}：{next.concept.name}</Button>}
           </div>
           {view === 'graph' && (concept || module) && (
             <Card asChild><aside className="detail">
@@ -139,10 +140,10 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
       )}
       {skipping && (
         <Dialog title={`跳过 ${skipping.length} 关`} onClose={() => setSkipping(null)}>
-          <p>先做几道题，每关答对 {PASS}% 就放行，并拿到第 1 级。没过的关留着学。</p>
-          {skipping.filter(cid => !levelAt(cid)).length > EXAM_MAX && <p className="note">一次最多测 {EXAM_MAX} 关，这次先测前面的。</p>}
-          <Button autoFocus onClick={() => { setExam({ ids: toTest, proven: skipping.filter(levelAt), n: 0 }); setSkipping(null); }}>先测一下</Button>
-          <Button variant="secondary" onClick={() => { skip(course.id, skipping); setSkipping(null); }}>直接跳过，不涨等级</Button>
+          <p>通过测试即可跳过并获得第 1 级，每关正确率需达到 {PASS}%。未通过的关卡保留。</p>
+          {skipping.filter(cid => !levelAt(cid)).length > EXAM_MAX && <p className="note">每次最多测试 {EXAM_MAX} 关，本次测试前 {EXAM_MAX} 关。</p>}
+          <Button autoFocus onClick={() => { setExam({ ids: toTest, proven: skipping.filter(levelAt), n: 0 }); setSkipping(null); }}>开始测试</Button>
+          <Button variant="secondary" onClick={() => { skip(course.id, skipping); setSkipping(null); }}>直接跳过，不获得等级</Button>
         </Dialog>
       )}
       {sharing && <Share session={session} status={status} onChanged={() => { void refresh(); onChanged(); }} onClose={() => setSharing(false)} />}
@@ -150,7 +151,7 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
   );
 }
 
-const STATE = { done: '已通关', skipped: '已跳过', open: '正在闯', far: '还没解锁' };
+const STATE = { done: '已通关', skipped: '已跳过', open: '进行中', far: '未解锁' };
 
 function ConceptDetail({ course, concept: c, canMore, canMake, onSelect, onStart, onSkip }: { course: Course; concept: Concept; canMore: boolean; canMake: boolean; onSkip: (ids: string[]) => void; onSelect: (id: string) => void; onStart: (level: number) => void }) {
   const progress = useProgress();
@@ -166,19 +167,19 @@ function ConceptDetail({ course, concept: c, canMore, canMake, onSelect, onStart
       <p className={`state ${state}`}>{level ? `第 ${level} 级，${LEVELS[level - 1].name}。评级 ${gradeOf(mark!.accuracy)}` : STATE[state]}</p>
       <h2>{c.name}</h2>
       <p><Rich text={c.summary} /></p>
-      {blocker && <p className="lockd"><Lock />先通关「{blocker.name}」，这一关才会解锁</p>}
+      {blocker && <p className="lockd"><Lock />通关「{blocker.name}」后解锁</p>}
       <Levels course={course.id} concept={c} canMore={canMore} canMake={canMake} locked={!!blocker} onStart={onStart} />
       <div className="acts">
-        {blocker && <Button onClick={() => onSelect(blocker.id)}>去闯「{blocker.name}」</Button>}
-        {goal && <Button disabled={!c.lesson && !canMake} onClick={() => onStart(goal)}>{!c.lesson && !canMake ? '还没出题' : againOf(progress, course.id, c.id, goal) ? (canMore ? '换题重考' : '再考一次') : goal === 1 ? '开始学' : `升到第 ${goal} 级`}</Button>}
+        {blocker && <Button onClick={() => onSelect(blocker.id)}>前往「{blocker.name}」</Button>}
+        {goal && <Button disabled={!c.lesson && !canMake} onClick={() => onStart(goal)}>{!c.lesson && !canMake ? '题目未生成' : againOf(progress, course.id, c.id, goal) ? '重考' : goal === 1 ? '开始学习' : `学习第 ${goal} 级`}</Button>}
         {state === 'skipped'
           ? <Button variant="secondary" onClick={() => unskip(course.id, [c.id])}>取消跳过</Button>
-          : state !== 'done' && <Button variant="secondary" onClick={() => onSkip([c.id])}>我会了，跳过</Button>}
+          : state !== 'done' && <Button variant="secondary" onClick={() => onSkip([c.id])}>跳过本关</Button>}
       </div>
       <h3>关键词</h3>
       <dl>{c.keywords.map(k => <div key={k.term}><dt><Rich text={k.term} /></dt><dd><Rich text={k.def} /></dd></div>)}</dl>
       {prereqs.length > 0 && <><h3>前置知识</h3><div className="acts">{prereqs.map(p => <Button variant="secondary" key={p.id} onClick={() => onSelect(p.id)}>{p.name}</Button>)}</div></>}
-      {unlocks.length > 0 && <><h3>学会后能接着学</h3><div className="acts">{unlocks.map(p => <Button variant="secondary" key={p.id} onClick={() => onSelect(p.id)}>{p.name}</Button>)}</div></>}
+      {unlocks.length > 0 && <><h3>后续知识</h3><div className="acts">{unlocks.map(p => <Button variant="secondary" key={p.id} onClick={() => onSelect(p.id)}>{p.name}</Button>)}</div></>}
     </>
   );
 }
@@ -195,34 +196,10 @@ function ModuleDetail({ course, module: m, onSelect, onSkip }: { course: Course;
       <h2>{m.name}</h2>
       <p><Rich text={m.objective} /></p>
       <div className="acts">
-        {left > 0 && <Button variant="secondary" onClick={() => onSkip(ids)}>这些我都会，跳过 {left} 个</Button>}
+        {left > 0 && <Button variant="secondary" onClick={() => onSkip(ids)}>跳过 {left} 个知识点</Button>}
         {states.includes('skipped') && <Button variant="secondary" onClick={() => unskip(course.id, ids)}>取消跳过</Button>}
       </div>
       {needs.length > 0 && <><h3>前置章节</h3><div className="acts">{needs.map(x => <Button variant="secondary" key={x.id} onClick={() => onSelect(x.id)}>{x.name}</Button>)}</div></>}
     </>
-  );
-}
-
-function Share({ session: { course, mine, published }, status, onChanged, onClose }: { session: Session; status: Status | null; onChanged: () => void; onClose: () => void }) {
-  const [said, setSaid] = useState('');
-  const act = (job: Promise<unknown>, done: string) => job.then(() => setSaid(done), e => setSaid(e.message));
-  const lan = !status?.canPublish && location.port !== '' && !['localhost', '127.0.0.1'].includes(location.hostname);
-  return (
-    <Dialog title="分享这门课" onClose={onClose}>
-        <p>分享的是知识图和题目，不含你的对话和学习进度。</p>
-        {mine && status?.canPublish && (published
-          ? <>
-              <p>已经放进课程库。能打开这个网页的人，都能在侧栏看到它。</p>
-              <Button autoFocus onClick={() => act(publish(course.id, true).then(onChanged), '课程库里已是最新版')}>更新课程库里的版本</Button>
-              <Button variant="secondary" onClick={() => act(publish(course.id, false).then(onChanged), '已从课程库撤下')}>从课程库撤下</Button>
-            </>
-          : <>
-              <p>放进课程库后，能打开这个网页的人都能学。网页本身默认只有你能打开，要在 Claude 的分享菜单里开放给对方。</p>
-              <Button autoFocus onClick={() => act(publish(course.id, true).then(onChanged), '已放进课程库')}>放进课程库</Button>
-            </>)}
-        <Button variant="secondary" onClick={() => act(saveFile(`${course.title}.shixue.json`, JSON.stringify(course, null, 2)), '已保存，对方点侧栏的「导入课程」就能学')}>保存课程文件</Button>
-        {lan && <Button variant="secondary" onClick={() => act(navigator.clipboard.writeText(location.href), '链接已复制')}>复制链接</Button>}
-        <p role="status" className="note">{said}</p>
-    </Dialog>
   );
 }

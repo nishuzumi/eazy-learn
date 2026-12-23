@@ -3,7 +3,8 @@ import { isBackup } from '../shared/backup.ts';
 import { ENGINES, settingsProblem, type SettingsInput, type SettingsView } from '../shared/settings.ts';
 import { StopError } from '../shared/tutor.ts';
 import { z } from 'zod';
-import type { Status } from './api.ts';
+import type { ShareState, Status } from './api.ts';
+import { codeOf } from '../shared/share.ts';
 import { createBrowser, type Db, type Doc, type Snap } from './browser.ts';
 import { generateWith, type Model } from './model.ts';
 import { absorb, belongTo, memoryOnly, merge, type Store } from './progress.ts';
@@ -15,7 +16,7 @@ let user: User | null = null;
 
 async function call<T>(method: string, path: string, body?: unknown, ok: number[] = []): Promise<T> {
   const res = await fetch(`/api${path}`, method === 'GET' ? {} : { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) })
-    .catch(() => { throw new Error('连不上网站，检查网络后再试'); });
+    .catch(() => { throw new Error('网络连接失败，请检查网络'); });
   const data = await res.json().catch(() => null);
   if (!res.ok && !ok.includes(res.status)) throw new Error(data?.error ?? `请求失败（${res.status}）`);
   return data as T;
@@ -29,6 +30,8 @@ const place = (path: string) => {
 };
 const snap = (id: string, data: Record<string, unknown> | null): Snap => ({ id, exists: !!data, data: () => data ?? undefined, metadata: { fromCache: false } });
 let progressRev = 0;
+
+const fetchShared = (code: string) => call<{ course: Record<string, unknown> }>('GET', `/shared/${code}`);
 
 const db: Db = {
   doc(path): Doc {
@@ -50,7 +53,7 @@ const db: Db = {
           const theirs = r.data as Partial<Store> | null;
           if (theirs) { mine = merge(mine, { marks: {}, xp: 0, days: [], ...theirs }); absorb(theirs); }
         }
-        throw new Error('别的设备一直在改进度，稍后会再试');
+        throw new Error('进度同步冲突，稍后自动重试');
       },
       delete: () => call('DELETE', url),
     };
@@ -60,8 +63,16 @@ const db: Db = {
     return {
       async get() {
         const docs: Snap[] = [];
-        // 课程库以后用分享码代替
-        if (path === 'library') return { docs };
+        // 别人的课就是我凭分享码打开过的。对方停用了的不列出来，别的错只少这一门
+        if (path === 'library') {
+          const { docs: joined } = await db.collection(`data/users/${user!.id}/home/joined`).get();
+          const got = await Promise.allSettled(joined.map(async ({ id }) => {
+            const { course } = await fetchShared(codeOf(id) ?? '');
+            return snap(id, { course: { ...course, id } });
+          }));
+          for (const g of got) if (g.status === 'fulfilled') docs.push(g.value); else console.warn('有一门分享的课没有取到:', g.reason.message);
+          return { docs };
+        }
         for (let after: string | null = ''; after !== null;) {
           const page: { docs: { id: string; data?: Record<string, unknown> }[]; next: string | null } = await call('GET', `/docs/${kind}?after=${encodeURIComponent(after)}`);
           docs.push(...page.docs.map(d => snap(d.id, d.data ?? null)));
@@ -98,7 +109,7 @@ const view = (m: Model | null): SettingsView => ({
 export const getSettings = async (): Promise<SettingsView> => view(loadModel());
 export async function saveSettings(s: SettingsInput): Promise<SettingsView> {
   const m = toModel(s);
-  try { localStorage.setItem(MODEL, JSON.stringify(m)); } catch { throw new Error('浏览器不让保存，检查是不是无痕模式'); }
+  try { localStorage.setItem(MODEL, JSON.stringify(m)); } catch { throw new Error('浏览器禁止保存数据，请检查是否为无痕模式'); }
   return view(m);
 }
 export async function testSettings(s: SettingsInput): Promise<{ ms: number }> {
@@ -110,41 +121,57 @@ export async function testSettings(s: SettingsInput): Promise<{ ms: number }> {
 const core = createBrowser({
   async env() {
     const status: Status = user
-      ? { canCreate: true, canAsk: true, canPublish: false, engine: loadModel()?.model || ENGINES.custom.name }
-      : { canCreate: false, canAsk: false, canPublish: false, guest: true };
+      ? { canCreate: true, canAsk: true, canPublish: false, codes: true, engine: loadModel()?.model || ENGINES.custom.name }
+      : { canCreate: false, canAsk: false, canPublish: false, codes: true, guest: true };
     return { db: user && db, uid: user?.id ?? null, status };
   },
   generate(o) {
-    if (!user) throw new StopError('登录后才能生成课程和提问');
+    if (!user) throw new StopError('登录后可生成课程和提问');
     const m = loadModel();
-    if (!m) throw new StopError('还没有填模型，先在左下角的「设置」里填好');
+    if (!m) throw new StopError('未配置模型，请先在「设置」中填写');
     return generateWith(m)(o);
   },
   explain: e => (e instanceof Error ? e : new Error(String(e))),
-  needLogin: '登录后才能保存课程',
+  needLogin: '登录后可保存课程',
+  fetchShared,
 });
-export const { getStatus, listCourses, listExamples, getSession, startSession, say, ask, getLevel, getExam, getMaking, build, removeCourse, openExample, publish } = core;
+export const { getStatus, listCourses, listExamples, getSession, startSession, say, ask, getLevel, getExam, getMaking, build, openExample, publish, openCode } = core;
+
+/* 分享码 */
+export const getShare = (id: string) => call<ShareState>('GET', `/share/${id}`);
+export const share = async (id: string) => { await core.flush(); return call<ShareState>('POST', `/share/${id}`); };
+export const stopShare = (id: string) => call<ShareState>('DELETE', `/share/${id}`);
+export async function removeCourse(id: string) {
+  if (!codeOf(id) && (await getShare(id)).code) throw new Error('课程正在分享，请先停用分享码');
+  return core.removeCourse(id);
+}
+
 /** 单门课程，或本地版导出的全部数据。 */
 export const importCourse = (raw: unknown) => (isBackup(raw) ? core.restore(raw) : core.importCourse(raw));
-export const backup = async (): Promise<string> => { throw new Error('网站版还不能导出全部数据'); };
+export const backup = async (): Promise<string> => { throw new Error('网站版暂不支持导出全部数据'); };
 
 /* 登录 */
 export const loginWays = () => call<{ github: boolean; email: boolean }>('GET', '/login');
+/** 登录后回到正在看的课：# 后面的部分经不起跳转，换成参数带着。 */
+function back() {
+  const open = /^#((?:c|read)-[a-z0-9-]+)$/.exec(location.hash)?.[1];
+  return open ? `/?open=${open}` : '/';
+}
 export async function loginWithGithub() {
-  const { url } = await auth<{ url: string }>('/sign-in/social', { provider: 'github', callbackURL: '/', errorCallbackURL: '/' });
+  const { url } = await auth<{ url: string }>('/sign-in/social', { provider: 'github', callbackURL: back(), errorCallbackURL: back() });
   location.href = url;
 }
-export const sendLink = (email: string) => auth('/sign-in/magic-link', { email, callbackURL: '/' });
-/** 用掉邮件里的登录链接：服务器登录好后跳回首页。 */
-export const useLink = (token: string) => { location.href = `/api/auth/magic-link/verify?${new URLSearchParams({ token, callbackURL: '/', errorCallbackURL: '/' })}`; };
+export const sendLink = (email: string) => auth('/sign-in/magic-link', { email, callbackURL: back() });
+/** 用掉邮件里的登录链接：服务器登录好后跳回首页，或登录前在看的课。 */
+export const useLink = (token: string) => { location.href = `/api/auth/magic-link/verify?${new URLSearchParams({ token, callbackURL: back(), errorCallbackURL: back() })}`; };
 export const loggedIn = () => fetch('/api/auth/get-session').then(r => r.json()).then(s => !!s, () => false);
 
 async function auth<T>(path: string, body: object): Promise<T> {
   const res = await fetch(`/api/auth${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
-    .catch(() => { throw new Error('连不上网站，检查网络后再试'); });
+    .catch(() => { throw new Error('网络连接失败，请检查网络'); });
   const data = await res.json().catch(() => null);
-  if (res.status === 429) throw new Error('试得太频繁了，过一分钟再试');
-  if (!res.ok) throw new Error(data?.code === 'INVALID_EMAIL' || res.status === 400 ? '邮箱地址不对' : '没有成功，稍后再试');
+  if (res.status === 429) throw new Error('操作过于频繁，请 1 分钟后再试');
+  if (!res.ok) throw new Error(data?.code === 'INVALID_EMAIL' || res.status === 400 ? '邮箱地址无效' : '操作失败，请稍后再试');
   return data;
 }
 
@@ -157,7 +184,12 @@ export async function signOut() {
   location.href = '/';
 }
 
-const linkToken = () => /^#login=([A-Za-z]+)$/.exec(location.hash)?.[1];
+/** 地址里的登录链接。看过就从地址栏拿掉，换成要打开的课。 */
+function takeLink() {
+  const m = /^#login=([A-Za-z]+)(?:&open=((?:c|read)-[a-z0-9-]+))?$/.exec(location.hash);
+  if (m) location.replace(`#${m[2] ?? ''}`);
+  return m?.[1];
+}
 /** 打开登录窗口。token 是从邮件里的链接带来的。 */
 export const login = (problem = '', token?: string) => void import('./Login.tsx').then(l => l.showLogin({ problem, token }));
 
@@ -165,9 +197,11 @@ export const login = (problem = '', token?: string) => void import('./Login.tsx'
 export function boot(start: () => void) {
   void (async () => {
     const session = await fetch('/api/auth/get-session').then(r => (r.ok ? r.json() : undefined)).catch(() => undefined) as { user: User } | null | undefined;
-    const token = linkToken();
-    const error = new URLSearchParams(location.search).get('error');
-    if (token || error) history.replaceState(null, '', location.pathname);
+    const token = takeLink();
+    const query = new URLSearchParams(location.search);
+    const error = query.get('error');
+    const open = /^(c|read)-[a-z0-9-]+$/.exec(query.get('open') ?? '')?.[0];
+    if (error || open) history.replaceState(null, '', location.pathname + (open ? `#${open}` : location.hash));
     if (session) {
       user = { id: session.user.id, email: session.user.email };
       belongTo(user.id);
@@ -177,11 +211,11 @@ export function boot(start: () => void) {
     start();
     // 登录链接贴进已经开着的页面时，只有 # 后面变，页面不会自己重新加载
     addEventListener('hashchange', () => {
-      const t = linkToken();
-      if (t) { history.replaceState(null, '', location.pathname); login('', t); }
+      const t = takeLink();
+      if (t) login('', t);
     });
-    const problem = session === undefined ? '连不上网站，刷新页面再试。现在能先学，但进度不会保存'
-      : error === 'INVALID_TOKEN' ? '这个登录链接过期了，或者已经用过。重新发一个' : error ? '登录没有成功，再试一次' : '';
+    const problem = session === undefined ? '网络连接失败，请刷新页面重试'
+      : error === 'INVALID_TOKEN' ? '登录链接已失效，请重新获取' : error ? '登录失败，请重试' : '';
     if (token || problem) login(problem, token);
   })();
 }

@@ -233,7 +233,7 @@ export function streak(days: string[], now = new Date()): number {
 
 export type FruitState = 'done' | 'skipped' | 'open' | 'far';
 
-export const STATE_NAME: Record<FruitState, string> = { done: '已通关', skipped: '已跳过', open: '正在闯', far: '未解锁' };
+export const STATE_NAME: Record<FruitState, string> = { done: '已通关', skipped: '已跳过', open: '进行中', far: '未解锁' };
 
 /** 评级和它的最低首次答对率。 */
 export const GRADES = [['S', 95], ['A', 80], ['B', 60], ['C', 0]] as const;
