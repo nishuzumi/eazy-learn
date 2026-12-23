@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { figureProblem } from './figure.ts';
 
 /**
  * 课程文件格式（v1）。这就是「可保存、可分享」的东西：
@@ -15,6 +16,7 @@ export const Card = z.object({
   title: z.string(),
   body: z.string().describe('60-120 字；至少用 [[关键词]] 标出一个 keywords 里的术语'),
   analogy: z.string().optional().describe('用学习者已有的背景打一个比方，一句话'),
+  figure: z.string().optional().describe('可选示意图：一个完整的 <svg>…</svg>，属性用单引号'),
   code,
   lang,
 });
@@ -217,6 +219,14 @@ export function stepProblem(s: Step): string | null {
         ? null
         : '数值范围不合法';
   }
+}
+
+/** 图画坏了只去掉图，讲解照留。返回去掉的原因。 */
+export function dropBadFigure(s: Step): string | null {
+  if (s.kind !== 'card' || s.figure === undefined) return null;
+  const problem = figureProblem(s.figure);
+  if (problem) delete s.figure;
+  return problem;
 }
 
 /** 去掉指向不存在节点、自己或后面节点的先修关系，保证知识图无环。 */

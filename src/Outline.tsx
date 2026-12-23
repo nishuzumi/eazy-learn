@@ -4,6 +4,7 @@ import { Fruit } from './Fruit.tsx';
 import { Levels, Stop } from './Levels.tsx';
 import { counts, courseGrade, fruitState, gradeOf, levelsOf, nextConcept, unskip, useProgress } from './progress.ts';
 import { Code } from './Code.tsx';
+import { Figure } from './Figure.tsx';
 import { Rich } from './Rich.tsx';
 import { Lock } from 'lucide-react';
 import { Button } from './ui/button.tsx';
@@ -151,6 +152,7 @@ function Station({ course, concept: c, canMore, canMake, ahead, onGo, onStart, o
             <div className="page" key={i}>
               <h3>{s.title}</h3>
               <p><Rich text={s.body} /></p>
+              {s.figure && <Figure svg={s.figure} />}
               {s.code && <Code code={s.code} lang={s.lang} before={codeBefore(c.lesson!, s)} />}
               {s.analogy && <p className="note"><Rich text={s.analogy} /></p>}
             </div>

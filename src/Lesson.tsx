@@ -4,6 +4,7 @@ import { adjust, getExam, getLead, getLevel, getMaking } from './api.ts';
 import type { Making } from '../shared/tutor.ts';
 import { answerText, ExerciseView, shuffle } from './exercises.tsx';
 import { Code } from './Code.tsx';
+import { Figure } from './Figure.tsx';
 import { Badge } from './Levels.tsx';
 import { againOf, conceptAfter, finish, levelsNeeded, daysLeft, levelsOf, nextStep, passExam, reviewed, useProgress, gradeOf, type Store } from './progress.ts';
 import { Rich } from './Rich.tsx';
@@ -304,6 +305,7 @@ function Lesson({ course, concept, level, again, exam, steps, canAsk, canMake, c
             <article className="card">
               <h1>{step.title}</h1>
               <p><Rich text={step.body} onTerm={t => <Term course={course} here={concept.id} term={t} />} /></p>
+              {step.figure && <Figure svg={step.figure} />}
               {step.code && <Code code={step.code} lang={step.lang} before={earlier} />}
               {step.analogy && <aside><p><Rich text={step.analogy} /></p></aside>}
             </article>

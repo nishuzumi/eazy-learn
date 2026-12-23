@@ -78,7 +78,7 @@ export async function coach(generate: Host['generate'], course: Course, q: Ask, 
   const cards = (steps ? concept.lesson! : concept.lesson!.slice(0, q.step + 1)).flatMap(s => (s.kind === 'card' ? [`${s.title}：${s.body}`] : []));
 
   let now: string;
-  if (step.kind === 'card') now = `他正在读讲解「${step.title}」：\n${step.body}${step.code ? `\n${step.code}` : ''}${step.analogy ? `\n比方：${step.analogy}` : ''}`;
+  if (step.kind === 'card') now = `他正在读讲解「${step.title}」：\n${step.body}${step.figure ? `\n配图（SVG）：${step.figure}` : ''}${step.code ? `\n${step.code}` : ''}${step.analogy ? `\n比方：${step.analogy}` : ''}`;
   else {
     const { ask, options, answer } = readable(step);
     const shown = step.kind === 'choice' && q.order ? q.order.map(i => step.options[i]).filter(Boolean) : options;

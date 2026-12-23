@@ -8,6 +8,7 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { applyOutline, createTutor, importCopy, importNote } from '../shared/tutor.ts';
+import { figureFlaws, figureProblem, parseFigure } from '../shared/figure.ts';
 import { draw, moduleDeps, place } from '../src/layout.ts';
 import { mendTex, renderTex } from '../src/math.ts';
 import { againOf, connect, courseGrade, daysLeft, due, finish, gradeOf, fruitState, levelsOf, merge, nextStep, nextUpgrade, passExam, practiced, reviewed, streak } from '../src/progress.ts';
@@ -236,7 +237,7 @@ test('调整后续题目：正在做的不换，没开始的重出一次，考�
 test('公式：示例课程里的式子都写成 LaTeX 而且排得出来，写错的显示原文', () => {
   for (const f of readdirSync('examples').filter(f => f.endsWith('.json'))) {
     JSON.parse(readFileSync(`examples/${f}`, 'utf8'), (k, v) => {
-      if (typeof v !== 'string' || k === 'code' || k === 'title') return v;
+      if (typeof v !== 'string' || k === 'code' || k === 'title' || k === 'figure') return v;
       for (const [, tex] of v.matchAll(/\$([^$]+)\$/g)) assert.ok(renderTex(tex), tex);
       assert.doesNotMatch(v.replace(/\$[^$]+\$|`[^`]+`/g, ''), /[√⟩⟨]/);
       return v;
@@ -245,6 +246,25 @@ test('公式：示例课程里的式子都写成 LaTeX 而且排得出来，写�
   assert.equal(renderTex('5 和 6'), null);
   assert.equal(renderTex(String.raw`\frac{1`), null);
   assert.deepEqual(mendTex({ a: ['$\frac{1}{2} \times \neq$'.replace('\\f', '\f').replace('\\t', '\t').replace('\\n', '\n')] }), { a: [String.raw`$\frac{1}{2} \times \neq$`] });
+});
+
+test('示意图：示例课程的图都画得出来；脚本、外链、任意颜色和坏掉的图不收，读到的属性都在白名单里', () => {
+  let figures = 0;
+  for (const c of allConcepts(Course.parse(JSON.parse(readFileSync('examples/quantum-101.json', 'utf8'))))) for (const s of c.lesson!) if (s.kind === 'card' && s.figure) { figures++; assert.equal(figureProblem(s.figure), null, s.title); }
+  assert.ok(figures > 0);
+
+  const wrap = (inner: string) => `<svg viewBox='0 0 320 200'><title>图</title>${inner}</svg>`;
+  assert.equal(figureProblem(wrap(`<defs><marker id='a'><path d='M0 0'/></marker></defs><g stroke='main'><line x1='0' y1='0' x2='9' y2='9' marker-end='url(#a)'/></g><text x='1' y='2'>a &lt; b</text>`)), null);
+  for (const bad of [
+    `<script>alert(1)</script>`, `<image href='https://a.b/c.png'/>`, `<foreignObject><p>x</p></foreignObject>`, `<a href='javascript:alert(1)'><text>x</text></a>`,
+    `<rect fill='#fff'/>`, `<rect fill='url(https://a.b)'/>`, `<path d='url(https://a.b)'/>`, `<line x1='NaN'/>`, `<g><line x1='0'/>`, `<line x1=0/>`, `文字`, ``,
+  ]) assert.ok(figureProblem(wrap(bad)), bad);
+  for (const bad of ['', '你好', `<svg><title>图</title><line x1='0'/></svg>`, `<svg viewBox='0 0 9 9'><line x1='0'/></svg>`, wrap(`<line x1='0'/>`) + wrap(`<line x1='0'/>`), wrap(`<line x1='0'/>`).slice(0, -3)]) assert.ok(figureProblem(bad), bad);
+  assert.deepEqual(figureFlaws(wrap(`<line x1='0' y1='100' x2='320' y2='100' stroke='line'/><text x='20' y='60' font-size='14'>向量</text>`)), []);
+  assert.equal(figureFlaws(wrap(`<line x1='0' y1='100' x2='320' y2='100' stroke='line'/><text x='20' y='105' font-size='14'>压线</text><text x='310' y='60' font-size='14'>出界了</text><text x='20' y='30' font-size='14'>重叠</text><text x='30' y='32' font-size='14'>重叠</text>`)).length, 3);
+  assert.equal(figureFlaws(wrap(`<line x1='100' y1='150' x2='100' y2='80' stroke='main' stroke-width='10' marker-end='arrow'/><text x='108' y='90' font-size='14'>箭头盖住</text>`)).length, 1);
+  const [shape] = parseFigure(wrap(`<rect x='1' onclick='alert(1)' style='fill:red' id='x' class='y' width='2'/>`)).shapes;
+  assert.deepEqual(typeof shape === 'object' && shape.attrs, { x: '1', width: '2' });
 });
 
 test('等级：两台设备逐级取最好，先升等级低的', () => {

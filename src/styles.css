@@ -296,6 +296,18 @@ pre i { font-style: normal; } pre .com { color: #a8948a; } pre .str { color: #b5
   .runner .out { position: static; width: auto; margin: 4px 12px 8px 32px; padding: 6px 10px; }
 }
 .runner .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* 示意图。图由模型画，只写色名，在这里对上颜色；改这一处，所有课程的图都跟着变 */
+.figure { margin: 0; padding: 18px 18px 14px; display: grid; justify-items: center; gap: 12px; border-radius: 20px; background: var(--field);
+  --f-ink: var(--ink); --f-soft: var(--soft); --f-line: light-dark(#cdc5be, #5a524d); --f-paper: light-dark(#ffffff, #1d1b1a); --f-on: var(--act-ink); --f-white: #ffffff; --f-dark: #4a1f24;
+  --f-skin: #f6c7a3; --f-skin-deep: #dd9f78;
+  --f-main: var(--act); --f-main-deep: var(--act-deep); --f-main-bg: light-dark(#fbdccb, #4a2a19);
+  --f-blue: light-dark(#1f7fc4, #6db6ee); --f-blue-deep: light-dark(#155a8d, #34749f); --f-blue-bg: light-dark(#d3e8f8, #1d3a50);
+  --f-leaf: light-dark(#3b8a57, #7ccf98); --f-leaf-deep: light-dark(#27633d, #46895d); --f-leaf-bg: light-dark(#d5edda, #1f3a2b);
+  --f-plum: light-dark(#c93a66, #ff9db6); --f-plum-deep: light-dark(#922047, #b85f79); --f-plum-bg: light-dark(#fbd9e2, #46222f);
+  --f-gold: #ffc24a; --f-gold-deep: #d9931a; --f-gold-bg: light-dark(#fff0cf, #45351a); }
+.figure svg { width: 100%; max-width: 480px; overflow: visible; stroke-linecap: round; stroke-linejoin: round; }
+.figure text { font-family: var(--round); font-weight: 800; }
+.figure figcaption { font-size: 14px; font-weight: 700; color: var(--soft); text-align: center; text-wrap: balance; }
 .card aside { display: flex; align-items: center; gap: 14px; }
 .card aside p { padding: 12px 18px; border-radius: 18px; background: var(--field); }
 .ask { font-weight: 850; color: var(--soft); margin-bottom: -10px; }
