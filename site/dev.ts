@@ -31,5 +31,5 @@ const { app, migrate } = createSite({
 await migrate();
 pages(app);
 serve({ fetch: app.fetch, port: PORT, hostname: '127.0.0.1' }, () => {
-  console.log(`柿学网站版（本机试用）：http://localhost:${PORT}\n${RESEND_API_KEY && MAIL_FROM ? '' : '未配置邮件服务，登录链接将显示在此处。'}${clientId ? '' : '未配置 GITHUB_CLIENT_ID，GitHub 登录已隐藏。'}`);
+  console.log(`轻松学网站版（本机试用）：http://localhost:${PORT}\n${RESEND_API_KEY && MAIL_FROM ? '' : '未配置邮件服务，登录链接将显示在此处。'}${clientId ? '' : '未配置 GITHUB_CLIENT_ID，GitHub 登录已隐藏。'}`);
 });

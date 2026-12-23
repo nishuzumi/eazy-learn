@@ -25,7 +25,7 @@ const { app, db, migrate } = createSite({
 });
 await migrate();
 pages(app);
-const server = serve({ fetch: app.fetch, port: config.port, hostname: '0.0.0.0' }, () => console.log(`柿学网站版已启动：${config.url}`));
+const server = serve({ fetch: app.fetch, port: config.port, hostname: '0.0.0.0' }, () => console.log(`轻松学网站版已启动：${config.url}`));
 
 /** 换新版本时先答完手上的请求再退出。 */
 for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signal, () => {

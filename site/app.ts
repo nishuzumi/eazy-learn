@@ -37,7 +37,7 @@ const PAGE_MAX = 2_500_000;
 export function createSite({ dialect, url, secret, github, sendLink, ipHeader = 'x-forwarded-for' }: SiteOptions) {
   const db = new Kysely<Tables>({ dialect });
   const options = {
-    appName: '柿学',
+    appName: '轻松学',
     baseURL: url,
     secret,
     database: { db: db as Kysely<any>, type: 'postgres' as const },

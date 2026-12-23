@@ -144,7 +144,7 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
           <div className="acts settings-more">
             {s.web
               ? <><span>{s.web.email}</span><Button type="button" variant="link" disabled={!!busy} onClick={() => signOut().catch(e => setSaid({ ok: false, text: e.message }))}>退出登录</Button></>
-              : <Button type="button" variant="link" disabled={!!busy} onClick={() => backup().then(b => saveFile('柿学备份.json', b), e => setSaid({ ok: false, text: e.message }))}>导出全部数据</Button>}
+              : <Button type="button" variant="link" disabled={!!busy} onClick={() => backup().then(b => saveFile('轻松学备份.json', b), e => setSaid({ ok: false, text: e.message }))}>导出全部数据</Button>}
           </div>
           <div className="settings-end">
             <p className={said ? (said.ok ? 'fine' : 'error') : 'note'} role="status">{said?.text ?? (busy === 'test' ? '正在测试…' : '测试会发送一次请求，消耗少量额度')}</p>

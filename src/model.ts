@@ -16,8 +16,8 @@ const isLocal = (url: URL) => ['localhost', '127.0.0.1', '[::1]'].includes(url.h
 export function whyUnreachable(baseUrl: string, page: { protocol: string; origin: string }): string {
   const url = new URL(baseUrl);
   if (isLocal(url)) return `无法连接 ${url.host}。请确认模型已启动，且允许 ${page.origin} 访问（Ollama 需设置 OLLAMA_ORIGINS），并在浏览器中允许访问本地网络`;
-  if (url.protocol === 'http:' && page.protocol === 'https:') return `浏览器禁止 https 页面访问 http 地址 ${url.host}。请使用 https 地址或本地版柿学`;
-  return `无法连接 ${url.host}。请检查地址和网络。部分服务不支持网页直接调用，请使用本地版柿学`;
+  if (url.protocol === 'http:' && page.protocol === 'https:') return `浏览器禁止 https 页面访问 http 地址 ${url.host}。请使用 https 地址或本地版轻松学`;
+  return `无法连接 ${url.host}。请检查地址和网络。部分服务不支持网页直接调用，请使用本地版轻松学`;
 }
 
 function whyRefused(status: number, detail: string): Error {

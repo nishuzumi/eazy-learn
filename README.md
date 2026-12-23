@@ -1,4 +1,4 @@
-# 柿学
+# 轻松学
 
 一个学习 agent，适用于任何领域。打开时是空的：告诉它你想学什么、现在什么基础，它会和你商量着画出一张知识图，再为每个知识点出一节多邻国式的闯关小课。
 
@@ -81,13 +81,15 @@ DeepTutor 连不上时会自动退回本机 agent，课程文件的 `outlineBy` 
 - `server/local-session.ts`：官方适配器默认跑在云端沙箱里，这个文件让它们跑在本机，并沿用你自己的 `claude` 登录态。
 - `shared/tutor.ts`：对话、画图、改图和出题的流程与提示词，两个版本共用。改图时没变的知识点会保留已经出好的题；中断后点「继续出题」会从缺的地方接着做。
 - `shared/course.ts`：课程文件格式，以及六种题型（选择、判断、填空、配对、排序、滑块估算）的定义和校验。
-- `src/ui/`：统一的界面组件，按 shadcn/ui 的写法（Radix + Tailwind），颜色在 `src/styles.css` 的 `@theme` 里接到柿学自己的配色。题目和关卡按钮是游戏元素，单独画。
+- `src/ui/`：统一的界面组件，按 shadcn/ui 的写法（Radix + Tailwind），颜色在 `src/styles.css` 的 `@theme` 里接到轻松学自己的配色。题目和关卡按钮是游戏元素，单独画。
 - `src/Settings.tsx`：设置窗口。
 - `src/Canvas.tsx`、`src/layout.ts`：知识图画布（React Flow）和排版。
 - `src/api.ts` / `src/cloud.ts`：本地版和云端版的数据层，接口相同。
 - `data/`：你的课程和对话，只留在本机，不进 Git。学习进度也在里面（`progress.json`）。
 
-## 网站版（开发中，还没上线）
+## 网站版
+
+线上地址：https://web-production-eecf3a5c.up.railway.app
 
 不登录也能直接学示例课，但不能生成课程，进度只在内存里，刷新就没了。登录后可以生成课程，课程和进度存在数据库里，换设备接着学；出题由浏览器直接连你在「设置」里填的模型接口，`http://localhost` 上的也行，密钥只留在浏览器里。
 

@@ -268,7 +268,7 @@ function openBrowser(url: string) {
   spawn(cmd, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
 }
 
-/** 这个端口上是不是已经开着一个柿学。 */
+/** 这个端口上是不是已经开着一个轻松学。 */
 const alreadyOpen = (port: number) =>
   fetch(`http://127.0.0.1:${port}/api/status`, { signal: AbortSignal.timeout(1500) })
     .then(r => r.json())
@@ -276,13 +276,13 @@ const alreadyOpen = (port: number) =>
 
 function listen(port: number, tries: number) {
   const server = serve({ fetch: app.fetch, port, hostname: HOST }, () => {
-    console.log(`柿学已启动：http://localhost:${port}\n${deeptutorConfigured ? '大纲：DeepTutor，' : ''}AI 引擎可在「设置」中更改，按 Ctrl+C 退出`);
+    console.log(`轻松学已启动：http://localhost:${port}\n${deeptutorConfigured ? '大纲：DeepTutor，' : ''}AI 引擎可在「设置」中更改，按 Ctrl+C 退出`);
     openBrowser(`http://localhost:${port}`);
   });
   server.on('error', async (e: NodeJS.ErrnoException) => {
     if (e.code !== 'EADDRINUSE') throw e;
     if (await alreadyOpen(port)) {
-      console.log(`柿学已经在运行：http://localhost:${port}`);
+      console.log(`轻松学已经在运行：http://localhost:${port}`);
       openBrowser(`http://localhost:${port}`);
       process.exit(0);
     }

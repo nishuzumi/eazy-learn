@@ -2,7 +2,7 @@
 @import 'tailwindcss/theme' layer(theme);
 @import 'tailwindcss/utilities' layer(utilities);
 
-/* shadcn/ui 的颜色名，接到柿学自己的颜色上 */
+/* shadcn/ui 的颜色名，接到轻松学自己的颜色上 */
 @theme inline {
   --color-background: var(--paper); --color-foreground: var(--ink);
   --color-card: var(--paper); --color-card-foreground: var(--ink); --color-popover: var(--paper); --color-popover-foreground: var(--ink);

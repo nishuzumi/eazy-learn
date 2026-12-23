@@ -1,4 +1,6 @@
-# 交接：柿学
+# 交接：轻松学
+
+原名「柿学」，2026-12-23 改名，英文名 Eazy Learn。数据格式、文件扩展名和浏览器存储里的 `shixue` 不要改，否则旧课程和进度读不出来。
 
 写给在本地接手的 Claude Code。写于 2026-12-22。功能介绍、数据流和环境变量见 `README.md`，这里只写那里没有的：现状、用户定下的要求、坑和没验证的事。
 
@@ -42,8 +44,8 @@
 - **先做好本地版**，网站版往后放。分享文件只带创建提示词和大纲（`outlineOf`），不带题目，也不带从对话里总结的 `topic` 和 `audience`；对方用自己的模型出题。网站版的分享码和云端版的课程库还是带题目的，没有跟着改。
 - **动效**：都写在 `src/styles.css` 的「动效」一节，进场的位移和缩放乘以 `--m`。系统开了「减弱动态效果」时 `--m` 为 0，只剩淡入淡出；设置里可以固定用完整动效（`src/motion.ts`）。用户的 Mac 就开着这个选项，验收动效时先看 `<html data-motion>`。
 - **分享码**：别人分享的课在界面里的 id 是 `s-<小写的码>`（`shared/share.ts`），链接就是 `/#read-s-<码>`，进度和题目也按它存，不会和自己的课混。分享的内容由服务器从库里取，并去掉 `topic` 和 `audience`，因为那是从用户的对话里总结的。取课接口不用登录，只对输错的计次数。
-- **网站版计划**：第 1 步登录、数据库、直连模型（已做，还没部署）；第 2 步分享码（已做，同样没部署）；第 3 步网页和本地版配对，好用上 Claude Code 和 http 地址。部署用 Railway 加它自带的 Postgres（用户已有 Railway，不用 Vercel 和 Neon）。
-- **线上入口**：`site/server.ts`，配置检查在 `site/config.ts`。构建和启动命令填在 Railway 的服务设置里（见 README），不能漏：默认会跑 `npm start`，那是本地版。不要用 `railway.json`：已被 Railway 弃用，新服务不读它；替代品是 `.railway/railway.ts`，只有一个服务，暂时用不上。限流按 `X-Real-IP` 认访客，换平台时要改 `ipHeader`。用 Docker 里的 Postgres 17 和干净安装的副本跑通过，还没在 Railway 上构建过。用户要求测试用的 Postgres 放 Docker，不装在本机。
+- **网站版计划**：第 1 步登录、数据库、直连模型（已上线）；第 2 步分享码（已上线）；第 3 步网页和本地版配对，好用上 Claude Code 和 http 地址。部署用 Railway 加它自带的 Postgres（用户已有 Railway，不用 Vercel 和 Neon）。
+- **线上入口**：`site/server.ts`，配置检查在 `site/config.ts`。构建和启动命令填在 Railway 的服务设置里（见 README），不能漏：默认会跑 `npm start`，那是本地版。不要用 `railway.json`：已被 Railway 弃用，新服务不读它；替代品是 `.railway/railway.ts`，只有一个服务，暂时用不上。限流按 `X-Real-IP` 认访客，换平台时要改 `ipHeader`。用 Docker 里的 Postgres 17 和干净安装的副本跑通过，2026-12-23 已部署到 Railway 的 `eazy-learn` 项目，网址见 README；推送 `main` 会自动更新线上网站。用户要求测试用的 Postgres 放 Docker，不装在本机。
 - **几个版本共用界面**：`src/api.ts`（本地）和 `src/cloud.ts`（云端）的导出类型必须一致，有测试用类型检查把关。`npm test` 不做类型检查，所以改完还要跑 `npx tsc --noEmit`。
 - **旧数据要能继续读**：课程格式 `shixue-course@1`，进度 `shixue:progress:v1`。没有 `levels` 的旧进度算学完第 1 级。
 - **进度的合并**：打开页面时，浏览器和 `data/progress.json` 的进度会合并，学会的优先于跳过的，所以「取消跳过」可能被另一个浏览器里的旧记录带回来。读不到文件时不会往回写，这是故意的，免得盖掉好数据。

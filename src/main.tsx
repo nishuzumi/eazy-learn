@@ -79,7 +79,7 @@ function App() {
     <div className={`app ${menu ? 'menu' : ''}`}>
       <Button variant="ghost" size="icon" className="burger hidden max-[760px]:inline-flex" aria-label="菜单" aria-expanded={menu} onClick={() => setMenu(!menu)}><Menu /></Button>
       <nav className="side">
-        <button className="logo" onClick={() => go('')}><Fruit state="done" size={28} />柿学</button>
+        <button className="logo" onClick={() => go('')}><Fruit state="done" size={28} />轻松学</button>
         {owner && <Button variant="outline" size="sm" className="mt-2.5 justify-start" aria-current={route.page === 'new'} onClick={() => go('')}><Plus />新建课程</Button>}
         <Button variant="ghost" size="sm" className="mt-1.5 justify-start" aria-current={route.page === 'courses'} onClick={() => go('courses')}><BookOpen />全部课程</Button>
         {(!status?.guest || mine.length > 0) && <h2>{status?.guest ? '最近打开' : '我的课程'}</h2>}
