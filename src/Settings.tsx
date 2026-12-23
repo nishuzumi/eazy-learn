@@ -1,6 +1,6 @@
 import { useEffect, useState, type ComponentProps } from 'react';
 import { ENGINES, PROTOCOLS, settingsProblem, type Engine, type Protocol, type SettingsInput, type SettingsView } from '../shared/settings.ts';
-import { getSettings, saveSettings, testSettings } from './api.ts';
+import { backup, getSettings, saveFile, saveSettings, signOut, testSettings } from './api.ts';
 import { Button } from './ui/button.tsx';
 import { Dialog } from './ui/dialog.tsx';
 import { Input } from './ui/surface.tsx';
@@ -20,7 +20,7 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
 
   const change = (value: Partial<SettingsView>) => { setSaid(null); setS(old => old && { ...old, ...value }); };
   const run = async (what: 'test' | 'save') => {
-    const { hasKey: _, ...rest } = s!;
+    const { hasKey: _, web: __, ...rest } = s!;
     const input: SettingsInput = { ...rest, apiKey: key };
     const problem = settingsProblem(input);
     if (problem) return setSaid({ ok: false, text: problem });
@@ -44,7 +44,7 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
     <Dialog title="设置" onClose={onClose}>
       {s && (
         <form className="settings" onSubmit={e => { e.preventDefault(); void run('save'); }}>
-          <fieldset>
+          {!s.web && <fieldset>
             <legend>用谁来对话和出题</legend>
             {(Object.keys(ENGINES) as Engine[]).map(k => (
               <label key={k} className="engine">
@@ -52,7 +52,7 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
                 <span><b>{ENGINES[k].name}</b><small>{ENGINES[k].hint}</small></span>
               </label>
             ))}
-          </fieldset>
+          </fieldset>}
 
           {s.engine === 'custom' && <>
             <Tabs value={s.custom.protocol} onValueChange={v => change({ custom: { ...s.custom, protocol: v as Protocol } })}>
@@ -60,12 +60,17 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
             </Tabs>
             <Field label="接口地址" type="url" value={s.custom.baseUrl} onChange={e => change({ custom: { ...s.custom, baseUrl: e.target.value } })}
               placeholder={s.custom.protocol === 'anthropic-messages' ? 'https://api.anthropic.com' : 'https://api.deepseek.com/v1'}
-              note={s.custom.protocol === 'anthropic-messages' ? '和 ANTHROPIC_BASE_URL 填法一样' : '填到 /v1 为止，不带 /chat/completions'} />
-            <Field label="密钥" type="password" value={key ?? ''} onChange={e => { setSaid(null); setKey(e.target.value); }} placeholder={s.hasKey ? '已保存，不改就留空' : '没有就留空'} note="只存在本机 data/settings.json；换了接口地址要重新填" />
+              note={s.custom.protocol === 'anthropic-messages' ? '和 ANTHROPIC_BASE_URL 填法一样' : `填到 /v1 为止，不带 /chat/completions${s.web ? '。电脑上的模型也能填，比如 http://localhost:11434/v1，要允许这个网站访问' : ''}`} />
+            <Field label="密钥" type="password" value={key ?? ''} onChange={e => { setSaid(null); setKey(e.target.value); }} placeholder={s.hasKey ? '已保存，不改就留空' : '没有就留空'} note={s.web ? '只存在这个浏览器里，由浏览器直接发给你填的接口，不经过我们的服务器' : '只存在本机 data/settings.json；换了接口地址要重新填'} />
           </>}
           <Field label="模型" value={s.models[s.engine]} onChange={e => change({ models: { ...s.models, [s.engine]: e.target.value } })}
             placeholder={s.engine === 'custom' ? '模型名' : '留空就用它的默认模型'} />
 
+          <div className="acts settings-more">
+            {s.web
+              ? <><span>{s.web.email}</span><Button type="button" variant="link" disabled={!!busy} onClick={() => signOut().catch(e => setSaid({ ok: false, text: e.message }))}>退出登录</Button></>
+              : <Button type="button" variant="link" disabled={!!busy} onClick={() => backup().then(b => saveFile('柿学备份.json', b), e => setSaid({ ok: false, text: e.message }))}>导出全部课程和进度</Button>}
+          </div>
           <div className="settings-end">
             <p className={said ? (said.ok ? 'fine' : 'error') : 'note'} role="status">{said?.text ?? (busy === 'test' ? '正在问一句试试…' : '测试会真的问一句，用掉一点额度')}</p>
             <div className="acts">

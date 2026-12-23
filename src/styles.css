@@ -99,6 +99,9 @@ li:hover .del, .del:focus-visible { opacity: 1; }
 .engine input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--act); } .engine span, .field { display: grid; gap: 2px; } .field { gap: 6px; } .fine { color: var(--leaf); font-weight: 700; }
 
 /* 空白起点 */
+.settings-more { justify-content: space-between; align-items: center; }
+.login, .login form { display: grid; gap: 14px; }
+.guest { display: grid; gap: 10px; padding: 0 12px 8px; }
 .center { height: 100%; display: grid; align-content: center; justify-items: center; gap: 24px; padding: 24px; }
 .start { align-content: start; padding-top: clamp(80px, 24vh, 240px); } .start .composer { border-width: 2px; border-radius: 20px; padding: 16px 62px 16px 20px; }
 .center h1 { display: flex; align-items: center; gap: 14px; font-size: clamp(28px, 4vw, 40px); font-weight: 900; }

@@ -73,7 +73,7 @@ export function Levels({ course, concept, canMore, canMake, locked, onStart }: {
       </ol>
       {done.length < LEVELS.length && <p className="note">首次答对 {PASS}% 才过级</p>}
       {left !== null && <p className="note">{left <= 0 ? '该复习了' : left === 1 ? '明天复习' : `${left} 天后复习`}</p>}
-      {!canMore && <p className="note">登录 Claude 后，学完第 1 级能继续解锁更难的题。</p>}
+      {!canMore && <p className="note">登录后，学完第 1 级能继续解锁更难的题。</p>}
     </>
   );
 }

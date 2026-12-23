@@ -28,7 +28,7 @@ export const SettingsInput = Settings.extend({ apiKey: z.string().trim().max(100
 export type SettingsInput = z.infer<typeof SettingsInput>;
 
 /** 给界面看的：只说有没有密钥，不给密钥本身。 */
-export type SettingsView = Settings & { hasKey: boolean };
+export type SettingsView = Settings & { hasKey: boolean; /** 网站版：只能用自定义接口，设置存在浏览器里。 */ web?: { email: string } };
 
 /** 缺了什么；都齐了就是 null。 */
 export function settingsProblem(s: Settings): string | null {

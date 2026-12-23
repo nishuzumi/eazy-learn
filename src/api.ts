@@ -4,7 +4,7 @@ import type { SettingsInput, SettingsView } from '../shared/settings.ts';
 import { connect, type Store } from './progress.ts';
 import type { Again, Exam, Step, Course, Listed, Session } from '../shared/course.ts';
 
-export type Status = { canCreate: boolean; canAsk: boolean; canPublish: boolean; planner?: string; /** 现在用谁来生成；没有就是不能在这里改。 */ engine?: string };
+export type Status = { canCreate: boolean; canAsk: boolean; canPublish: boolean; planner?: string; /** 现在用谁来生成；没有就是不能在这里改。 */ engine?: string; /** 网站版没登录：只能看和学，不能生成，进度不保存。 */ guest?: boolean };
 export type Example = Pick<Course, 'id' | 'title' | 'audience'>;
 type Ref = { id: string };
 
@@ -70,11 +70,13 @@ async function syncProgress() {
   }
 }
 
-export async function saveFile(name: string, content: string) {
-  const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
-  Object.assign(document.createElement('a'), { href: url, download: name }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+export { saveFile } from './save.ts';
+
+/** 导出全部课程、对话、题目和进度，能导入到网站版。不含设置和密钥。 */
+export const backup = () => call<unknown>('GET', '/backup').then(b => JSON.stringify(b));
+/** 本地版不用登录。 */
+export const signOut = async (): Promise<void> => {};
+export const login = () => {};
 
 /** 只有云端版有课程库；本地版用文件或局域网链接分享。 */
 export const publish = async (_id: string, _on: boolean): Promise<void> => {

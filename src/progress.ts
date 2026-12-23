@@ -26,7 +26,7 @@ const listeners = new Set<() => void>();
 
 function update(next: Store) {
   store = next;
-  try {
+  if (saving) try {
     localStorage.setItem(KEY, JSON.stringify(store));
   } catch {
     // 隐私模式下写不进去：本次会话内仍然有效。
@@ -36,6 +36,14 @@ function update(next: Store) {
 }
 
 let push: ((s: Store) => void) | undefined;
+let saving = true;
+
+/** 网站版没登录：进度从零开始，只在内存里，刷新就没了。浏览器里已存的不读也不动，可能是谁登录过期前还没同步的。 */
+export function memoryOnly() {
+  saving = false;
+  push = undefined;
+  update(EMPTY);
+}
 
 // 要用 function：文件一加载就会读进度，那时 const 还没有值
 export function levelsOf(m?: Mark): number[] {
@@ -84,6 +92,24 @@ export function merge(a: Store, b: Store): Store {
 export function connect(remote: Partial<Store> | undefined, send: (s: Store) => void) {
   push = send;
   update(recallOld(merge(store, { ...EMPTY, ...remote })));
+}
+
+/** 并进另一份进度，比如别的设备刚存的，或导入的备份。 */
+export const absorb = (other: Partial<Store>) => update(recallOld(merge(store, { ...EMPTY, ...other })));
+
+/** 网站版：这个浏览器里的进度属于谁。换了人就清空，免得并进别人的账号；传 null 是退出登录。 */
+export function belongTo(uid: string | null) {
+  const OWNER = `${KEY}-owner`;
+  try {
+    if (localStorage.getItem(OWNER) !== uid) {
+      push = undefined;
+      update(EMPTY);
+    }
+    if (uid) localStorage.setItem(OWNER, uid);
+    else { localStorage.removeItem(OWNER); localStorage.removeItem(KEY); }
+  } catch {
+    // 隐私模式下本来就没存
+  }
 }
 
 const subscribe = (f: () => void) => {

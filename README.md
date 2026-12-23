@@ -85,6 +85,19 @@ DeepTutor 连不上时会自动退回本机 agent，课程文件的 `outlineBy` 
 - `src/api.ts` / `src/cloud.ts`：本地版和云端版的数据层，接口相同。
 - `data/`：你的课程和对话，只留在本机，不进 Git。学习进度也在里面（`progress.json`）。
 
+## 网站版（开发中，还没上线）
+
+不登录也能直接学示例课，但不能生成课程，进度只在内存里，刷新就没了。登录后可以生成课程，课程和进度存在数据库里，换设备接着学；出题由浏览器直接连你在「设置」里填的模型接口，`http://localhost` 上的也行，密钥只留在浏览器里。
+
+在本机试：`npm run site`，打开 http://localhost:8788。数据库是内嵌的 Postgres，存在 `data/site`，不用另外安装；没配发信时，登录链接显示在终端里。
+
+| 环境变量 | 用途 |
+|---|---|
+| `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET` | GitHub 登录。回调地址填 `<网站地址>/api/auth/callback/github` |
+| `RESEND_API_KEY`、`MAIL_FROM` | 用 Resend 发登录链接，`MAIL_FROM` 的域名要先在 Resend 验证 |
+
+本地版的数据搬过去：本地版「设置」里点「导出全部课程和进度」，再到网站版点「导入课程」选这个文件。
+
 ## 分享课程
 
 - **发文件**：出完题后点「分享」保存 `.shixue.json`，对方点侧栏的「导入课程」。文件不含你的对话和进度。

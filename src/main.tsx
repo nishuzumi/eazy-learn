@@ -4,7 +4,7 @@ import './styles.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { LEVELS, type Listed } from '../shared/course.ts';
-import { boot, getStatus, importCourse, listCourses, listExamples, openExample, removeCourse, startSession, type Example, type Status } from './api.ts';
+import { boot, getStatus, importCourse, listCourses, listExamples, login, openExample, removeCourse, startSession, type Example, type Status } from './api.ts';
 import { Composer } from './Chat.tsx';
 import { Fruit } from './Fruit.tsx';
 import { counts, due, setNeed, useProgress } from './progress.ts';
@@ -79,12 +79,16 @@ function App() {
         <button className="logo" onClick={() => go('')}><Fruit state="done" size={28} />柿学</button>
         {owner && <Button variant="outline" size="sm" className="mt-2.5 justify-start" aria-current={route.page === 'new'} onClick={() => go('')}><Plus />新的学习</Button>}
         <Button variant="ghost" size="sm" className="mt-1.5 justify-start" aria-current={route.page === 'courses'} onClick={() => go('courses')}><BookOpen />全部课程</Button>
-        <h2>学习对话</h2>
+        {!status?.guest && <h2>学习对话</h2>}
         <ul>{mine.map(row)}</ul>
-        {!mine.length && !error && <p className="note">{courses ? '还没有对话' : '正在读取…'}</p>}
+        {!mine.length && !status?.guest && !error && <p className="note">{courses ? '还没有对话' : '正在读取…'}</p>}
         {error && <p className="error" role="alert">{error}</p>}
         <footer>
           {owner && <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => file.current!.click()}><FileUp />导入课程</Button>}
+          {status?.guest && <div className="guest">
+            <p className="note">没有登录，进度不会保存，刷新或关掉页面就没了。</p>
+            <Button size="md" onClick={() => login()}>登录</Button>
+          </div>}
           {status?.engine && <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => setSetting(true)}><Settings />设置</Button>}
           <input ref={file} type="file" accept="application/json,.json" hidden onChange={e => {
             const f = e.target.files?.[0];
@@ -96,7 +100,9 @@ function App() {
       </nav>
       <main className="main">
         {route.page === 'course' ? <Study key={route.id} id={route.id} view={route.view} onView={v => goCourse(route.id, v)} status={status} onChanged={reload} />
-          : route.page === 'courses' || !owner ? <Courses courses={courses} onOpen={cid => goCourse(cid, 'read')}><Examples have={courses} onOpen={open} /></Courses>
+          : route.page === 'courses' || !owner ? <Courses courses={courses} guest={status?.guest} onOpen={cid => goCourse(cid, 'read')}>
+              {status?.guest ? <p className="note">这是示例课。想学别的，<Button variant="link" onClick={() => login()}>登录</Button>后说说想学什么，就能生成自己的课程。</p> : <Examples have={courses} onOpen={open} />}
+            </Courses>
           : <Start onOpen={open} />}
       </main>
       {setting && <SettingsDialog onClose={() => setSetting(false)} onSaved={readStatus} />}

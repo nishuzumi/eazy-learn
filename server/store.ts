@@ -60,6 +60,13 @@ export async function loadLevels(id: string, concept: string): Promise<MoreLevel
 }
 export const saveLevels = (id: string, concept: string, levels: MoreLevels) => writeJson(levelFile(id, concept), levels);
 
+/** 一门课存着的各套题，按知识点 id。 */
+export async function allLevels(id: string): Promise<Record<string, MoreLevels>> {
+  const files = await readdir(join(LEVELS, id)).catch(() => []);
+  const concepts = files.filter(f => f.endsWith('.json')).map(f => decodeURIComponent(f.slice(0, -5)));
+  return Object.fromEntries(await Promise.all(concepts.map(async c => [c, await loadLevels(id, c)])));
+}
+
 /** 主人的学习进度。文件坏了就报错，不当成空的，免得把它盖掉。 */
 const PROGRESS = join(DATA, 'progress.json');
 export async function loadProgress(): Promise<unknown> {

@@ -4,5 +4,5 @@
     "jsx": "react-jsx", "strict": true, "skipLibCheck": true, "noEmit": true, "resolveJsonModule": true,
     "allowImportingTsExtensions": true, "types": ["node", "vite/client"]
   },
-  "include": ["src", "server", "shared", "test", "vite.config.ts"]
+  "include": ["src", "server", "site", "shared", "test", "vite.config.ts"]
 }

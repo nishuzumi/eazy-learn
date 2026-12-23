@@ -12,7 +12,7 @@ import { ENGINES, SettingsInput, settingsProblem } from '../shared/settings.ts';
 import { generateObject, generateWith } from './agent.ts';
 import { loadSettings, saveSettings, viewSettings, withKey } from './settings.ts';
 import { deeptutorConfigured, draftOutline } from './deeptutor.ts';
-import { appendChat, list, listExamples, load, loadChat, loadLevels, loadProgress, remove, save, saveLevels, saveProgress } from './store.ts';
+import { allLevels, appendChat, list, listExamples, load, loadChat, loadLevels, loadProgress, remove, save, saveLevels, saveProgress } from './store.ts';
 
 const { thinking, isBuilding, startTurn, startBuild, view, level, exam, levelProgress } = createTutor({
   generate: generateObject,
@@ -117,6 +117,14 @@ app.put('/api/progress', async c => {
   if (!p.success) return c.json({ error: '进度格式不对' }, 400);
   await saveProgress(p.data);
   return c.json({ ok: true });
+});
+
+/** 全部数据，给网站版导入。 */
+app.get('/api/backup', async c => {
+  if (!isOwner(c)) return c.json({ error: '只有主人能导出' }, 403);
+  const courses = await list();
+  const each = async <T>(get: (id: string) => Promise<T>) => Object.fromEntries(await Promise.all(courses.map(async k => [k.id, await get(k.id)] as const)));
+  return c.json({ shixue: 'backup', courses, chats: await each(loadChat), levels: await each(allLevels), progress: await loadProgress() });
 });
 
 app.get('/api/courses', async c => c.json((await list()).map(k => ({ ...view(k), mine: isOwner(c) }))));
