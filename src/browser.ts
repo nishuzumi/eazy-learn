@@ -12,9 +12,11 @@ import example from '../examples/quantum-101.json';
 import { Backup } from '../shared/backup.ts';
 import { allConcepts, Course, type Again, type Listed, type Message, type MoreLevels, type Session } from '../shared/course.ts';
 import { coach, type Ask } from '../shared/coach.ts';
-import { createTutor, importCopy, newCourse, type Host } from '../shared/tutor.ts';
+import { codeOf, readCode, sharedId } from '../shared/share.ts';
+import { createTutor, importCopy, importNote, newCourse, type Host } from '../shared/tutor.ts';
 import type { Example, Status } from './api.ts';
 import { absorb, connect, type Store } from './progress.ts';
+import { z } from 'zod';
 
 export type Snap = { id: string; exists: boolean; data(): Record<string, unknown> | undefined; metadata: { fromCache: boolean } };
 export type Doc = { get(): Promise<Snap>; set(d: object): Promise<void>; delete(): Promise<void> };
@@ -27,6 +29,8 @@ export type Platform = {
   explain: (e: unknown) => Error;
   needLogin: string;
   noPlugins?: boolean;
+  /** 凭分享码取别人的课。给了就支持分享码。 */
+  fetchShared?: (code: string) => Promise<unknown>;
 };
 
 export function createBrowser(platform: Platform) {
@@ -146,9 +150,10 @@ const host: Host = {
 const { thinking, isBuilding, startTurn, startBuild, choosePlugins: choose, view, level, exam, levelProgress } = createTutor(host);
 
 const quantum = Course.parse(example);
+const Shared = z.object({ course: Course });
 const own = (id: string) => {
   const c = mine.get(id);
-  if (!c) throw new Error('没有找到这门课');
+  if (!c) throw new Error('课程不存在');
   return c;
 };
 
@@ -156,19 +161,42 @@ const getStatus = async (): Promise<Status> => (await platform.env()).status;
 
 async function listCourses(): Promise<Listed[]> {
   await ready();
-  if ((await platform.env()).status.guest) return [{ ...quantum, mine: false }];
   const newest = (a: Course, b: Course) => b.createdAt.localeCompare(a.createdAt);
   return [
     ...[...mine.values()].sort(newest).map(c => ({ ...view(c), mine: true })),
-    ...[...library.values()].filter(c => !mine.has(c.id)).sort(newest).map(c => ({ ...c, mine: false })),
+    ...[...library.values()].filter(c => !mine.has(c.id)).sort(newest).map(c => ({ ...c, mine: false, joined: !!codeOf(c.id) })),
+    // 没登录也有得看
+    ...((await platform.env()).status.guest ? [{ ...quantum, mine: false }] : []),
   ];
 }
 
 const listExamples = async (): Promise<Example[]> => [quantum].map(({ id, title, audience }) => ({ id, title, audience }));
 
-const others = (id: string) => {
+/** 正在取的分享课，免得同一门同时取几次。 */
+const fetching = new Map<string, Promise<Course>>();
+async function fetchShared(id: string, code: string) {
+  const { course } = Shared.parse(await platform.fetchShared!(code));
+  const c = { ...course, id };
+  library.set(id, c);
+  // 登录了就记下来，下次还在列表里
+  const { db, uid } = await platform.env();
+  if (db && uid) await write(db, `data/users/${uid}/home/joined/${id}`, { code }).catch(e => console.warn('没有记到列表里:', e.message));
+  return c;
+}
+
+const others = async (id: string): Promise<Course> => {
+  const code = platform.fetchShared && !library.has(id) && codeOf(id);
+  if (code) {
+    if (!fetching.has(id)) {
+      const job = fetchShared(id, code);
+      fetching.set(id, job);
+      // 打不开的页面会一直重试；失败后隔 10 秒才真的再取，免得把输错的次数用光
+      job.then(() => fetching.delete(id), () => setTimeout(() => fetching.delete(id), 10_000));
+    }
+    return fetching.get(id)!;
+  }
   const c = library.get(id) ?? (id === quantum.id ? quantum : null);
-  if (!c) throw new Error('没有找到这门课，它可能还没放进课程库');
+  if (!c) throw new Error('课程不存在或未发布');
   return c;
 };
 
@@ -176,7 +204,7 @@ async function getSession(id: string): Promise<Session> {
   await ready();
   const course = mine.get(id);
   if (course) return { course: view(course), mine: true, published: library.has(id), chat: await host.loadChat(id), thinking: thinking(id) };
-  const shared = others(id);
+  const shared = await others(id);
   return { course: shared, mine: false, chat: [], thinking: null };
 }
 
@@ -190,7 +218,7 @@ async function startSession(text: string) {
 
 async function say(id: string, text: string, focus?: string) {
   own(id);
-  if (thinking(id)) throw new Error('等 agent 说完再发');
+  if (thinking(id)) throw new Error('请等待回复完成后再发送');
   startTurn(id, { role: 'user', text, focus });
   return { id };
 }
@@ -198,21 +226,21 @@ async function say(id: string, text: string, focus?: string) {
 /** 上课时问助教。别人的课也能问，用的是打开网页的人自己的额度。 */
 async function ask(id: string, q: Ask) {
   await ready();
-  const course = mine.get(id) ?? others(id);
+  const course = mine.get(id) ?? await others(id);
   return coach(host.generate, course, q, q.level > 1 || q.again ? await level(course, q.concept, q.level, q.again ? { n: q.again, missed: [] } : undefined) : undefined);
 }
 
 async function getLevel(id: string, concept: string, n: number, again?: Again) {
   await ready();
-  const course = mine.get(id) ?? others(id);
+  const course = mine.get(id) ?? await others(id);
   // 别人课程里缺的第 1 级，这里没有地方存
-  if (n === 1 && !mine.has(id) && !allConcepts(course).find(c => c.id === concept)?.lesson) throw new Error('这一关还没有题，先把课程存为你的副本');
+  if (n === 1 && !mine.has(id) && !allConcepts(course).find(c => c.id === concept)?.lesson) throw new Error('本关题目未生成，请先保存为副本');
   return level(course, concept, n, again);
 }
 
 async function getExam(id: string, concepts: string[], review?: number[]) {
   await ready();
-  return exam(mine.get(id) ?? others(id), concepts, review);
+  return exam(mine.get(id) ?? await others(id), concepts, review);
 }
 
 const getMaking = async (id: string, concept: string, n: number, again = 0) => levelProgress(id, concept, n, again);
@@ -225,15 +253,32 @@ async function choosePlugins(id: string, picks: Record<string, boolean>) {
 
 async function build(id: string) {
   const course = structuredClone(own(id));
-  if (thinking(id)) throw new Error('等 agent 改完知识图再开始');
+  if (thinking(id)) throw new Error('知识图修改中，请稍后再试');
   if (allConcepts(course).some(k => !k.lesson)) await startBuild(course);
   return { id };
 }
 
+/** 打开分享码，或整条分享链接。 */
+async function openCode(text: string) {
+  const code = readCode(text);
+  if (!code) throw new Error('分享码格式错误，应为 8 位字母和数字');
+  await ready();
+  const id = sharedId(code);
+  await others(id);
+  return { id };
+}
+
 async function removeCourse(id: string) {
+  // 别人分享的课：只是从列表里拿掉
+  if (!mine.has(id) && codeOf(id)) {
+    const { db, uid } = await platform.env();
+    if (db && uid) await told(db.doc(`data/users/${uid}/home/joined/${id}`).delete());
+    library.delete(id);
+    return { id };
+  }
   own(id);
-  if (thinking(id) || isBuilding(id)) throw new Error('agent 正在处理这门课，稍后再删');
-  if (library.has(id)) throw new Error('这门课还在课程库里，先在「分享」里撤下');
+  if (thinking(id) || isBuilding(id)) throw new Error('课程处理中，请稍后再删除');
+  if (library.has(id)) throw new Error('课程已发布，请先在「分享」中取消发布');
   const { db, at } = await home();
   await told(Promise.all([db.doc(`${at}/courses/${id}`).delete(), db.doc(`${at}/chats/${id}`).delete()]));
   mine.delete(id);
@@ -254,6 +299,8 @@ async function openExample(id: string) {
 async function importCourse(raw: unknown) {
   const copy = importCopy(raw);
   await host.save(copy);
+  const note = importNote(copy);
+  if (note) await host.appendChat(copy.id, note);
   return { id: copy.id };
 }
 
@@ -272,10 +319,10 @@ async function publish(id: string, on: boolean) {
 /** 导入本地版导出的全部数据：已有的课不动，进度两边合并。 */
 async function restore(raw: unknown) {
   const b = Backup.safeParse(raw);
-  if (!b.success) throw new Error('这个备份文件读不出来');
+  if (!b.success) throw new Error('备份文件无效');
   await ready();
   const { courses, chats: said, levels: more, progress } = b.data;
-  if (!courses.length) throw new Error('备份里没有课程');
+  if (!courses.length) throw new Error('备份文件中没有课程');
   for (const course of courses) {
     if (mine.has(course.id)) continue;
     // 课程放在最后写：中途断了，再导入一次还能补全
@@ -295,5 +342,5 @@ async function restore(raw: unknown) {
 /** 等还没写完的都写完。 */
 const flush = async () => { await Promise.all([...queue.values()].map(q => q.done)); };
 
-return { getStatus, listCourses, listExamples, getSession, startSession, say, ask, getLevel, getExam, getMaking, choosePlugins, build, removeCourse, openExample, importCourse, publish, restore, flush };
+return { getStatus, listCourses, listExamples, getSession, startSession, say, ask, getLevel, getExam, getMaking, choosePlugins, build, removeCourse, openExample, importCourse, publish, restore, flush, openCode };
 }

@@ -3,13 +3,15 @@ import { resolve } from 'node:path';
 import { HarnessAgent } from '@ai-sdk/harness/agent';
 import { z } from 'zod';
 import { readJson } from '../shared/json.ts';
+import type { Effort } from '../shared/settings.ts';
 import { mendTex } from '../src/math.ts';
 import { explain, setup } from './engines.ts';
 import { createLocalSession } from './local-session.ts';
 import { loadSettings, type Saved } from './settings.ts';
 
 const WORKSPACE = resolve(process.env.AGENT_WORKSPACE ?? '.agent-workspace');
-const TIMEOUT_MS = 5 * 60_000;
+/** 想得越久，等得越久。 */
+const timeout = (effort: Effort) => (['high', 'xhigh', 'max'].includes(effort) ? 15 : 5) * 60_000;
 
 type Request<T> = {
   schema: z.ZodType<T>;
@@ -25,9 +27,10 @@ export const generateObject = async <T>(o: Request<T>): Promise<T> => generateWi
 export async function generateWith<T>(s: Saved, o: Request<T>): Promise<T> {
   await mkdir(WORKSPACE, { recursive: true });
   const local = createLocalSession(WORKSPACE);
+  const effort = s.efforts[s.engine];
   const agent = new HarnessAgent({
     ...setup(s),
-    reasoning: 'low',
+    ...(effort !== 'default' && { reasoning: effort }),
     // 只要文本，不给它读写文件或执行命令的能力。
     activeTools: [],
     instructions: o.instructions,
@@ -41,7 +44,7 @@ export async function generateWith<T>(s: Saved, o: Request<T>): Promise<T> {
     const result = await agent.stream({
       session,
       prompt: `${o.prompt}\n\n---\n只回复一个 JSON 对象，不要任何其他文字。它必须符合这个 JSON Schema：\n${JSON.stringify(z.toJSONSchema(o.schema))}`,
-      abortSignal: AbortSignal.timeout(TIMEOUT_MS),
+      abortSignal: AbortSignal.timeout(timeout(effort)),
     });
     // 真正的失败原因只出现在流里。
     let failure: unknown;
@@ -63,6 +66,6 @@ export async function generateWith<T>(s: Saved, o: Request<T>): Promise<T> {
     return o.schema.parse(mendTex(readJson(reply)));
   } catch (e) {
     console.warn('回复不合格式:', e instanceof Error ? e.message : e, reply.slice(0, 500));
-    throw new Error('agent 的回复格式不对，再试一次；总是这样就换个模型');
+    throw new Error('模型返回格式错误，请重试或更换模型');
   }
 }

@@ -7,16 +7,18 @@ import { Code } from './Code.tsx';
 import { Badge } from './Levels.tsx';
 import { againOf, conceptAfter, finish, levelsNeeded, daysLeft, levelsOf, nextStep, passExam, reviewed, useProgress, gradeOf } from './progress.ts';
 import { Rich } from './Rich.tsx';
+import { Confetti, Count } from './Cheer.tsx';
+import { Term } from './Term.tsx';
 import { Tutor } from './Tutor.tsx';
 import { CircleCheck, CircleX, X } from 'lucide-react';
 import { Button } from './ui/button.tsx';
-import { Dialog } from './ui/dialog.tsx';
+import { Dialog, DialogClose } from './ui/dialog.tsx';
 import { Progress } from './ui/surface.tsx';
 
 // 助教开着还是收着，换下一节时保持不变。宽屏默认开在旁边，窄屏点开才出现。
 let tutorOpen = matchMedia('(min-width: 1081px)').matches;
 
-const PRAISE = ['答对了', '漂亮', '就是这样', '稳'];
+const PRAISE = ['回答正确', '完全正确', '很好', '做得好'];
 
 /** again：这一级上次没过，这次考换过的题。 */
 type Where = { course: Course; concept: Concept; level: number; again?: Again; canAsk: boolean; canMake: boolean; onExit: () => void; onOpen: (id: string, level?: number) => void };
@@ -39,7 +41,7 @@ export function Play(at: Where) {
         <Badge level={level - 1} state={level > 1 ? 'done' : 'open'} size={120} />
         <h1>{concept.name}，{LEVELS[level - 1].name}{again && '重考'}</h1>
         {error
-          ? <><p className="error" role="alert">{error}</p><Button autoFocus onClick={load}>再试一次</Button></>
+          ? <><p className="error" role="alert">{error}</p><Button autoFocus onClick={load}>重试</Button></>
           : <Wait course={course.id} concept={concept.id} level={level} again={again?.n ?? 0} />}
         {level === 1 && !again && concept.keywords.length > 0 && <ul className="recap">{concept.keywords.map(k => <li key={k.term}><b><Rich text={k.term} /></b> <Rich text={k.def} /></li>)}</ul>}
       </main>
@@ -64,7 +66,7 @@ export function Placement({ course, ids, proven, review, onExit, onAgain }: { co
         <h1>{review ? '复习' : '跳关测试'}</h1>
         <p>{picked.map(c => c.name).join('、')}</p>
         {error
-          ? <><p className="error" role="alert">{error}</p><Button autoFocus onClick={load}>再试一次</Button></>
+          ? <><p className="error" role="alert">{error}</p><Button autoFocus onClick={load}>重试</Button></>
           : <Wait course={course.id} concept={examName(picked.map(c => c.id), !!review)} level={1} again={0} />}
       </main>
     </div>
@@ -87,19 +89,19 @@ export function Placement({ course, ids, proven, review, onExit, onAgain }: { co
 
   const scores = grade(missed);
   const failed = scores.filter(s => s.accuracy < PASS);
-  const when = (id: string) => { const n = daysLeft(progress, course.id, id) ?? 1; return n <= 1 ? '明天再看' : `${n} 天后再看`; };
+  const when = (id: string) => { const n = daysLeft(progress, course.id, id) ?? 1; return n <= 1 ? '明天复习' : `${n} 天后复习`; };
   if (review) return (
     <div className="lesson finish">
       <main>
         <Button variant="ghost" size="icon" className="leave" aria-label="退出" onClick={onExit}><X /></Button>
-        <h1>{failed.length ? `复习完了，${failed.length} 个有点忘了` : '复习完了，都还记得'}</h1>
-        <p><b>记得的隔更久再复习，忘了的早点再来。等级不变</b></p>
+        <h1>{failed.length ? `复习完成，${failed.length} 个需要巩固` : '复习完成，全部掌握'}</h1>
+        <p><b>已根据本次结果调整复习时间，等级不变</b></p>
         <ul className="recap marks">{scores.map(s => (
-          <li key={s.id}>{s.accuracy >= PASS ? <CircleCheck className="good" /> : <CircleX className="bad" />}<b>{s.name}</b><span>{s.total ? `${s.right} / ${s.total}，${when(s.id)}` : '没出成题，下次再复习'}</span></li>
+          <li key={s.id}>{s.accuracy >= PASS ? <CircleCheck className="good" /> : <CircleX className="bad" />}<b>{s.name}</b><span>{s.total ? `${s.right} / ${s.total}，${when(s.id)}` : '题目生成失败，下次复习'}</span></li>
         ))}</ul>
       </main>
       <footer><div className="foot">
-        {onAgain && <Button variant="secondary" onClick={() => onAgain([])}>再来一组</Button>}
+        {onAgain && <Button variant="secondary" onClick={() => onAgain([])}>继续复习</Button>}
         <Button autoFocus onClick={onExit}>继续</Button>
       </div></footer>
     </div>
@@ -108,15 +110,15 @@ export function Placement({ course, ids, proven, review, onExit, onAgain }: { co
     <div className="lesson finish">
       <main>
         <Button variant="ghost" size="icon" className="leave" aria-label="退出" onClick={onExit}><X /></Button>
-        <h1>{!failed.length ? '都会，放行' : failed.length === scores.length ? '还没过，先学一学' : `过了 ${scores.length - failed.length} 关，还有 ${failed.length} 关要学`}</h1>
-        <p><b>每关答对 {PASS}% 才放行，并拿到第 1 级</b></p>
+        <h1>{!failed.length ? '测试通过' : failed.length === scores.length ? '测试未通过' : `通过 ${scores.length - failed.length} 关，${failed.length} 关未通过`}</h1>
+        <p><b>每关正确率达到 {PASS}% 即可跳过，并获得第 1 级</b></p>
         <ul className="recap marks">{scores.map(s => (
-          <li key={s.id}>{s.accuracy >= PASS ? <CircleCheck className="good" /> : <CircleX className="bad" />}<b>{s.name}</b><span>{s.total ? `${s.right} / ${s.total}` : '没出成题，没测'}</span></li>
+          <li key={s.id}>{s.accuracy >= PASS ? <CircleCheck className="good" /> : <CircleX className="bad" />}<b>{s.name}</b><span>{s.total ? `${s.right} / ${s.total}` : '题目生成失败，未测试'}</span></li>
         ))}</ul>
       </main>
       <footer><div className="foot">
-        {failed.length > 0 && onAgain && <Button variant="secondary" onClick={() => onAgain(failed.map(s => s.id))}>换题再测</Button>}
-        <Button autoFocus onClick={onExit}>{failed.length ? '回去学' : '继续'}</Button>
+        {failed.length > 0 && onAgain && <Button variant="secondary" onClick={() => onAgain(failed.map(s => s.id))}>重新测试</Button>}
+        <Button autoFocus onClick={onExit}>{failed.length ? '返回学习' : '继续'}</Button>
       </div></footer>
     </div>
   );
@@ -140,8 +142,8 @@ function Wait({ course, concept, level, again }: { course: string; concept: stri
       <div className="steps" role="progressbar" aria-label="出题进度" aria-valuenow={made} aria-valuemax={total}>
         {Array.from({ length: total }, (_, i) => <i key={i} className={i < made ? 'full' : i === made ? 'busy' : ''} />)}
       </div>
-      <p><b role="status">{making?.writing ? `生成中：正在写第 ${made + 1} 步，共约 ${total} 步` : '生成中：正在构思题目'}</b></p>
-      <p className="note">已用 {seconds} 秒，好了自动开始</p>
+      <p><b role="status">{making?.writing ? `正在生成第 ${made + 1} 题，共约 ${total} 题` : '正在生成题目'}</b></p>
+      <p className="note">已用时 {seconds} 秒，完成后自动开始</p>
     </div>
   );
 }
@@ -156,7 +158,6 @@ function Lesson({ course, concept, level, again, exam, steps, canAsk, canMake, o
   const [missed, setMissed] = useState<Set<number>>(new Set());
   const [through, setThrough] = useState(false); // 配对题错得多，但已经当场配完了
   const [combo, setCombo] = useState(0);
-  const [term, setTerm] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [asking, setAsking] = useState(tutorOpen);
   const top = useRef<HTMLDivElement>(null);
@@ -200,7 +201,6 @@ function Lesson({ course, concept, level, again, exam, steps, canAsk, canMake, o
     setVerdict(null);
     setChecked(false);
     setThrough(false);
-    setTerm(null);
     top.current?.scrollTo(0, 0);
   };
   const isCard = step?.kind === 'card';
@@ -211,7 +211,7 @@ function Lesson({ course, concept, level, again, exam, steps, canAsk, canMake, o
     if (finished || leaving) return;
     const onKey = (e: KeyboardEvent) => {
       // 焦点在按钮上时，回车应当触发那个按钮本身。
-      if (e.key !== 'Enter' || (e.target as HTMLElement).closest('button:not(.tile), .tutor')) return;
+      if (e.key !== 'Enter' || (e.target as HTMLElement).closest('button:not(.tile), .tutor, .pop')) return;
       if (ready) {
         e.preventDefault();
         primary();
@@ -225,7 +225,6 @@ function Lesson({ course, concept, level, again, exam, steps, canAsk, canMake, o
 
   // 测试和复习混着好几个知识点，前面的代码和这一题无关
   const earlier = exam ? [] : codeBefore([...(level > 1 || again ? concept.lesson ?? [] : []), ...steps], step);
-  const known = term ? lookup(course, term) : null;
   return (
     <div className={`class ${canAsk && asking ? 'asking' : ''}`}>
     <div className="lesson">
@@ -234,23 +233,17 @@ function Lesson({ course, concept, level, again, exam, steps, canAsk, canMake, o
           <X />
         </Button>
         <Progress aria-label="本节进度" value={at} max={queue.length} />
-        <span className="combo">{combo > 1 ? `连对 ${combo}` : exam ? (exam.review ? '复习' : '跳关测试') : `${concept.name}，${LEVELS[level - 1].name}${again ? '重考' : ''}`}</span>
+        <span key={combo > 1 ? combo : 0} className={`combo ${combo > 1 ? 'hot' : ''}`}>{combo > 1 ? `连对 ${combo}` : exam ? (exam.review ? '复习' : '跳关测试') : `${concept.name}，${LEVELS[level - 1].name}${again ? '重考' : ''}`}</span>
         {canAsk && !asking && <Button variant="secondary" onClick={() => toggle(true)}>问助教</Button>}
       </header>
 
       <main ref={top}>
         <div className="stage" key={at}>
-          {retry && <p className="again">刚才答错了，再试一次</p>}
+          {retry && <p className="again">错题重做</p>}
           {step.kind === 'card' ? (
             <article className="card">
               <h1>{step.title}</h1>
-              <p><Rich text={step.body} onTerm={t => setTerm(term === t ? null : t)} /></p>
-              {term && (
-                <div className="gloss" role="status">
-                  <b><Rich text={term} /></b> {known ? <Rich text={known.def} /> : '这个词在本节正文里解释。'}
-                  {known && known.concept.id !== concept.id && <em>来自「{known.concept.name}」</em>}
-                </div>
-              )}
+              <p><Rich text={step.body} onTerm={t => <Term course={course} here={concept.id} term={t} />} /></p>
               {step.code && <Code code={step.code} lang={step.lang} before={earlier} />}
               {step.analogy && <aside><p><Rich text={step.analogy} /></p></aside>}
             </article>
@@ -266,21 +259,21 @@ function Lesson({ course, concept, level, again, exam, steps, canAsk, canMake, o
             <div className="feedback" role="status">
               {verdict || through ? <CircleCheck className="mark" /> : <CircleX className="mark" />}
               <div>
-                <strong>{verdict ? PRAISE[at % PRAISE.length] : through ? '配完了，但错了不止一次，不算首次答对' : '还差一点'}</strong>
+                <strong>{verdict ? PRAISE[at % PRAISE.length] : through ? '配对完成，错误较多，不计入首次答对' : '回答错误'}</strong>
                 {!verdict && !through && answerText(step) && <p>正确答案：<Rich text={answerText(step)!} /></p>}
                 <p><Rich text={(step as Exercise).explain} /></p>
               </div>
             </div>
           ) : (
-            !isCard && <Button variant="secondary" onClick={() => settle(false)}>不会，看答案</Button>
+            !isCard && <Button variant="secondary" onClick={() => settle(false)}>查看答案</Button>
           )}
-          <Button disabled={!ready} onClick={primary}>{isCard ? '懂了' : checked ? '继续' : '检查'}</Button>
+          <Button disabled={!ready} onClick={primary}>{isCard || checked ? '继续' : '检查'}</Button>
         </div>
       </footer>
 
       {leaving && (
-        <Dialog title={exam ? `现在退出，这次${exam.review ? '复习' : '测试'}不算` : '现在退出，这一节要重新开始'} onClose={() => setLeaving(false)}>
-          <Button autoFocus onClick={() => setLeaving(false)}>{exam && !exam.review ? '继续测' : '继续学'}</Button>
+        <Dialog title={exam ? `退出后，本次${exam.review ? '复习' : '测试'}结果不会保存` : '退出后，本节进度不会保存'} onClose={() => setLeaving(false)}>
+          <DialogClose asChild><Button autoFocus>{exam && !exam.review ? '继续测试' : '继续学习'}</Button></DialogClose>
           <Button variant="secondary" onClick={onExit}>退出</Button>
         </Dialog>
       )}
@@ -294,14 +287,6 @@ function Lesson({ course, concept, level, again, exam, steps, canAsk, canMake, o
     )}
     </div>
   );
-}
-
-function lookup(course: Course, term: string) {
-  for (const concept of allConcepts(course)) {
-    const k = concept.keywords.find(k => k.term === term);
-    if (k) return { concept, def: k.def };
-  }
-  return null;
 }
 
 /** 一级做完：没到及格线就换题重考，没通关就接着升级，三级都过了才走向下一关。主按钮只有一个，不用回地图。 */
@@ -319,13 +304,13 @@ function Finish({ course, concept, level, up, passed, accuracy, xp, canAsk, canM
       <main>
         <Button variant="ghost" size="icon" className="leave" aria-label="退出" onClick={onExit}><X /></Button>
         <Badge level={level - 1} state="open" size={190} />
-        <h1>「{concept.name}」第 {level} 级还没过</h1>
-        <p><b>首次答对 {PASS}% 才过级。{canAsk ? '重考会换一套新题，重点考你答错的地方' : '可以再考一次'}</b></p>
-        <dl><div><dt>首次答对</dt><dd>{accuracy}%</dd></div><div><dt>答错</dt><dd>{retake?.missed.length ?? 0} 题</dd></div><div><dt>经验</dt><dd>+{xp}</dd></div></dl>
+        <h1>「{concept.name}」第 {level} 级未通过</h1>
+        <p><b>首次正确率达到 {PASS}% 即可通过。{canAsk ? '重考将更换题目，并侧重错题' : '可重新作答'}</b></p>
+        <dl><div><dt>首次正确率</dt><dd><Count to={accuracy} />%</dd></div><div><dt>答错</dt><dd>{retake?.missed.length ?? 0} 题</dd></div><div><dt>经验</dt><dd>+<Count to={xp} /></dd></div></dl>
       </main>
       <footer><div className="foot">
-        <Button variant="secondary" onClick={onExit}>先不考</Button>
-        <Button autoFocus onClick={() => onOpen(concept.id, level)}>{canAsk ? '换题重考' : '再考一次'}</Button>
+        <Button variant="secondary" onClick={onExit}>稍后再考</Button>
+        <Button autoFocus onClick={() => onOpen(concept.id, level)}>重考</Button>
       </div></footer>
     </div>
   );
@@ -333,15 +318,15 @@ function Finish({ course, concept, level, up, passed, accuracy, xp, canAsk, canM
     <div className="lesson finish">
       <main>
         <Button variant="ghost" size="icon" className="leave" aria-label="退出" onClick={onExit}><X /></Button>
-        <div className={up ? 'ripe' : ''}><Badge level={level} state="done" size={190} /></div>
-        <h1>{!up ? `又练了一遍「${concept.name}」` : clear ? `「${concept.name}」通关了` : `「${concept.name}」过了第 ${level} 级`}</h1>
-        {same && <p><b>再过 {levelsNeeded() - next.level + 1} 级就通关，解锁下一关</b></p>}
-        <dl><div><dt>首次答对</dt><dd>{accuracy}%</dd></div><div><dt>评级</dt><dd>{gradeOf(accuracy)}</dd></div><div><dt>经验</dt><dd>+{xp}</dd></div></dl>
+        <div className={up ? 'ripe' : ''}>{up && <Confetti />}<Badge level={level} state="done" size={190} /></div>
+        <h1>{!up ? `「${concept.name}」练习完成` : clear ? `「${concept.name}」已通关` : `「${concept.name}」第 ${level} 级已通过`}</h1>
+        {same && <p><b>再通过 {levelsNeeded() - next.level + 1} 级即可通关并解锁下一关</b></p>}
+        <dl><div><dt>首次正确率</dt><dd><Count to={accuracy} />%</dd></div><div><dt>评级</dt><dd>{gradeOf(accuracy)}</dd></div><div><dt>经验</dt><dd>+<Count to={xp} /></dd></div></dl>
       </main>
       <footer><div className="foot">
         {next
           ? <Button autoFocus onClick={() => onOpen(next.concept.id, next.level)}>{same ? `继续第 ${next.level} 级：${LEVELS[next.level - 1].name}` : `下一关：${next.concept.name}`}</Button>
-          : <Button autoFocus onClick={onExit}>全部走完了，看看地图</Button>}
+          : <Button autoFocus onClick={onExit}>全部完成，返回地图</Button>}
       </div></footer>
     </div>
   );

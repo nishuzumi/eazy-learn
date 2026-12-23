@@ -3,11 +3,11 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { serve } from '@hono/node-server';
-import { serveStatic } from '@hono/node-server/serve-static';
 import { PGlite } from '@electric-sql/pglite';
 import { PGliteDialect } from 'kysely';
 import { createSite } from './app.ts';
 import { resend } from './mail.ts';
+import { pages } from './pages.ts';
 
 const PORT = Number(process.env.PORT ?? 8788);
 const DIR = join(resolve(process.env.DATA_DIR ?? 'data'), 'site');
@@ -29,7 +29,7 @@ const { app, migrate } = createSite({
   sendLink: RESEND_API_KEY && MAIL_FROM ? resend(RESEND_API_KEY, MAIL_FROM) : async (email, link) => console.log(`${email} 的登录链接：${link}`),
 });
 await migrate();
-app.use('*', serveStatic({ root: './dist-site' }));
+pages(app);
 serve({ fetch: app.fetch, port: PORT, hostname: '127.0.0.1' }, () => {
-  console.log(`柿学网站版（本机试用）：http://localhost:${PORT}\n${RESEND_API_KEY && MAIL_FROM ? '' : '没有配置发信，登录链接会显示在这里。'}${clientId ? '' : '没有配置 GITHUB_CLIENT_ID，GitHub 登录不显示。'}`);
+  console.log(`轻松学网站版（本机试用）：http://localhost:${PORT}\n${RESEND_API_KEY && MAIL_FROM ? '' : '未配置邮件服务，登录链接将显示在此处。'}${clientId ? '' : '未配置 GITHUB_CLIENT_ID，GitHub 登录已隐藏。'}`);
 });

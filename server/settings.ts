@@ -1,11 +1,12 @@
 import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import { ENGINES, Settings, type SettingsInput, type SettingsView } from '../shared/settings.ts';
+import { EFFORT_DEFAULTS, ENGINES, Settings, type Endpoint, type SettingsInput, type SettingsView } from '../shared/settings.ts';
 
 const FILE = join(resolve(process.env.DATA_DIR ?? 'data'), 'settings.json');
 const DEFAULTS: Settings = {
   engine: 'claude',
   models: { claude: process.env.AGENT_MODEL ?? ENGINES.claude.model, codex: '', opencode: '', pi: '', custom: '' },
+  efforts: EFFORT_DEFAULTS,
   custom: { protocol: 'openai-completions', baseUrl: '' },
 };
 
@@ -24,16 +25,17 @@ export async function loadSettings(): Promise<Saved> {
     const data = JSON.parse(raw);
     return { ...Settings.parse({ ...DEFAULTS, ...data }), apiKey: typeof data.apiKey === 'string' ? data.apiKey : '' };
   } catch {
-    throw new Error('设置文件 settings.json 读不出来，改好或删掉它再试');
+    throw new Error('设置文件 settings.json 无法读取，请修正或删除后重试');
   }
 }
 
-export const withKey = async ({ apiKey, ...s }: SettingsInput): Promise<Saved> => {
+/** 这个地址该用哪个密钥。已存的只发给原来那个服务器：换了地址要重新填，免得发错地方。 */
+export async function keyFor({ baseUrl, apiKey }: Endpoint): Promise<string> {
+  if (apiKey !== undefined) return apiKey;
   const old = await loadSettings().catch(() => null);
-  // 已存的密钥只发给原来那个服务器：换了地址要重新填，免得发错地方。
-  const same = !!old && origin(old.custom.baseUrl) === origin(s.custom.baseUrl);
-  return { ...s, apiKey: apiKey ?? (same ? old.apiKey : '') };
-};
+  return old && origin(old.custom.baseUrl) === origin(baseUrl) ? old.apiKey : '';
+}
+export const withKey = async ({ apiKey, ...s }: SettingsInput): Promise<Saved> => ({ ...s, apiKey: await keyFor({ baseUrl: s.custom.baseUrl, apiKey }) });
 const origin = (url: string) => (URL.canParse(url) ? new URL(url).origin : '');
 
 /** 里面可能有密钥，所以只有本人能读。 */

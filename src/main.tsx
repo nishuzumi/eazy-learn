@@ -1,6 +1,7 @@
 import '@fontsource-variable/nunito/index.css';
 import 'katex/dist/katex.min.css';
 import './styles.css';
+import './motion.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { LEVELS, type Listed } from '../shared/course.ts';
@@ -12,8 +13,9 @@ import { Courses } from './Outline.tsx';
 import { CourseId } from './plugins.ts';
 import { SettingsDialog } from './Settings.tsx';
 import { Study, type View } from './Study.tsx';
-import { BookOpen, FileUp, Menu, Plus, Settings, X } from 'lucide-react';
+import { BookOpen, FileUp, Menu, Ticket, Plus, Settings, X } from 'lucide-react';
 import { Score } from './Score.tsx';
+import { EnterCode } from './Share.tsx';
 import { Button } from './ui/button.tsx';
 
 /** 路由：空地址是新对话，#courses 是全部课程，#c-<id> 是一门课的知识图，#read-<id> 是它的闯关地图。 */
@@ -35,6 +37,7 @@ function App() {
   const [error, setError] = useState('');
   const [menu, setMenu] = useState(false);
   const [setting, setSetting] = useState(false);
+  const [entering, setEntering] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
 
@@ -55,18 +58,18 @@ function App() {
     await removeCourse(cid).then(() => { if (cid === id) go(''); return reload(); }, e => setError(e.message));
   };
 
-  const mine = (courses ?? []).filter(c => c.mine);
+  const mine = (courses ?? []).filter(c => c.mine || c.joined);
   const row = (c: Listed) => {
     const n = counts(progress, c);
     const stale = status?.canAsk ? due(progress, c).length : 0;
     return (
       <li key={c.id}>
         {removing === c.id ? (
-          <div className="sure"><span>删除「{c.title}」？</span><Button variant="destructive" size="sm" onClick={() => drop(c.id)}>删除</Button><Button variant="outline" size="sm" autoFocus onClick={() => setRemoving(null)}>保留</Button></div>
+          <div className="sure"><span>{c.joined ? '从列表移除' : '删除'}「{c.title}」？</span><Button variant="destructive" size="sm" onClick={() => drop(c.id)}>{c.joined ? '移除' : '删除'}</Button><Button variant="outline" size="sm" autoFocus onClick={() => setRemoving(null)}>取消</Button></div>
         ) : (
           <>
             <Button variant="ghost" size="sm" className="go" aria-current={c.id === id} onClick={() => goCourse(c.id, c.build.phase === 'ready' ? 'read' : 'graph')}><span>{c.title}</span>{stale > 0 ? <small className="stale">复习 {stale}</small> : n.total > 0 && <small>{n.done}/{n.total}</small>}</Button>
-            {c.mine && <Button variant="ghost" size="icon" className="del" aria-label={`删除${c.title}`} onClick={() => setRemoving(c.id)}><X /></Button>}
+            {(c.mine || c.joined) && <Button variant="ghost" size="icon" className="del" aria-label={`${c.joined ? '移除' : '删除'}${c.title}`} onClick={() => setRemoving(c.id)}><X /></Button>}
           </>
         )}
       </li>
@@ -77,24 +80,25 @@ function App() {
     <div className={`app ${menu ? 'menu' : ''}`}>
       <Button variant="ghost" size="icon" className="burger hidden max-[760px]:inline-flex" aria-label="菜单" aria-expanded={menu} onClick={() => setMenu(!menu)}><Menu /></Button>
       <nav className="side">
-        <button className="logo" onClick={() => go('')}><Fruit state="done" size={28} />柿学</button>
-        {owner && <Button variant="outline" size="sm" className="mt-2.5 justify-start" aria-current={route.page === 'new'} onClick={() => go('')}><Plus />新的学习</Button>}
+        <button className="logo" onClick={() => go('')}><Fruit state="done" size={28} />轻松学</button>
+        {owner && <Button variant="outline" size="sm" className="mt-2.5 justify-start" aria-current={route.page === 'new'} onClick={() => go('')}><Plus />新建课程</Button>}
         <Button variant="ghost" size="sm" className="mt-1.5 justify-start" aria-current={route.page === 'courses'} onClick={() => go('courses')}><BookOpen />全部课程</Button>
-        {!status?.guest && <h2>学习对话</h2>}
+        {(!status?.guest || mine.length > 0) && <h2>{status?.guest ? '最近打开' : '我的课程'}</h2>}
         <ul>{mine.map(row)}</ul>
-        {!mine.length && !status?.guest && !error && <p className="note">{courses ? '还没有对话' : '正在读取…'}</p>}
+        {!mine.length && !status?.guest && !error && <p className="note">{courses ? '暂无课程' : '加载中…'}</p>}
         {error && <p className="error" role="alert">{error}</p>}
         <footer>
+          {status?.codes && <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => setEntering(true)}><Ticket />输入分享码</Button>}
           {owner && <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => file.current!.click()}><FileUp />导入课程</Button>}
           {status?.guest && <div className="guest">
-            <p className="note">没有登录，进度不会保存，刷新或关掉页面就没了。</p>
+            <p className="note">登录可保存进度、创建课程</p>
             <Button size="md" onClick={() => login()}>登录</Button>
           </div>}
           {status?.engine && <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => setSetting(true)}><Settings />设置</Button>}
           <input ref={file} type="file" accept="application/json,.json" hidden onChange={e => {
             const f = e.target.files?.[0];
             e.target.value = '';
-            if (f) void open(f.text().then(JSON.parse).catch(() => { throw new Error('这不是有效的课程文件'); }).then(importCourse));
+            if (f) void open(f.text().then(JSON.parse).catch(() => { throw new Error('课程文件无效'); }).then(importCourse));
           }} />
           {route.page !== 'course' && <Score />}
         </footer>
@@ -102,10 +106,11 @@ function App() {
       <main className="main">
         {route.page === 'course' ? <CourseId value={route.id}><Study key={route.id} id={route.id} view={route.view} onView={v => goCourse(route.id, v)} status={status} onChanged={reload} /></CourseId>
           : route.page === 'courses' || !owner ? <Courses courses={courses} guest={status?.guest} onOpen={cid => goCourse(cid, 'read')}>
-              {status?.guest ? <p className="note">这是示例课。想学别的，<Button variant="link" onClick={() => login()}>登录</Button>后说说想学什么，就能生成自己的课程。</p> : <Examples have={courses} onOpen={open} />}
+              {status?.guest ? <p className="note"><Button variant="link" onClick={() => login()}>登录</Button>后可创建任意主题的课程</p> : <Examples have={courses} onOpen={open} />}
             </Courses>
           : <Start onOpen={open} />}
       </main>
+      {entering && <EnterCode onClose={() => setEntering(false)} onOpen={cid => { setEntering(false); goCourse(cid, 'read'); void reload(); }} />}
       {setting && <SettingsDialog onClose={() => setSetting(false)} onSaved={readStatus} />}
     </div>
   );
@@ -116,8 +121,8 @@ type Open = (job: Promise<{ id: string }>) => void;
 function Start({ onOpen }: { onOpen: Open }) {
   return (
     <div className="center start">
-      <h1>想学点什么？</h1>
-      <Composer autoFocus placeholder="说说你想学的东西，以及你现在的基础" onSend={text => startSession(text).then(r => goCourse(r.id))} />
+      <h1>想学什么？</h1>
+      <Composer autoFocus placeholder="输入学习主题和现有基础" onSend={text => startSession(text).then(r => goCourse(r.id))} />
       <Examples onOpen={onOpen} />
     </div>
   );
@@ -128,7 +133,7 @@ function Examples({ have, onOpen }: { have?: Listed[] | null; onOpen: Open }) {
   const [examples, setExamples] = useState<Example[]>([]);
   useEffect(() => { listExamples().then(setExamples, () => {}); }, []);
   return examples.filter(e => !have?.some(c => c.id === e.id)).map(e => (
-    <p className="note" key={e.id}>想先看看成品？<Button variant="link" onClick={() => onOpen(openExample(e.id))}>打开示例：{e.title}</Button></p>
+    <p className="note" key={e.id}><Button variant="link" onClick={() => onOpen(openExample(e.id))}>查看示例课程：{e.title}</Button></p>
   ));
 }
 

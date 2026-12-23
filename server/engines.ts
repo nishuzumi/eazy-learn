@@ -3,6 +3,7 @@ import { createClaudeCode } from '@ai-sdk/harness-claude-code';
 import { createCodex } from '@ai-sdk/harness-codex';
 import { createOpenCode } from '@ai-sdk/harness-opencode';
 import { createPi } from '@ai-sdk/harness-pi';
+import { isAdaptive } from '../shared/settings.ts';
 import { StopError } from '../shared/tutor.ts';
 import type { Saved } from './settings.ts';
 
@@ -30,24 +31,31 @@ export function setup(s: Saved): Setup {
 }
 
 /** 自定义接口：借 Pi 来跑，把你填的地址登记成它的一个模型来源。 */
-function custom({ custom: c, models, apiKey }: Saved): Setup {
+function custom({ custom: c, models, efforts, apiKey }: Saved): Setup {
   const anthropic = c.protocol === 'anthropic-messages';
   const typed = c.baseUrl.replace(/\/+$/, '');
   // Anthropic 协议会自己补 /v1；填没填都行
   const baseUrl = anthropic ? typed.replace(/\/v1$/, '') : typed;
   const key = apiKey || 'none';
+  const thinks = efforts.custom !== 'default';
   return {
     harness: createPi({
       providers: {
         custom: {
           name: '自定义', baseUrl, apiKey: key, api: c.protocol,
+          // 没填密钥就别带占位的 none：有的接口不带能用，带错反而拒绝。null 会让 SDK 去掉这个头
+          ...(!apiKey && { headers: { [anthropic ? 'x-api-key' : 'Authorization']: null as unknown as string } }),
           // 第三方的 Anthropic 接口有的认 x-api-key，有的认 Bearer，两个都给
           ...(anthropic && apiKey && new URL(baseUrl).hostname !== 'api.anthropic.com' && { headers: { Authorization: `Bearer ${apiKey}` } }),
           models: [{
-            id: models.custom, name: models.custom, reasoning: false, input: ['text'],
-            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, contextWindow: 128_000, maxTokens: 16_000,
-            // 兼容接口多半不认 OpenAI 的新字段
-            ...(!anthropic && { compat: { supportsDeveloperRole: false, supportsStore: false, supportsReasoningEffort: false } }),
+            id: models.custom, name: models.custom, reasoning: thinks, input: ['text'],
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, contextWindow: 128_000,
+            // 思考也算在输出长度里
+            maxTokens: thinks ? 32_000 : 16_000,
+            ...(anthropic
+              ? thinks && isAdaptive(models.custom) && { compat: { forceAdaptiveThinking: true } }
+              // 兼容接口多半不认 OpenAI 的新字段。选了思考等级时，怎么传由 Pi 按地址决定
+              : { compat: { supportsDeveloperRole: false, supportsStore: false, ...(!thinks && { supportsReasoningEffort: false }) } }),
           }],
         },
       },
@@ -60,11 +68,11 @@ function custom({ custom: c, models, apiKey }: Saved): Setup {
 }
 
 const LOGIN = {
-  claude: '命令行的 claude 没有登录或登录过期了。在终端运行 claude auth login',
-  codex: 'codex 没有登录或登录过期了。在终端运行 codex login',
-  opencode: 'opencode 没有登录或登录过期了。在终端运行 opencode auth login',
-  pi: 'pi 没有登录或登录过期了。在终端运行 pi，再输入 /login',
-  custom: '接口不认这个密钥，到「设置」里检查一下',
+  claude: 'Claude Code 未登录或登录已过期，请在终端运行 claude auth login',
+  codex: 'Codex 未登录或登录已过期，请在终端运行 codex login',
+  opencode: 'OpenCode 未登录或登录已过期，请在终端运行 opencode auth login',
+  pi: 'Pi 未登录或登录已过期，请在终端运行 pi，再输入 /login',
+  custom: '密钥无效，请在「设置」中检查',
 };
 
 /** 登录失效再试也没用，直接说怎么办；其他失败照原话。 */

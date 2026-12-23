@@ -57,11 +57,11 @@ function JudgeView({ step, locked, onVerdict }: Props<'judge'>) {
   return (
     <>
       <blockquote><Rich text={step.statement} /></blockquote>
-      <div className="options two" role="radiogroup" aria-label="这句话对吗">
+      <div className="options two" role="radiogroup" aria-label="判断正误">
         {[true, false].map(v => (
           <button key={String(v)} role="radio" aria-checked={picked === v} disabled={locked}
             className={`tile big ${locked && v === step.answer ? 'right' : locked && picked === v ? 'wrong' : ''}`}
-            onClick={() => { setPicked(v); onVerdict(v === step.answer); }}>{v ? '对' : '不对'}</button>
+            onClick={() => { setPicked(v); onVerdict(v === step.answer); }}>{v ? '正确' : '错误'}</button>
         ))}
       </div>
     </>
@@ -150,7 +150,7 @@ function OrderView({ step, locked, onVerdict }: Props<'order'>) {
           <li key={n}>
             {seq[n] === undefined ? <div className="gap" /> : (
               <button className={`tile ${locked ? (seq[n] === n ? 'right' : 'wrong') : ''}`} disabled={locked}
-                aria-label={`第 ${n + 1} 步：${step.items[seq[n]]}，点按取回`} onClick={() => change(seq.filter(v => v !== seq[n]))}>
+                aria-label={`第 ${n + 1} 步：${step.items[seq[n]]}，点击撤回`} onClick={() => change(seq.filter(v => v !== seq[n]))}>
                 <span><Rich text={step.items[seq[n]]} /></span>
               </button>
             )}
@@ -190,7 +190,7 @@ function SliderView({ step, locked, onVerdict }: Props<'slider'>) {
 }
 
 const TITLE: Record<Exercise['kind'], string> = {
-  choice: '选出正确答案', judge: '这句话对吗？', cloze: '把句子补完整', match: '点按配对', order: '按顺序排好', slider: '拖动估算',
+  choice: '选择正确答案', judge: '判断正误', cloze: '填空', match: '配对', order: '排列顺序', slider: '拖动滑块作答',
 };
 
 export function ExerciseView(props: { step: Exercise; order: number[]; before: string[]; locked: boolean; onVerdict: (v: boolean | null, auto?: boolean) => void }) {

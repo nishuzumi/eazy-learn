@@ -54,7 +54,7 @@ export function Composer({ placeholder, disabled, autoFocus, temporary, tag, onS
   );
 }
 
-export function Messages({ chat, thinking, nameOf, empty = '可以问任何知识点，也可以让我改这张图，比如「再浅一点」「加一章讲实战」。' }: { chat: Message[]; thinking: string | null; empty?: string; nameOf: (id: string) => string | undefined }) {
+export function Messages({ chat, thinking, nameOf, empty = '可提问，或要求调整知识图，例如「降低难度」「增加实战章节」。' }: { chat: Message[]; thinking: string | null; empty?: string; nameOf: (id: string) => string | undefined }) {
   const end = useRef<HTMLDivElement>(null);
   // 花括号不能省：新版浏览器的 scrollIntoView 会返回 Promise，React 会把它当成清理函数。
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [chat.length, thinking]);

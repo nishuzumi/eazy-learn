@@ -4,8 +4,13 @@ import type { AddressInfo } from 'node:net';
 import { after, test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { PGliteDialect, sql } from 'kysely';
+import { Hono } from 'hono';
 import { z } from 'zod';
+import sample from '../examples/quantum-101.json' with { type: 'json' };
+import { codeOf, newCode, readCode, sharedId } from '../shared/share.ts';
 import { createSite } from '../site/app.ts';
+import { readConfig } from '../site/config.ts';
+import { pages } from '../site/pages.ts';
 import { generateWith, whyUnreachable } from '../src/model.ts';
 
 const links = new Map<string, string>();
@@ -126,15 +131,22 @@ test('浏览器直连模型：两种协议都能流式读，错误说人话', as
   const o = { schema: z.object({ ok: z.boolean(), say: z.string() }), instructions: '规则', prompt: '问题' };
   const texts: string[] = [];
   try {
-    const openai = { protocol: 'openai-completions' as const, baseUrl: `${baseUrl}/v1/`, model: 'm', apiKey: 'k' };
+    const openai = { protocol: 'openai-completions' as const, baseUrl: `${baseUrl}/v1/`, model: 'm', apiKey: 'k', effort: 'default' as const };
     assert.deepEqual(await generateWith(openai)({ ...o, onText: t => texts.push(t) }), { ok: true, say: '中文' });
     assert.equal(texts.length, 2);
     assert.deepEqual([seen[0].url, seen[0].headers.authorization, seen[0].body.stream], ['/v1/chat/completions', 'Bearer k', true]);
     await generateWith({ ...openai, protocol: 'anthropic-messages', apiKey: '' })(o);
     assert.equal(seen[1].url, '/v1/messages');
     assert.ok(!('x-api-key' in seen[1].headers) && !('authorization' in seen[1].headers));
+    assert.ok(!('reasoning_effort' in seen[0].body) && !('thinking' in seen[1].body));
+    await generateWith({ ...openai, effort: 'high' })(o);
+    assert.equal(seen[2].body.reasoning_effort, 'high');
+    await generateWith({ ...openai, protocol: 'anthropic-messages', model: 'claude-opus-5-6', effort: 'low' })(o);
+    assert.deepEqual([seen[3].body.thinking, seen[3].body.output_config], [{ type: 'adaptive' }, { effort: 'low' }]);
+    await generateWith({ ...openai, protocol: 'anthropic-messages', effort: 'high' })(o);
+    assert.ok(seen[4].body.thinking.budget_tokens < seen[4].body.max_tokens);
     end = 'length';
-    await assert.rejects(generateWith(openai)(o), /没写完/);
+    await assert.rejects(generateWith(openai)(o), /被截断/);
     status = 401;
     await assert.rejects(generateWith(openai)(o), /检查密钥：bad key/);
   } finally {
@@ -142,8 +154,8 @@ test('浏览器直连模型：两种协议都能流式读，错误说人话', as
   }
   const page = { protocol: 'https:', origin: 'https://x.dev' };
   assert.match(whyUnreachable('http://localhost:11434/v1', page), /允许 https:\/\/x\.dev/);
-  assert.match(whyUnreachable('http://192.168.1.5/v1', page), /不让 https/);
-  assert.doesNotMatch(whyUnreachable('https://a.dev/v1', page), /不让 https/);
+  assert.match(whyUnreachable('http://192.168.1.5/v1', page), /禁止 https/);
+  assert.doesNotMatch(whyUnreachable('https://a.dev/v1', page), /禁止 https/);
 });
 
 test('网站：GitHub 登录跳去 GitHub，回来的地址是自己的', async () => {
@@ -177,12 +189,97 @@ test('网站：没登录时能学示例课，不能生成，进度只在内存�
     if (old) Object.defineProperty(g, 'localStorage', old); else delete g.localStorage;
   }
   const web = await import('../src/web.ts');
-  assert.deepEqual(await web.getStatus(), { canCreate: false, canAsk: false, canPublish: false, guest: true });
-  const [sample, ...rest] = await web.listCourses();
-  assert.deepEqual([sample.mine, rest.length], [false, 0]);
-  assert.equal((await web.getSession(sample.id)).mine, false);
+  assert.deepEqual(await web.getStatus(), { canCreate: false, canAsk: false, canPublish: false, codes: true, guest: true });
+  const [first, ...rest] = await web.listCourses();
+  assert.deepEqual([first.mine, rest.length], [false, 0]);
+  assert.equal((await web.getSession(first.id)).mine, false);
   await assert.rejects(web.startSession('学吉他'), /登录后/);
-  await assert.rejects(web.importCourse(sample), /登录后/);
-  await assert.rejects(web.getLevel(sample.id, 'vector', 2), /登录后/);
-  await assert.rejects(web.getExam(sample.id, ['vector']), /登录后/);
+  await assert.rejects(web.importCourse(first), /登录后/);
+  await assert.rejects(web.getLevel(first.id, 'vector', 2), /登录后/);
+  await assert.rejects(web.getExam(first.id, ['vector']), /登录后/);
+});
+
+test('分享码：不登录就能取，更新不换码，停用就失效，别人动不了，不带出对话里的个人情况', async () => {
+  const [a, b] = [await login('s1@test.dev'), await login('s2@test.dev')];
+  const anyone = async (code: string, from = '10.2.0.1') => { const r = await send('GET', `/shared/${code}`, undefined, { 'x-forwarded-for': from }); return [r.status, await r.json()] as const; };
+  const body = async (r: Response | Promise<Response>) => (await r).json();
+  const course = { ...sample, id: 'mine1', topic: '我是张三，想转行', audience: '张三，30 岁' };
+  await a('PUT', '/docs/courses/mine1', { data: { course: { ...course, build: { phase: 'draft', message: '' } } } });
+  assert.equal((await a('POST', '/share/mine1', {})).status, 409, '没出完题不能分享');
+  await a('PUT', '/docs/courses/mine1', { data: { course } });
+  assert.deepEqual(await body(a('GET', '/share/mine1')), { code: null, stale: false });
+  const { code } = await body(a('POST', '/share/mine1', {}));
+  assert.match(code, /^[A-HJ-NP-Z2-9]{8}$/);
+  const [status, got] = await anyone(code.toLowerCase());
+  assert.equal(status, 200);
+  assert.equal(got.course.title, course.title);
+  assert.ok(!JSON.stringify(got).includes('张三'));
+
+  await a('PUT', '/docs/courses/mine1', { data: { course: { ...course, title: '新名字' } } });
+  assert.deepEqual(await body(a('GET', '/share/mine1')), { code, stale: true });
+  assert.notEqual((await anyone(code))[1].course.title, '新名字', '没点更新就还是旧的');
+  assert.deepEqual(await body(a('POST', '/share/mine1', {})), { code, stale: false });
+  assert.equal((await anyone(code))[1].course.title, '新名字');
+
+  assert.deepEqual(await body(b('GET', '/share/mine1')), { code: null, stale: false });
+  assert.equal((await b('POST', '/share/mine1', {})).status, 409);
+  await b('DELETE', '/share/mine1');
+  assert.equal((await anyone(code))[0], 200, '别人停不掉');
+  for (const [m, body] of [['GET'], ['POST', {}], ['DELETE', {}]] as const) assert.equal((await send(m, '/share/mine1', body)).status, 401);
+
+  await a('DELETE', '/share/mine1');
+  assert.equal((await anyone(code))[0], 404);
+  const again = (await body(a('POST', '/share/mine1', {}))).code;
+  assert.notEqual(again, code, '重新分享是新码');
+  await a('DELETE', '/docs/courses/mine1');
+  assert.equal((await anyone(again))[0], 404, '课删了分享也停');
+
+  await a('PUT', '/docs/courses/mine1', { data: { course } });
+  const live = (await body(a('POST', '/share/mine1', {}))).code;
+  for (let i = 0; i < 25; i++) assert.equal((await anyone(live, '10.2.0.2'))[0], 200, '输对的不限次数');
+  const tries = [];
+  for (let i = 0; i < 21; i++) tries.push((await anyone('AAAAAAAA', '10.2.0.2'))[0]);
+  assert.deepEqual([tries.slice(0, 20).every(s => s === 404), tries[20]], [true, 429]);
+  assert.equal((await anyone(live, '10.2.0.3'))[0], 200, '不影响别人');
+});
+
+test('分享码：手打的、整条链接都认；从哪门课去登录，链接就带着哪门课', async () => {
+  for (const t of ['K7QM-4XRP', ' k7qm4xrp ', 'k7qm 4xrp', 'https://x.dev/#read-s-k7qm4xrp']) assert.equal(readCode(t), 'K7QM4XRP');
+  for (const t of ['', 'K7QM-4XR', 'K0QM-4XRP', 'https://x.dev/#read-abcdefgh']) assert.equal(readCode(t), null);
+  for (let i = 0; i < 50; i++) { const c = newCode(); assert.equal(codeOf(sharedId(c)), c); }
+  assert.equal(codeOf('1a2b3c4d'), null);
+  const from = { 'x-forwarded-for': '10.2.0.9' };
+  await send('POST', '/auth/sign-in/magic-link', { email: 'o@test.dev', callbackURL: '/?open=read-s-k7qm4xrp' }, from);
+  const [, token] = /#login=([A-Za-z]{32})&open=read-s-k7qm4xrp$/.exec(links.get('o@test.dev')!)!;
+  const res = await send('GET', `/auth/magic-link/verify?${new URLSearchParams({ token, callbackURL: '/?open=read-s-k7qm4xrp' })}`, undefined, from);
+  assert.equal(res.headers.get('location'), `${url}/?open=read-s-k7qm4xrp`);
+});
+
+test('网站上线：配置缺了或写错就不启动，并说清楚缺什么', () => {
+  const good = { DATABASE_URL: 'postgres://x', AUTH_SECRET: 'x'.repeat(40), SITE_URL: 'https://a.dev/', GITHUB_CLIENT_ID: 'i', GITHUB_CLIENT_SECRET: 's' };
+  const c = readConfig(good);
+  assert.deepEqual([c.url, c.port, c.mail, c.github], ['https://a.dev', 8080, null, { clientId: 'i', clientSecret: 's' }]);
+  assert.equal(readConfig({ ...good, SITE_URL: undefined, RAILWAY_PUBLIC_DOMAIN: 'b.up.railway.app' }).url, 'https://b.up.railway.app');
+  for (const [bad, why] of [
+    [{ DATABASE_URL: '' }, /DATABASE_URL/], [{ AUTH_SECRET: 'short' }, /32/], [{ SITE_URL: undefined }, /SITE_URL/], [{ SITE_URL: 'http://a.dev' }, /https/],
+    [{ GITHUB_CLIENT_SECRET: undefined }, /GITHUB_CLIENT_SECRET/], [{ GITHUB_CLIENT_ID: undefined, GITHUB_CLIENT_SECRET: undefined }, /至少/], [{ RESEND_API_KEY: 'k' }, /MAIL_FROM/],
+  ] as const) assert.throws(() => readConfig({ ...good, ...bad }), why);
+});
+
+test('网站上线：按平台给的地址限制次数，访客自己写的不算', async () => {
+  const live = createSite({ dialect: new PGliteDialect({ pglite: new PGlite() }), url, secret: 'x'.repeat(40), sendLink: async () => {}, ipHeader: 'x-real-ip' });
+  await live.migrate();
+  const ask = async (n: number, real: string) => (await live.app.request(`${url}/api/auth/sign-in/magic-link`, {
+    method: 'POST', headers: { origin: url, 'content-type': 'application/json', 'x-real-ip': real, 'x-forwarded-for': `9.9.9.${n}` }, body: JSON.stringify({ email: `n${n}@test.dev` }),
+  })).status;
+  assert.deepEqual([await ask(1, '1.1.1.1'), await ask(2, '1.1.1.1'), await ask(3, '1.1.1.1'), await ask(4, '1.1.1.1'), await ask(5, '2.2.2.2')], [200, 200, 200, 429, 200]);
+  assert.equal((await live.app.request(`${url}/api/health`)).status, 200);
+  await live.db.destroy();
+});
+
+test('网站：别的网页不能嵌入，只有运行代码的隔离页能嵌在自己的页面里', async () => {
+  const app = new Hono();
+  pages(app);
+  const frame = async (path: string) => (await app.request(path)).headers.get('x-frame-options');
+  assert.deepEqual([await frame('/'), await frame('/python.html')], ['DENY', 'SAMEORIGIN']);
 });

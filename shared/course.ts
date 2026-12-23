@@ -107,6 +107,8 @@ export const Course = z.object({
   modules: z.array(Module),
   /** 建议用的插件（见 plugins.ts）。use 没有值表示还没问过学习者。 */
   plugins: z.array(z.object({ id: z.string(), use: z.boolean().optional() })).optional(),
+  /** 导入的课：对方当初创建它时说的话。自己建的课不存在这里，要用时从对话里取，免得访客看到。 */
+  prompt: z.string().max(4000).optional(),
   build: Build,
 });
 
@@ -120,12 +122,27 @@ export type Course = z.infer<typeof Course>;
 export type Message = { role: 'user' | 'agent'; text: string; focus?: string };
 /** 界面打开的一次学习。mine 为假时是别人的课：能学，不能改，也看不到对话。thinking 非空表示 agent 正在忙什么。 */
 export type Session = { course: Course; mine: boolean; published?: boolean; chat: Message[]; thinking: string | null };
-export type Listed = Course & { mine: boolean };
+export type Listed = Course & { mine: boolean; /** 凭分享码打开的。 */ joined?: boolean };
 
 export const allConcepts = (c: Course) => c.modules.flatMap(m => m.concepts);
 
 /** 同一节里排在 step 前面的代码，运行 step 的代码前先跑它们。 */
 export const codeBefore = (steps: Step[], step: Step) => steps.slice(0, Math.max(0, steps.indexOf(step))).flatMap(s => ('code' in s && s.code ? [s.code] : []));
+
+/** 创建这门课时说的话；没有就用主题代替。 */
+export const promptOf = (c: Course, chat: Message[]) => c.prompt ?? chat.find(m => m.role === 'user')?.text ?? c.topic;
+
+/** 分享出去的样子：只有创建提示词和大纲，不带题目。topic 和 audience 是从对话里总结的，也不带。 */
+export const outlineOf = (c: Course, prompt: string): Course => ({
+  ...c,
+  topic: prompt.trim().slice(0, 120) || c.title,
+  audience: '',
+  prompt: prompt.trim() || undefined,
+  // 用不用插件由对方自己选
+  ...(c.plugins && { plugins: c.plugins.map(({ id }) => ({ id })) }),
+  modules: c.modules.map(m => ({ ...m, concepts: m.concepts.map(({ lesson: _, ...k }) => k) })),
+  build: { phase: 'draft', message: '' },
+});
 
 export const blanks = (text: string) => text.split('___').length - 1;
 
@@ -188,9 +205,9 @@ export function readable(s: Exclude<Step, { kind: 'card' }>): { ask: string; opt
 
 /** 每个知识点分三级。第 1 级就是课程自带的 lesson；后两级在学习者点开时才出题，各存各的，不进课程文件。 */
 export const LEVELS = [
-  { name: '认识', hint: '先讲再练' },
-  { name: '会用', hint: '换个场景' },
-  { name: '精通', hint: '综合难题' },
+  { name: '认识', hint: '讲解与基础练习' },
+  { name: '会用', hint: '应用练习' },
+  { name: '精通', hint: '综合练习' },
 ] as const;
 /** 及格线：首次答对率到这个数才过级。 */
 export const PASS = 80;

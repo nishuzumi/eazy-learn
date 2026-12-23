@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { findMath, renderTex } from './math.ts';
 
 // [[术语]] 里不允许方括号和逗号，这样 [[0,1],[1,0]] 这种矩阵不会被误认成术语。
@@ -6,13 +6,13 @@ import { findMath, renderTex } from './math.ts';
 const TOKEN = /`([^`]+)`|\$(?!\s)([^$]{1,600}?)(?<!\s)\$(?!\d)|\[\[([^\[\],，]+)\]\]|\*\*([^*]+)\*\*/g;
 
 /** 渲染课程正文的轻量标记。除了 KaTeX 排出的公式，只产出文本节点，课程文件里的 HTML 不会被执行。 */
-export function Rich({ text, onTerm }: { text: string; onTerm?: (term: string) => void }) {
+export function Rich({ text, onTerm }: { text: string; /** 怎么显示 [[关键词]]；不给就只加粗。 */ onTerm?: (term: string) => ReactNode }) {
   const out = [];
   let at = 0;
   for (const m of text.matchAll(TOKEN)) {
     out.push(<Plain text={text.slice(at, m.index)} />);
     const [raw, code, tex, term, strong] = m;
-    if (term) out.push(onTerm ? <button className="term" onClick={() => onTerm(term)}><Plain text={term} /></button> : <b><Plain text={term} /></b>);
+    if (term) out.push(onTerm ? onTerm(term) : <b><Plain text={term} /></b>);
     else if (code) out.push(<code>{code}</code>);
     else if (strong) out.push(<strong><Rich text={strong} /></strong>);
     at = m.index + raw.length;

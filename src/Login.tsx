@@ -39,22 +39,22 @@ function Login({ problem, token, onClose }: Props & { onClose: () => void }) {
     <Dialog title="登录" onClose={onClose}>
     <div className="login">
       {token ? <>
-        <p>点下面的按钮完成登录。</p>
+        <p>点击下方按钮完成登录。</p>
         <Button autoFocus disabled={busy} onClick={() => { setBusy(true); spend(token); }}>登录</Button>
       </> : sent ? <>
-        <p role="status">登录链接已发到 <b>{email.trim()}</b>。打开邮件点链接就能登录，15 分钟内有效。</p>
-        <p className="note">没收到的话，看看垃圾邮件，或者重新发送。</p>
+        <p role="status">登录链接已发到 <b>{email.trim()}</b>，15 分钟内有效。</p>
+        <p className="note">未收到邮件？请检查垃圾邮件箱，或重新发送。</p>
         <Button variant="secondary" disabled={busy} onClick={() => run(() => sendLink(email.trim()))}>重新发送</Button>
-        <Button variant="link" onClick={() => { setSent(false); setError(''); }}>换个邮箱</Button>
+        <Button variant="link" onClick={() => { setSent(false); setError(''); }}>更换邮箱</Button>
       </> : <>
-        <p>登录后可以生成自己的课程，课程和进度都会保存，换设备也能接着学。登录前学的进度不会带过来。</p>
+        <p>登录可创建课程、保存进度，并在多设备间同步。未登录时的进度不会同步到账号。</p>
         {ways?.email && (
           <form onSubmit={submit}>
             <label className="field"><b>邮箱</b><Input type="email" required autoFocus autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
             <Button type="submit" disabled={busy}>发送登录链接</Button>
           </form>
         )}
-        {ways?.github && <Button variant="secondary" disabled={busy} onClick={() => run(loginWithGithub)}>用 GitHub 登录</Button>}
+        {ways?.github && <Button variant="secondary" disabled={busy} onClick={() => run(loginWithGithub)}>使用 GitHub 登录</Button>}
       </>}
       <p className="error" role="alert">{error}</p>
     </div>

@@ -7,10 +7,11 @@ import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { allConcepts, EXAM_MAX, type Course, type Session } from '../shared/course.ts';
 import { Ask, coach } from '../shared/coach.ts';
-import { createTutor, importCopy, newCourse } from '../shared/tutor.ts';
-import { ENGINES, SettingsInput, settingsProblem } from '../shared/settings.ts';
+import { createTutor, importCopy, importNote, newCourse } from '../shared/tutor.ts';
+import { detect, tidyUrl } from '../shared/detect.ts';
+import { Endpoint, ENGINES, SettingsInput, settingsProblem, urlProblem } from '../shared/settings.ts';
 import { generateObject, generateWith } from './agent.ts';
-import { loadSettings, saveSettings, viewSettings, withKey } from './settings.ts';
+import { keyFor, loadSettings, saveSettings, viewSettings, withKey } from './settings.ts';
 import { deeptutorConfigured, draftOutline } from './deeptutor.ts';
 import { allLevels, appendChat, list, listExamples, load, loadChat, loadLevels, loadProgress, remove, save, saveLevels, saveProgress } from './store.ts';
 
@@ -40,7 +41,7 @@ const isOwner = (c: Context) => {
 
 app.use('/api/*', async (c, next) => {
   if (c.req.method !== 'GET') {
-    if (!isOwner(c)) return c.json({ error: '只有课程主人能创建或导入课程' }, 403);
+    if (!isOwner(c)) return c.json({ error: '无权创建或导入课程' }, 403);
     // 强制 JSON 会触发浏览器的跨域预检，挡住其他网站替你发起生成。
     if (!c.req.header('content-type')?.startsWith('application/json')) return c.json({ error: '需要 JSON' }, 415);
   }
@@ -53,10 +54,10 @@ const session = async (c: Context, course: Course): Promise<Session> => ({
   chat: isOwner(c) ? await loadChat(course.id) : [],
   thinking: thinking(course.id),
 });
-const MISSING = { error: '没有找到这门课' };
+const MISSING = { error: '课程不存在' };
 
 app.get('/api/status', async c => {
-  const engine = await loadSettings().then(s => (s.engine === 'custom' ? s.models.custom : ENGINES[s.engine].name), () => '设置有问题');
+  const engine = await loadSettings().then(s => (s.engine === 'custom' ? s.models.custom : ENGINES[s.engine].name), () => '设置无效');
   return c.json({ canCreate: isOwner(c), canAsk: isOwner(c), canPublish: false, planner: deeptutorConfigured ? 'DeepTutor' : engine, ...(isOwner(c) && { engine }) });
 });
 
@@ -66,14 +67,14 @@ app.get('/api/status', async c => {
  */
 app.use('/api/settings/*', async (c, next) => {
   const host = (c.req.header('host') ?? '').replace(/:\d+$/, '');
-  if (!isOwner(c) || !['localhost', '127.0.0.1', '[::1]'].includes(host)) return c.json({ error: '只能在本机用 localhost 打开时改设置' }, 403);
+  if (!isOwner(c) || !['localhost', '127.0.0.1', '[::1]'].includes(host)) return c.json({ error: '仅支持通过 localhost 修改设置' }, 403);
   await next();
 });
 app.get('/api/settings', async c => c.json(viewSettings(await loadSettings())));
 
 const readSettings = async (c: Context) => {
   const s = SettingsInput.safeParse(await c.req.json().catch(() => null));
-  if (!s.success) return { error: '设置的格式不对' };
+  if (!s.success) return { error: '设置格式错误' };
   const error = settingsProblem(s.data);
   return error ? { error } : { settings: await withKey(s.data) };
 };
@@ -82,6 +83,20 @@ app.put('/api/settings', async c => {
   if (!settings) return c.json({ error }, 400);
   await saveSettings(settings);
   return c.json(viewSettings(settings));
+});
+
+/** 认出接口的协议，取回模型列表。 */
+app.post('/api/settings/detect', async c => {
+  const q = Endpoint.safeParse(await c.req.json().catch(() => null));
+  if (!q.success) return c.json({ error: '设置的格式不对' }, 400);
+  const baseUrl = tidyUrl(q.data.baseUrl);
+  const error = urlProblem(baseUrl);
+  if (error) return c.json({ error }, 400);
+  try {
+    return c.json(await detect(baseUrl, await keyFor({ ...q.data, baseUrl }), url => `无法连接 ${new URL(url).host}，请检查地址和服务状态`));
+  } catch (e) {
+    return c.json({ error: e instanceof Error ? e.message : String(e) }, 502);
+  }
 });
 
 /** 用还没保存的设置真问一句，看能不能用。 */
@@ -114,14 +129,14 @@ const Progress = z.object({
 });
 app.put('/api/progress', async c => {
   const p = Progress.safeParse(await c.req.json().catch(() => null));
-  if (!p.success) return c.json({ error: '进度格式不对' }, 400);
+  if (!p.success) return c.json({ error: '进度格式错误' }, 400);
   await saveProgress(p.data);
   return c.json({ ok: true });
 });
 
 /** 全部数据，给网站版导入。 */
 app.get('/api/backup', async c => {
-  if (!isOwner(c)) return c.json({ error: '只有主人能导出' }, 403);
+  if (!isOwner(c)) return c.json({ error: '无权导出' }, 403);
   const courses = await list();
   const each = async <T>(get: (id: string) => Promise<T>) => Object.fromEntries(await Promise.all(courses.map(async k => [k.id, await get(k.id)] as const)));
   return c.json({ shixue: 'backup', courses, chats: await each(loadChat), levels: await each(allLevels), progress: await loadProgress() });
@@ -138,7 +153,7 @@ const Say = z.object({ text: z.string().trim().min(1).max(4000), focus: z.string
 
 app.post('/api/courses', async c => {
   const said = Say.safeParse(await c.req.json().catch(() => null));
-  if (!said.success) return c.json({ error: '先写点什么（最多 4000 字）' }, 400);
+  if (!said.success) return c.json({ error: '请输入内容，最多 4000 字' }, 400);
   const course = newCourse(said.data.text);
   await save(course);
   startTurn(course.id, { role: 'user', text: said.data.text });
@@ -148,9 +163,9 @@ app.post('/api/courses', async c => {
 app.post('/api/courses/:id/chat', async c => {
   const id = c.req.param('id');
   const said = Say.safeParse(await c.req.json().catch(() => null));
-  if (!said.success) return c.json({ error: '先写点什么（最多 4000 字）' }, 400);
+  if (!said.success) return c.json({ error: '请输入内容，最多 4000 字' }, 400);
   if (!(await load(id))) return c.json(MISSING, 404);
-  if (thinking(id)) return c.json({ error: '等 agent 说完再发' }, 409);
+  if (thinking(id)) return c.json({ error: '请等待回复完成后再发送' }, 409);
   startTurn(id, { role: 'user', ...said.data });
   return c.json({ id });
 });
@@ -162,7 +177,7 @@ app.post('/api/courses/:id/levels', async c => {
   const course = await load(c.req.param('id'));
   if (!course) return c.json(MISSING, 404);
   const q = z.object({ concept: z.string().max(80), level: z.number().int().min(1).max(3), again: z.object({ n: z.number().int().min(1).max(99), missed: z.array(z.number().int().min(0)).max(30) }).optional() }).safeParse(await c.req.json().catch(() => null));
-  if (!q.success) return c.json({ error: '没有这一级' }, 400);
+  if (!q.success) return c.json({ error: '等级不存在' }, 400);
   try {
     return c.json({ steps: await level(course, q.data.concept, q.data.level, q.data.again) });
   } catch (e) {
@@ -176,7 +191,7 @@ app.post('/api/courses/:id/exam', async c => {
   const course = await load(c.req.param('id'));
   if (!course) return c.json(MISSING, 404);
   const q = z.object({ concepts: z.array(z.string().max(80)).min(1).max(EXAM_MAX), review: z.array(z.number().int().min(1).max(3)).max(EXAM_MAX).optional() }).safeParse(await c.req.json().catch(() => null));
-  if (!q.success) return c.json({ error: `一次最多测 ${EXAM_MAX} 关` }, 400);
+  if (!q.success) return c.json({ error: `每次最多测试 ${EXAM_MAX} 关` }, 400);
   try {
     return c.json(await exam(course, q.data.concepts, q.data.review));
   } catch (e) {
@@ -190,7 +205,7 @@ app.post('/api/courses/:id/ask', async c => {
   const course = await load(c.req.param('id'));
   if (!course) return c.json(MISSING, 404);
   const q = Ask.safeParse(await c.req.json().catch(() => null));
-  if (!q.success) return c.json({ error: '先写点什么（最多 4000 字）' }, 400);
+  if (!q.success) return c.json({ error: '请输入内容，最多 4000 字' }, 400);
   try {
     return c.json({ reply: await coach(generateObject, course, q.data, q.data.level > 1 || q.data.again ? await level(course, q.data.concept, q.data.level, q.data.again ? { n: q.data.again, missed: [] } : undefined) : undefined) });
   } catch (e) {
@@ -204,8 +219,8 @@ app.post('/api/courses/:id/plugins', async c => {
   const id = c.req.param('id');
   if (!(await load(id))) return c.json(MISSING, 404);
   const picks = z.record(z.string().max(40), z.boolean()).safeParse(await c.req.json().catch(() => null));
-  if (!picks.success) return c.json({ error: '插件的格式不对' }, 400);
-  if (thinking(id)) return c.json({ error: '等 agent 改完知识图再开始' }, 409);
+  if (!picks.success) return c.json({ error: '插件格式错误' }, 400);
+  if (thinking(id)) return c.json({ error: '知识图修改中，请稍后再试' }, 409);
   await choosePlugins(id, picks.data);
   return c.json({ id });
 });
@@ -214,8 +229,8 @@ app.post('/api/courses/:id/plugins', async c => {
 app.post('/api/courses/:id/build', async c => {
   const course = await load(c.req.param('id'));
   if (!course) return c.json(MISSING, 404);
-  if (!course.modules.length) return c.json({ error: '还没有知识图' }, 409);
-  if (thinking(course.id)) return c.json({ error: '等 agent 改完知识图再开始' }, 409);
+  if (!course.modules.length) return c.json({ error: '知识图未生成' }, 409);
+  if (thinking(course.id)) return c.json({ error: '知识图修改中，请稍后再试' }, 409);
   if (allConcepts(course).some(k => !k.lesson)) await startBuild(course);
   return c.json({ id: course.id });
 });
@@ -223,7 +238,7 @@ app.post('/api/courses/:id/build', async c => {
 app.delete('/api/courses/:id', async c => {
   const id = c.req.param('id');
   if (!(await load(id))) return c.json(MISSING, 404);
-  if (thinking(id) || isBuilding(id)) return c.json({ error: 'agent 正在处理这门课，稍后再删' }, 409);
+  if (thinking(id) || isBuilding(id)) return c.json({ error: '课程处理中，请稍后再删除' }, 409);
   await remove(id);
   return c.json({ id });
 });
@@ -242,6 +257,8 @@ app.post('/api/import', async c => {
   try {
     const copy = importCopy(raw);
     await save(copy);
+    const note = importNote(copy);
+    if (note) await appendChat(copy.id, note);
     return c.json({ id: copy.id }, 201);
   } catch (e) {
     return c.json({ error: e instanceof Error ? e.message : String(e) }, 400);
@@ -250,7 +267,7 @@ app.post('/api/import', async c => {
 
 app.onError((e, c) => {
   console.error(e);
-  return c.json({ error: e.message.startsWith('设置文件') ? e.message : '服务器出错了，看一下终端日志' }, 500);
+  return c.json({ error: e.message.startsWith('设置文件') ? e.message : '服务器错误，请查看终端日志' }, 500);
 });
 
 if (existsSync('dist')) app.use('*', serveStatic({ root: './dist' }));
@@ -262,7 +279,7 @@ function openBrowser(url: string) {
   spawn(cmd, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
 }
 
-/** 这个端口上是不是已经开着一个柿学。 */
+/** 这个端口上是不是已经开着一个轻松学。 */
 const alreadyOpen = (port: number) =>
   fetch(`http://127.0.0.1:${port}/api/status`, { signal: AbortSignal.timeout(1500) })
     .then(r => r.json())
@@ -270,18 +287,18 @@ const alreadyOpen = (port: number) =>
 
 function listen(port: number, tries: number) {
   const server = serve({ fetch: app.fetch, port, hostname: HOST }, () => {
-    console.log(`柿学已启动：http://localhost:${port}\n${deeptutorConfigured ? '大纲：DeepTutor，' : ''}用谁来出题可以在界面的「设置」里改，按 Ctrl+C 退出`);
+    console.log(`轻松学已启动：http://localhost:${port}\n${deeptutorConfigured ? '大纲：DeepTutor，' : ''}AI 引擎可在「设置」中更改，按 Ctrl+C 退出`);
     openBrowser(`http://localhost:${port}`);
   });
   server.on('error', async (e: NodeJS.ErrnoException) => {
     if (e.code !== 'EADDRINUSE') throw e;
     if (await alreadyOpen(port)) {
-      console.log(`柿学已经在运行：http://localhost:${port}`);
+      console.log(`轻松学已经在运行：http://localhost:${port}`);
       openBrowser(`http://localhost:${port}`);
       process.exit(0);
     }
     if (tries > 0) return listen(port + 1, tries - 1);
-    console.error(`端口 ${port} 被别的程序占用了，换一个再试，比如 PORT=9000`);
+    console.error(`端口 ${port} 已被占用，请更换端口，例如 PORT=9000`);
     process.exit(1);
   });
 }

@@ -1,4 +1,4 @@
-# 柿学
+# 轻松学
 
 一个学习 agent，适用于任何领域。打开时是空的：告诉它你想学什么、现在什么基础，它会和你商量着画出一张知识图，再为每个知识点出一节多邻国式的闯关小课。
 
@@ -22,7 +22,7 @@
 | 谁来生成 | 打开网页的人自己的 Claude 额度 | 本机的 agent（Vercel AI SDK harness） |
 | DeepTutor | 不支持 | 可选，负责排大纲 |
 | 数据 | 网页自带的数据库，课程、对话、进度只有本人能读 | 本机 `data/` |
-| 分享 | 放进课程库，或导出文件 | 导出文件，或局域网链接 |
+| 分享 | 放进课程库，或导出文件 | 导出文件（创建提示词和大纲） |
 
 云端版：`npm run build:cloud` 打包出 `dist-cloud/index.html`，更新到 claude.ai 的 artifact。它需要声明 `sample`、`db`、`user`、`downloads` 四项能力，其中 `library` 路径只允许编辑者写。生成时要保持网页打开；中途关掉，下次点「继续出题」会接着做。
 
@@ -50,7 +50,9 @@ npm start
 | Codex | 用 `codex login` 的登录，或 `OPENAI_API_KEY` |
 | OpenCode | 用 `opencode auth login` 的登录，或各家的 API Key 环境变量 |
 | Pi | 用 `pi` 里 `/login` 的登录，或各家的 API Key 环境变量 |
-| 自定义 | 填地址、密钥和模型，兼容 OpenAI 或 Anthropic 协议。DeepSeek、Kimi、GLM、Ollama 等都走这里 |
+| 自定义 | 填接口地址，自动识别 OpenAI 或 Anthropic 协议并列出模型；不需要密钥的接口可以不填。DeepSeek、Kimi、GLM、Ollama 等都走这里 |
+
+每一项都能单独选思考等级，默认是低；自定义接口默认不指定。
 
 全部通过 Vercel AI SDK 的 `HarnessAgent` 驱动，都不给工具。第一次用 Claude Code 或 Codex 时，harness 会把它们各自的程序下载到 `~/.ai-sdk-harness`。
 
@@ -81,13 +83,15 @@ DeepTutor 连不上时会自动退回本机 agent，课程文件的 `outlineBy` 
 - `server/local-session.ts`：官方适配器默认跑在云端沙箱里，这个文件让它们跑在本机，并沿用你自己的 `claude` 登录态。
 - `shared/tutor.ts`：对话、画图、改图和出题的流程与提示词，两个版本共用。改图时没变的知识点会保留已经出好的题；中断后点「继续出题」会从缺的地方接着做。
 - `shared/course.ts`：课程文件格式，以及六种题型（选择、判断、填空、配对、排序、滑块估算）的定义和校验。
-- `src/ui/`：统一的界面组件，按 shadcn/ui 的写法（Radix + Tailwind），颜色在 `src/styles.css` 的 `@theme` 里接到柿学自己的配色。题目和关卡按钮是游戏元素，单独画。
+- `src/ui/`：统一的界面组件，按 shadcn/ui 的写法（Radix + Tailwind），颜色在 `src/styles.css` 的 `@theme` 里接到轻松学自己的配色。题目和关卡按钮是游戏元素，单独画。
 - `src/Settings.tsx`：设置窗口。
 - `src/Canvas.tsx`、`src/layout.ts`：知识图画布（React Flow）和排版。
 - `src/api.ts` / `src/cloud.ts`：本地版和云端版的数据层，接口相同。
 - `data/`：你的课程和对话，只留在本机，不进 Git。学习进度也在里面（`progress.json`）。
 
-## 网站版（开发中，还没上线）
+## 网站版
+
+线上地址：https://web-production-eecf3a5c.up.railway.app
 
 不登录也能直接学示例课，但不能生成课程，进度只在内存里，刷新就没了。登录后可以生成课程，课程和进度存在数据库里，换设备接着学；出题由浏览器直接连你在「设置」里填的模型接口，`http://localhost` 上的也行，密钥只留在浏览器里。
 
@@ -98,11 +102,33 @@ DeepTutor 连不上时会自动退回本机 agent，课程文件的 `outlineBy` 
 | `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET` | GitHub 登录。回调地址填 `<网站地址>/api/auth/callback/github` |
 | `RESEND_API_KEY`、`MAIL_FROM` | 用 Resend 发登录链接，`MAIL_FROM` 的域名要先在 Resend 验证 |
 
-本地版的数据搬过去：本地版「设置」里点「导出全部课程和进度」，再到网站版点「导入课程」选这个文件。
+### 部署到 Railway
+
+启动时自动建表。
+
+1. 新建项目，添加 Postgres，再从 GitHub 仓库添加一个服务。
+2. 在服务的 Settings 里填写构建和启动设置，并在 Networking 里生成域名。
+3. 填写下面的变量并部署。缺少或写错时服务不会启动，日志里会列出原因。
+
+| 设置 | 值 |
+|---|---|
+| Build Command | `npm run build:site` |
+| Start Command | `npm run start:site`。必填，否则会启动本地版 |
+| Healthcheck Path | `/api/health` |
+
+| 变量 | 值 |
+|---|---|
+| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
+| `AUTH_SECRET` | `openssl rand -base64 32` 的结果。更换后所有人需重新登录 |
+| `SITE_URL` | 网站地址，如 `https://example.com`。使用 Railway 域名时可不填 |
+| GitHub 或邮箱登录 | 见上表，至少配置一种 |
+
+本地版的数据搬过去：本地版「设置」里点「导出全部数据」，再到网站版点「导入课程」选这个文件。
 
 ## 分享课程
 
-- **发文件**：出完题后点「分享」保存 `.shixue.json`，对方点侧栏的「导入课程」。文件不含你的对话和进度。
+- **发分享码**（网站版）：点「分享」生成 `K7QM-4XRP` 这样的码。对方打开链接或输入码就能学，不用登录。课程改过后可以更新，码不变；停用后码和链接就打不开了。
+- **发文件**：点「分享」保存 `.shixue.json`，对方点侧栏的「导入课程」。文件只有创建提示词和大纲，不含题目、对话和进度；对方看过大纲后，用自己的模型出题。创建提示词保存前可以改。以前导出的带题目的文件仍能导入。
 - **发链接**：用 `HOST=0.0.0.0 npm start` 启动，同一网络的人就能打开 `http://你的IP:8787`。访客只能学习，不能对话、生成或导入课程，也看不到你的对话。不要在它前面加反向代理，否则所有访客都会被当成本机。
 
 ## 环境变量

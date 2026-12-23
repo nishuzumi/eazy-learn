@@ -1,9 +1,11 @@
 import { betterAuth } from 'better-auth';
 import { getMigrations } from 'better-auth/db/migration';
 import { magicLink } from 'better-auth/plugins';
-import { Hono } from 'hono';
+import { Hono, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { sql, Kysely, type Dialect } from 'kysely';
+import { Course } from '../shared/course.ts';
+import { newCode, readCode } from '../shared/share.ts';
 
 /** 网站版的后端：只管登录，和替每个人存自己的数据。出题在浏览器里进行，模型密钥不会到这里。 */
 export type SiteOptions = {
@@ -14,31 +16,44 @@ export type SiteOptions = {
   github?: { clientId: string; clientSecret: string };
   /** 把登录链接发到邮箱；没有就不提供邮箱登录。 */
   sendLink?: (email: string, link: string) => Promise<void>;
+  /** 访客地址在哪个请求头里，限制次数时用。要选平台自己写的那个，访客改不了。 */
+  ipHeader?: string;
 };
 
-type Docs = { docs: { user_id: string; kind: string; id: string; data: string; rev: number; bytes: number } };
+type Tables = {
+  docs: { user_id: string; kind: string; id: string; data: string; rev: number; bytes: number };
+  shares: { code: string; user_id: string; course_id: string; data: string };
+  misses: { who: string; at: unknown; n: number };
+};
 
-const KINDS = ['courses', 'chats', 'levels', 'progress'];
+const KINDS = ['courses', 'chats', 'levels', 'progress', 'joined'];
 const DOC_MAX = 2_000_000;
 const USER_MAX = 50_000_000;
-/** 一次最多回这么多，再多就分页：Vercel 的响应有大小上限。 */
+/** 同一个地址一分钟里最多输错几次分享码。 */
+const MISS_MAX = 20;
+/** 一次最多回这么多，再多就分页：有的平台限制响应大小。 */
 const PAGE_MAX = 2_500_000;
 
-export function createSite({ dialect, url, secret, github, sendLink }: SiteOptions) {
-  const db = new Kysely<Docs>({ dialect });
+export function createSite({ dialect, url, secret, github, sendLink, ipHeader = 'x-forwarded-for' }: SiteOptions) {
+  const db = new Kysely<Tables>({ dialect });
   const options = {
-    appName: '柿学',
+    appName: '轻松学',
     baseURL: url,
     secret,
     database: { db: db as Kysely<any>, type: 'postgres' as const },
     telemetry: { enabled: false },
+    advanced: { ipAddress: { ipAddressHeaders: [ipHeader] } },
     socialProviders: github ? { github: { ...github, scope: ['user:email'] } } : {},
     plugins: sendLink ? [magicLink({
       expiresIn: 15 * 60,
       storeToken: 'hashed' as const,
       // 不用它给的地址：那个一打开就作废，邮箱的安全扫描会抢先打开。先到登录页，点了才用掉。
       // 放在 # 后面，服务器日志和 Referer 里都不会有。
-      sendMagicLink: async ({ email, token }) => sendLink(email, `${new URL(url).origin}/#login=${token}`),
+      sendMagicLink: async ({ email, token, url: theirs }) => {
+        // 从哪门课来登录的，登录后还回到那门课
+        const open = /^\/\?open=((?:c|read)-[a-z0-9-]+)$/.exec(new URL(theirs).searchParams.get('callbackURL') ?? '')?.[1];
+        await sendLink(email, `${new URL(url).origin}/#login=${token}${open ? `&open=${open}` : ''}`);
+      },
     })] : [],
     session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
     // 服务可能同时有好几份在跑，次数要记在数据库里
@@ -62,22 +77,90 @@ export function createSite({ dialect, url, secret, github, sendLink }: SiteOptio
       data text not null, rev integer not null default 1, bytes integer not null,
       updated_at timestamptz not null default now(),
       primary key (user_id, kind, id))`.execute(db);
+    await sql`create table if not exists shares (
+      code text primary key,
+      user_id text not null references "user"(id) on delete cascade,
+      course_id text not null, data text not null,
+      created_at timestamptz not null default now(),
+      unique (user_id, course_id))`.execute(db);
+    await sql`create table if not exists misses (who text primary key, at timestamptz not null, n integer not null)`.execute(db);
   }
 
   const app = new Hono<{ Variables: { uid: string } }>();
   app.on(['GET', 'POST'], '/api/auth/*', c => auth.handler(c.req.raw));
+  /** 平台用它判断新版本能不能接流量。 */
+  app.get('/api/health', async c => { await sql`select 1`.execute(db); return c.json({ ok: true }); });
   app.get('/api/login', c => c.json({ github: !!github, email: !!sendLink }));
 
+  /* 凭分享码取课，不用登录。只有输错才计次数，正常打开多少门都行。 */
+  app.get('/api/shared/:code', async c => {
+    c.header('cache-control', 'no-store');
+    const who = c.req.header(ipHeader)?.split(',')[0].trim() || 'unknown';
+    const recent = await db.selectFrom('misses').where('who', '=', who).where('at', '>', sql`now() - interval '1 minute'`).select('n').executeTakeFirst();
+    if (recent && recent.n >= MISS_MAX) return c.json({ error: '操作过于频繁，请 1 分钟后再试' }, 429);
+    const code = readCode(c.req.param('code'));
+    const row = code && await db.selectFrom('shares').where('code', '=', code).select('data').executeTakeFirst();
+    if (row) return c.json({ course: JSON.parse(row.data) });
+    await sql`delete from misses where at < now() - interval '1 hour'`.execute(db);
+    await sql`insert into misses (who, at, n) values (${who}, now(), 1) on conflict (who) do update set
+      n = case when misses.at < now() - interval '1 minute' then 1 else misses.n + 1 end,
+      at = case when misses.at < now() - interval '1 minute' then now() else misses.at end`.execute(db);
+    return c.json({ error: '分享码不存在或已停用' }, 404);
+  });
+
   // 以下只碰登录者自己的数据：用户 id 只从登录状态里取，不看请求里写了什么
-  app.use('/api/docs/*', async (c, next) => {
+  const mine: MiddlewareHandler<{ Variables: { uid: string } }> = async (c, next) => {
     if (c.req.method !== 'GET' && !c.req.header('content-type')?.startsWith('application/json')) return c.json({ error: '需要 JSON' }, 415);
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
-    if (!session) return c.json({ error: '登录过期了，刷新页面重新登录' }, 401);
-    if (!KINDS.includes(c.req.path.split('/')[3])) return c.json({ error: '没有这种数据' }, 404);
-    if ((c.req.param('id') ?? c.req.path.split('/')[4] ?? '').length > 300) return c.json({ error: '名字太长了' }, 400);
+    if (!session) return c.json({ error: '登录已过期，请重新登录' }, 401);
     c.set('uid', session.user.id);
     c.header('cache-control', 'no-store');
     await next();
+  };
+  app.use('/api/share/*', mine);
+  app.use('/api/docs/*', mine, async (c, next) => {
+    if (!KINDS.includes(c.req.path.split('/')[3])) return c.json({ error: '数据类型不存在' }, 404);
+    if ((c.req.param('id') ?? c.req.path.split('/')[4] ?? '').length > 300) return c.json({ error: '名称过长' }, 400);
+    await next();
+  });
+
+  /** 能给别人看的那一份：只有课程内容，去掉从对话里总结出来的学习者情况。没出完题就没有。 */
+  async function forOthers(uid: string, id: string) {
+    const row = await db.selectFrom('docs').where('user_id', '=', uid).where('kind', '=', 'courses').where('id', '=', id).select('data').executeTakeFirst();
+    const course = Course.safeParse(row && JSON.parse(row.data).course);
+    if (!course.success || course.data.build.phase !== 'ready') return null;
+    return JSON.stringify({ ...course.data, topic: course.data.title, audience: '' });
+  }
+  const shareOf = (uid: string, id: string) => db.selectFrom('shares').where('user_id', '=', uid).where('course_id', '=', id);
+
+  /** stale：分享之后课程又改过，别人看到的还是旧的。 */
+  app.get('/api/share/:id', async c => {
+    const id = c.req.param('id');
+    const row = await shareOf(c.var.uid, id).select(['code', 'data']).executeTakeFirst();
+    if (!row) return c.json({ code: null, stale: false });
+    const now = await forOthers(c.var.uid, id);
+    return c.json({ code: row.code, stale: now !== null && now !== row.data });
+  });
+
+  /** 生成分享码，或把已分享的换成最新内容；码不变。内容从库里取，不收浏览器发来的。 */
+  app.post('/api/share/:id', async c => {
+    const id = c.req.param('id');
+    const data = await forOthers(c.var.uid, id);
+    if (!data) return c.json({ error: '题目全部生成后可分享' }, 409);
+    for (let i = 0; ; i++) {
+      try {
+        const { code } = await db.insertInto('shares').values({ code: newCode(), user_id: c.var.uid, course_id: id, data })
+          .onConflict(oc => oc.columns(['user_id', 'course_id']).doUpdateSet({ data })).returning('code').executeTakeFirstOrThrow();
+        return c.json({ code, stale: false });
+      } catch (e) {
+        if (i === 2) throw e; // 几乎不会撞上别人的码，撞上就换一个
+      }
+    }
+  });
+
+  app.delete('/api/share/:id', async c => {
+    await db.deleteFrom('shares').where('user_id', '=', c.var.uid).where('course_id', '=', c.req.param('id')).execute();
+    return c.json({ code: null, stale: false });
   });
 
   /** 题目很多，列表里只给 id。 */
@@ -100,17 +183,17 @@ export function createSite({ dialect, url, secret, github, sendLink }: SiteOptio
   });
 
   /** 带了 rev 就只在没人改过时才写；被改过就回 409 和最新的，由浏览器合并后再写。 */
-  app.put('/api/docs/:kind/:id', bodyLimit({ maxSize: DOC_MAX, onError: c => c.json({ error: '内容太大了，存不下' }, 413) }), async c => {
+  app.put('/api/docs/:kind/:id', bodyLimit({ maxSize: DOC_MAX, onError: c => c.json({ error: '内容超出大小限制' }, 413) }), async c => {
     const { kind, id } = c.req.param();
     const body = await c.req.json().catch(() => null) as { data?: unknown; rev?: number } | null;
-    if (!body?.data || typeof body.data !== 'object') return c.json({ error: '内容的格式不对' }, 400);
+    if (!body?.data || typeof body.data !== 'object') return c.json({ error: '内容格式错误' }, 400);
     const data = JSON.stringify(body.data);
     const bytes = Buffer.byteLength(data);
     const uid = c.var.uid;
     const { used } = await db.selectFrom('docs').where('user_id', '=', uid)
       .where(eb => eb.not(eb.and([eb('kind', '=', kind), eb('id', '=', id)])))
       .select(eb => eb.fn.coalesce(eb.fn.sum<string>('bytes'), sql<string>`0`).as('used')).executeTakeFirstOrThrow();
-    if (Number(used) + bytes > USER_MAX) return c.json({ error: '存储空间满了，删掉一些课程再试' }, 413);
+    if (Number(used) + bytes > USER_MAX) return c.json({ error: '存储空间不足，请删除部分课程' }, 413);
     const { rev } = body;
     const saved = await db.insertInto('docs').values({ user_id: uid, kind, id, data, bytes, rev: 1 })
       .onConflict(oc => {
@@ -120,16 +203,18 @@ export function createSite({ dialect, url, secret, github, sendLink }: SiteOptio
       .returning('rev').executeTakeFirst();
     if (saved) return c.json({ rev: saved.rev });
     const now = await db.selectFrom('docs').where('user_id', '=', uid).where('kind', '=', kind).where('id', '=', id).select(['data', 'rev']).executeTakeFirst();
-    return c.json({ error: '别处刚改过', data: now ? JSON.parse(now.data) : null, rev: now?.rev ?? 0 }, 409);
+    return c.json({ error: '数据已被更新', data: now ? JSON.parse(now.data) : null, rev: now?.rev ?? 0 }, 409);
   });
 
   app.delete('/api/docs/:kind/:id', async c => {
     const { kind, id } = c.req.param();
     await db.deleteFrom('docs').where('user_id', '=', c.var.uid).where('kind', '=', kind).where('id', '=', id).execute();
+    // 课删了就没有地方停用分享了，一起停掉
+    if (kind === 'courses') await db.deleteFrom('shares').where('user_id', '=', c.var.uid).where('course_id', '=', id).execute();
     return c.json({ ok: true });
   });
 
-  app.all('/api/*', c => c.json({ error: '没有这个接口' }, 404));
-  app.onError((e, c) => { console.error(e); return c.json({ error: '服务器出了点问题，稍后再试' }, 500); });
+  app.all('/api/*', c => c.json({ error: '接口不存在' }, 404));
+  app.onError((e, c) => { console.error(e); return c.json({ error: '服务器错误，请稍后再试' }, 500); });
   return { app, auth, db, migrate };
 }
