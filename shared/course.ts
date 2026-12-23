@@ -7,6 +7,7 @@ import { z } from 'zod';
  */
 
 const code = z.string().optional().describe('可选代码片段，纯文本，不要 markdown 围栏');
+const lang = z.string().optional().describe('有 code 时必填：代码的语言，小写，如 python、javascript、bash；伪代码填 text');
 const explain = z.string().describe('答完后显示的解释，1-2 句，说清为什么');
 
 export const Card = z.object({
@@ -15,11 +16,13 @@ export const Card = z.object({
   body: z.string().describe('60-120 字；至少用 [[关键词]] 标出一个 keywords 里的术语'),
   analogy: z.string().optional().describe('用学习者已有的背景打一个比方，一句话'),
   code,
+  lang,
 });
 export const Choice = z.object({
   kind: z.literal('choice'),
   prompt: z.string(),
   code,
+  lang,
   options: z.array(z.string()).describe('3-4 个选项，长度相近'),
   answer: z.number().describe('正确选项下标，从 0 开始'),
   explain,
@@ -102,6 +105,8 @@ export const Course = z.object({
   createdAt: z.string(),
   outlineBy: z.enum(['deeptutor', 'agent', 'human']),
   modules: z.array(Module),
+  /** 建议用的插件（见 plugins.ts）。use 没有值表示还没问过学习者。 */
+  plugins: z.array(z.object({ id: z.string(), use: z.boolean().optional() })).optional(),
   build: Build,
 });
 
@@ -118,6 +123,9 @@ export type Session = { course: Course; mine: boolean; published?: boolean; chat
 export type Listed = Course & { mine: boolean };
 
 export const allConcepts = (c: Course) => c.modules.flatMap(m => m.concepts);
+
+/** 同一节里排在 step 前面的代码，运行 step 的代码前先跑它们。 */
+export const codeBefore = (steps: Step[], step: Step) => steps.slice(0, Math.max(0, steps.indexOf(step))).flatMap(s => ('code' in s && s.code ? [s.code] : []));
 
 export const blanks = (text: string) => text.split('___').length - 1;
 

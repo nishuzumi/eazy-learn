@@ -9,6 +9,7 @@ import { Composer } from './Chat.tsx';
 import { Fruit } from './Fruit.tsx';
 import { counts, due, setNeed, useProgress } from './progress.ts';
 import { Courses } from './Outline.tsx';
+import { CourseId } from './plugins.ts';
 import { SettingsDialog } from './Settings.tsx';
 import { Study, type View } from './Study.tsx';
 import { BookOpen, FileUp, Menu, Plus, Settings, X } from 'lucide-react';
@@ -99,7 +100,7 @@ function App() {
         </footer>
       </nav>
       <main className="main">
-        {route.page === 'course' ? <Study key={route.id} id={route.id} view={route.view} onView={v => goCourse(route.id, v)} status={status} onChanged={reload} />
+        {route.page === 'course' ? <CourseId value={route.id}><Study key={route.id} id={route.id} view={route.view} onView={v => goCourse(route.id, v)} status={status} onChanged={reload} /></CourseId>
           : route.page === 'courses' || !owner ? <Courses courses={courses} guest={status?.guest} onOpen={cid => goCourse(cid, 'read')}>
               {status?.guest ? <p className="note">这是示例课。想学别的，<Button variant="link" onClick={() => login()}>登录</Button>后说说想学什么，就能生成自己的课程。</p> : <Examples have={courses} onOpen={open} />}
             </Courses>

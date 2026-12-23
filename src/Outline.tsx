@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { allConcepts, LEVELS, readable, type Concept, type Course, type Exercise, type Module } from '../shared/course.ts';
+import { allConcepts, codeBefore, LEVELS, readable, type Concept, type Course, type Exercise, type Module } from '../shared/course.ts';
 import { Fruit } from './Fruit.tsx';
 import { Levels, Stop } from './Levels.tsx';
 import { counts, courseGrade, fruitState, gradeOf, levelsOf, nextConcept, unskip, useProgress } from './progress.ts';
+import { Code } from './Code.tsx';
 import { Rich } from './Rich.tsx';
 import { Lock } from 'lucide-react';
 import { Button } from './ui/button.tsx';
@@ -139,14 +140,14 @@ function Station({ course, concept: c, canMore, canMake, ahead, onGo, onStart, o
             <div className="page" key={i}>
               <h3>{s.title}</h3>
               <p><Rich text={s.body} /></p>
-              {s.code && <pre>{s.code}</pre>}
+              {s.code && <Code code={s.code} lang={s.lang} before={codeBefore(c.lesson!, s)} />}
               {s.analogy && <p className="note"><Rich text={s.analogy} /></p>}
             </div>
           ))}
           {asks.length > 0 && (
             <div className="page">
               <h3>第 1 级的 {asks.length} 道题<Button variant="link" aria-pressed={answers} onClick={() => setAnswers(!answers)}>{answers ? '收起答案' : '显示答案'}</Button></h3>
-              <ol>{asks.map((s, i) => <li key={i}><Question step={s} answers={answers} /></li>)}</ol>
+              <ol>{asks.map((s, i) => <li key={i}><Question step={s} answers={answers} before={codeBefore(c.lesson!, s)} /></li>)}</ol>
             </div>
           )}
         </div>
@@ -155,12 +156,12 @@ function Station({ course, concept: c, canMore, canMake, ahead, onGo, onStart, o
   );
 }
 
-function Question({ step: s, answers }: { step: Exercise; answers: boolean }) {
+function Question({ step: s, answers, before }: { step: Exercise; answers: boolean; before: string[] }) {
   const { ask, options, answer } = readable(s);
   return (
     <>
       <p><Rich text={ask} /></p>
-      {'code' in s && s.code && <pre>{s.code}</pre>}
+      {'code' in s && s.code && <Code code={s.code} lang={s.lang} before={before} locked={!answers} />}
       {options && <p className="note">{options.map((o, i) => <span key={i}>{i > 0 && '　/　'}<Rich text={o} /></span>)}</p>}
       {answers && <p className="answer"><b>答案：</b><Rich text={answer} />。<Rich text={s.explain} /></p>}
     </>

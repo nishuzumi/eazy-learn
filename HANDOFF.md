@@ -13,7 +13,7 @@
 本地版在 Linux 和 macOS（Node 24）上跑通过，Windows 还没试过。请先在用户的机器上走一遍：
 
 1. `node -v` 要 22 以上；`claude` 已登录。
-2. `npm install`，`npm test`（应为 36 个通过），`npm start`。
+2. `npm install`，`npm test`（应为 43 个通过），`npm start`。
 3. 浏览器自动打开后，新建一门课，出题，做完一关的第 1 级，确认能接着进第 2 级。
 4. 重启服务，确认课程和进度还在（`data/`）。
 
@@ -39,6 +39,8 @@
 
 - **网站版**：`site/app.ts` 只管登录（Better Auth，邮箱用 magic link，另有 GitHub）和按用户存数据，出题不经过服务器。用户 id 只从登录状态取，不要改成从请求里读。云端版和网站版共用 `src/browser.ts`，各自只提供登录、数据库和模型；模型直连在 `src/model.ts`。进度带版本号，撞上就合并再写。不登录也能进（用户要求）：`status.guest` 为真，只能学示例课的第 1 级，不能生成，进度只在内存里，不写 localStorage。邮件里的链接先打开登录窗口，点了才用掉，因为邮箱的安全扫描会抢先打开链接。退出登录会清掉浏览器里的进度和密钥，避免并进别人的账号。
 - **网站版计划**：第 1 步登录、数据库、直连模型（已做，只在本机跑过，没部署）；第 2 步分享码；第 3 步网页和本地版配对，好用上 Claude Code 和 http 地址。准备放 Vercel + Neon，部署入口还没写。
+- **运行代码**（`src/Code.tsx`、`src/python/`、`public/python.html`）：用 Pyodide。课程可能是别人分享的，所以代码跑在 `sandbox="allow-scripts"` 的 iframe 里的 Worker 中，碰不到密钥和登录状态。不要加 `allow-same-origin`，也不要放宽那一页的 CSP。sandbox 里开不了 module Worker，所以用 classic 的。Python 本体由自己的网站提供，numpy 等库从 jsDelivr 下载；qiskit 没有浏览器版。标准库以外的库都由插件提供，没装就不下载。云端版打包成一个 HTML，放不下 Python，由 `none.ts` 顶替。只在 Chromium 里试过。
+- **插件**（`shared/plugins.ts`、`src/plugins.ts`）：第一版只有 NumPy，只收官方内置的，不要让模型或课程文件带来列表外的库。装没装按浏览器记在 localStorage（`shixue:plugins`），「安装」只是允许使用，首次运行时才下载。一门课出题用不用，记在课程的 `plugins` 里：`use` 没有值是还没问过。大纲可以建议插件，出题前问一次；选了不用的课，之后在设置里装上，新出的题就会用。打开别人的课时，第一次运行用到它的代码才问，选「暂不安装」后这门课不再弹窗。云端版不能运行代码，`noPlugins` 让它不建议插件。出题要求在 `shared/tutor.ts` 的 `codeRule`，没用插件就只让用标准库。
 - **几个版本共用界面**：`src/api.ts`（本地）和 `src/cloud.ts`（云端）的导出类型必须一致，有测试用类型检查把关。`npm test` 不做类型检查，所以改完还要跑 `npx tsc --noEmit`。
 - **旧数据要能继续读**：课程格式 `shixue-course@1`，进度 `shixue:progress:v1`。没有 `levels` 的旧进度算学完第 1 级。
 - **进度的合并**：打开页面时，浏览器和 `data/progress.json` 的进度会合并，学会的优先于跳过的，所以「取消跳过」可能被另一个浏览器里的旧记录带回来。读不到文件时不会往回写，这是故意的，免得盖掉好数据。

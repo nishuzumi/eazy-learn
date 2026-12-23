@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { allConcepts, cleanPrereqs, Concept, Course, Keyword, Step, stepProblem, readable, examName, EXAM_MAX, REVIEW_MAX, LEVELS, setName, type Exam, type Exercise, type Again, type Message, type MoreLevels } from './course.ts';
+import { mergePicks, PLUGINS, usedPlugins } from './plugins.ts';
 
 /**
  * 学习 agent 的大脑：对话、画树、出题。它不关心跑在哪里——
@@ -19,6 +20,8 @@ export type Host = {
   loadLevels(id: string, concept: string): Promise<MoreLevels | null>;
   saveLevels(id: string, concept: string, levels: MoreLevels): Promise<unknown>;
   concurrency: number;
+  /** 界面不能运行代码（云端版），不要建议插件。 */
+  noPlugins?: boolean;
 };
 
 /** 一份题出到哪了：made 是已经写完几步，total 是大约几步。还在构思时 made 为 0、writing 为假。 */
@@ -65,6 +68,7 @@ const Outline = z.object({
       ),
     }),
   ),
+  plugins: z.array(z.string()).optional().describe('需要的插件 id，只能从给出的插件里选；不需要就留空'),
 });
 type Outline = z.infer<typeof Outline>;
 
@@ -74,19 +78,28 @@ const OUTLINE_RULES = `你是掌握式学习的课程架构师。为学习者设
 - 前置关系要真实：学 B 必须先懂 A，才写 A 是 B 的前置，可以跨模块，也可以隔着模块。这是一张图，不是一条链：互不依赖的知识点和模块不要硬连，让学习者能选不同的路走。
 - 用学习者的语言和他已有的背景来命名、解释。
 - 修改已有的树时，只动用户要求的部分；没变的知识点原样保留 id、name 和 summary。`;
+const PLUGIN_RULES = `- 课程代码默认只用 Python 标准库。确实需要时，可以在 plugins 里建议安装插件；多数课程不需要，留空：
+${PLUGINS.map(p => `  - ${p.id}：${p.when}`).join('\n')}`;
 
 // 逐题校验：一道题格式不对，不该连累整节课。
 const Lesson = z.object({
   steps: z.preprocess(v => (Array.isArray(v) ? v.filter(s => Step.safeParse(s).success) : v), z.array(Step)),
 });
 
-const LESSON_RULES = `你是互动微课设计师。为一个知识点设计一节 5 分钟的闯关课，靠做题学会，不靠长文。
+/** 界面能在浏览器里逐行运行 Python（Pyodide），所以代码要真能跑。 */
+const codeRule = (course: Course) => {
+  const libs = usedPlugins(course.plugins).map(p => p.how).join('；');
+  return `- 学习者可以在页面里逐行运行 Python 代码。主题没有限定语言时，代码一律用 Python；主题本身是别的语言或工具时，用它自己的。Python 代码要能直接运行：${libs ? `可以用标准库和这些库：${libs}；不用其他第三方库` : '只用标准库，不用 numpy 等第三方库'}，不读写文件、不联网、不画图；用到的变量和函数在这段代码里定义好。每段代码都用 lang 写明语言。`;
+};
+
+const lessonRules = (course: Course) => `你是互动微课设计师。为一个知识点设计一节 5 分钟的闯关课，靠做题学会，不靠长文。
 - 共 7-8 步：2-3 张 card 与 5 道题交错排列。第一步是 card，先讲后考，题目只考已讲过的内容或合理的一步推理。
 - 5 道题至少用 4 种题型。只有答案天然是数值时才用 slider；只有顺序唯一时才用 order。
 - 由易到难。干扰项要对应真实的常见误解，不要凑数。
 - 紧扣学习者的背景打比方，但比方若有失真要点明。
 - 事实、公式、代码必须正确。没把握就换一个角度出题。
 - 数学式子（哪怕只有一个根号或上下标）写成 LaTeX，用单个 $ 包住，如 $\\frac{1}{\\sqrt{2}}|0\\rangle$；JSON 里的反斜杠要转义。代码片段和填空的 ___ 不要放进公式里。代码不超过 8 行。
+${codeRule(course)}
 - 正文标记只有 [[术语]]、\`代码\`、**强调** 和 $公式$，不要其他 markdown。`;
 
 const HARDER: Record<number, string> = {
@@ -106,12 +119,13 @@ const EXAM_INTRO = '你是出题老师。学习者说自己已经会了下面这
 const REVIEW_INTRO = `你是出题老师。学习者以前学过下面这些知识点，现在可能快忘了。出一组复习题，让他不看资料把关键的东西想起来。
 - 难度跟着他学到的等级：第 1 级考核心概念的理解，第 2 级考换个场景能不能用，第 3 级考综合和易错点。不要超出那一级。
 - 每道题几十秒能做完，要考最要紧、最容易忘的那一点。`;
-const EXAM_RULES = `- 全部是题，不要 card。每个知识点的题放在一起，按给出的顺序。
+const examRules = (course: Course) => `- 全部是题，不要 card。每个知识点的题放在一起，按给出的顺序。
 - 考运用，不考背定义：给一个新场景、新数据或新代码，会的人能很快答出，只是听说过的人答不出。不要靠繁琐计算制造难度。
 - 题型要混着用，少用判断题，免得靠猜就能过。只有答案天然是数值时才用 slider；只有顺序唯一时才用 order。
 - 干扰项要对应真实的常见误解。题目之间不要互相泄露答案。
 - 事实、公式、代码必须正确。没把握就换一个角度出题。
 - 数学式子（哪怕只有一个根号或上下标）写成 LaTeX，用单个 $ 包住，如 $\\frac{1}{\\sqrt{2}}|0\\rangle$；JSON 里的反斜杠要转义。代码片段和填空的 ___ 不要放进公式里。代码不超过 8 行。
+${codeRule(course)}
 - 正文标记只有 \`代码\`、**强调** 和 $公式$，不要其他 markdown。`;
 
 const RETAKE = `这是没到及格线后的重考，要换一套新题。
@@ -170,7 +184,18 @@ export function createTutor(host: Host) {
     }
 
     busy.set(course.id, first ? '正在画知识图' : '正在修改知识图');
-    applyOutline(course, await host.generate({ schema: Outline, instructions: OUTLINE_RULES, prompt }));
+    applyOutline(course, await host.generate({ schema: Outline, instructions: host.noPlugins ? OUTLINE_RULES : `${OUTLINE_RULES}\n${PLUGIN_RULES}`, prompt }));
+    if (host.noPlugins) delete course.plugins;
+    await host.save(course);
+  }
+
+  /** 记下学习者对插件的选择，之后出的题照着来。 */
+  async function choosePlugins(id: string, picks: Record<string, boolean>) {
+    if (busy.has(id)) throw new Error('等 agent 改完知识图再开始');
+    // 正在批量出题时，改的要是它手里那一份，否则会被它存盘时盖掉
+    const course = running.get(id)?.course ?? (await host.load(id));
+    if (!course) throw new Error('没有找到这门课');
+    course.plugins = course.plugins?.map(p => (Object.hasOwn(picks, p.id) ? { ...p, use: picks[p.id] } : p));
     await host.save(course);
   }
 
@@ -253,7 +278,7 @@ export function createTutor(host: Host) {
       schema: Lesson,
       // 每一步都有一个 kind；看到下一个，说明上一个写完了
       onText: count(at),
-      instructions: [LESSON_RULES, HARDER[level], retake && RETAKE].filter(Boolean).join('\n\n'),
+      instructions: [lessonRules(course), HARDER[level], retake && RETAKE].filter(Boolean).join('\n\n'),
       prompt: `课程：${course.title}（${course.topic}）
 学习者：${course.audience}
 已学过：${learned.join('、') || '无'}
@@ -338,7 +363,7 @@ export function createTutor(host: Host) {
       const { parts } = await host.generate({
         schema: ExamPaper,
         onText: count(progress.get(key)),
-        instructions: `${review ? REVIEW_INTRO : EXAM_INTRO}\n${EXAM_RULES}`,
+        instructions: `${review ? REVIEW_INTRO : EXAM_INTRO}\n${examRules(course)}`,
         prompt: `课程：${course.title}（${course.topic}）
 学习者：${course.audience}
 每个知识点出 ${per} 道题。
@@ -378,7 +403,7 @@ ${picked.map((c, i) => [
       ? { ...course, build: { phase: 'paused', message: '出题中断了' } }
       : course;
 
-  return { thinking, isBuilding, startTurn, startBuild, view, level, exam, levelProgress };
+  return { thinking, isBuilding, startTurn, startBuild, choosePlugins, view, level, exam, levelProgress };
 }
 
 const newId = () => crypto.randomUUID().slice(0, 8);
@@ -435,6 +460,7 @@ export function applyOutline(course: Course, outline: Outline) {
         }),
       })),
   );
+  course.plugins = mergePicks(course.plugins, outline.plugins);
   const ready = allConcepts(course).every(c => c.lesson);
   course.build = ready ? { phase: 'ready', message: '' } : { phase: 'draft', message: '' };
 }

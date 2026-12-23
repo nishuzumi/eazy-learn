@@ -1,5 +1,7 @@
 import { useEffect, useState, type ComponentProps } from 'react';
 import { ENGINES, PROTOCOLS, settingsProblem, type Engine, type Protocol, type SettingsInput, type SettingsView } from '../shared/settings.ts';
+import { PLUGINS } from '../shared/plugins.ts';
+import { install, uninstall, useInstalled } from './plugins.ts';
 import { backup, getSettings, saveFile, saveSettings, signOut, testSettings } from './api.ts';
 import { Button } from './ui/button.tsx';
 import { Dialog } from './ui/dialog.tsx';
@@ -66,6 +68,11 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
           <Field label="模型" value={s.models[s.engine]} onChange={e => change({ models: { ...s.models, [s.engine]: e.target.value } })}
             placeholder={s.engine === 'custom' ? '模型名' : '留空就用它的默认模型'} />
 
+          <fieldset>
+            <legend>插件</legend>
+            <Plugins />
+          </fieldset>
+
           <div className="acts settings-more">
             {s.web
               ? <><span>{s.web.email}</span><Button type="button" variant="link" disabled={!!busy} onClick={() => signOut().catch(e => setSaid({ ok: false, text: e.message }))}>退出登录</Button></>
@@ -83,4 +90,18 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
       {!s && <p className={said ? 'error' : 'note'}>{said?.text ?? '正在读取…'}</p>}
     </Dialog>
   );
+}
+
+/** 马上生效，不用点保存。 */
+function Plugins() {
+  const has = useInstalled();
+  return PLUGINS.map(p => {
+    const on = has.includes(p.id);
+    return (
+      <div key={p.id} className="plugin">
+        <span><b>{p.name}</b><small>{p.about}</small></span>
+        <Button type="button" variant="secondary" size="sm" aria-label={`${on ? '卸载' : '安装'} ${p.name}`} onClick={() => (on ? uninstall(p.id) : install([p.id]))}>{on ? '卸载' : '安装'}</Button>
+      </div>
+    );
+  });
 }

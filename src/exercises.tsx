@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Exercise } from '../shared/course.ts';
+import { Code } from './Code.tsx';
 import { Rich } from './Rich.tsx';
 
 /**
@@ -192,13 +193,13 @@ const TITLE: Record<Exercise['kind'], string> = {
   choice: '选出正确答案', judge: '这句话对吗？', cloze: '把句子补完整', match: '点按配对', order: '按顺序排好', slider: '拖动估算',
 };
 
-export function ExerciseView(props: { step: Exercise; order: number[]; locked: boolean; onVerdict: (v: boolean | null, auto?: boolean) => void }) {
-  const { step, order, ...rest } = props;
+export function ExerciseView(props: { step: Exercise; order: number[]; before: string[]; locked: boolean; onVerdict: (v: boolean | null, auto?: boolean) => void }) {
+  const { step, order, before, ...rest } = props;
   return (
     <section className="exercise">
       <p className="ask">{TITLE[step.kind]}</p>
       {'prompt' in step && <h1><Rich text={step.prompt} /></h1>}
-      {'code' in step && step.code && <pre>{step.code}</pre>}
+      {'code' in step && step.code && <Code code={step.code} lang={step.lang} before={before} locked={!rest.locked} />}
       {step.kind === 'choice' && <ChoiceView step={step} order={order} {...rest} />}
       {step.kind === 'judge' && <JudgeView step={step} {...rest} />}
       {step.kind === 'cloze' && <ClozeView step={step} {...rest} />}

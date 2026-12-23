@@ -123,7 +123,7 @@ const core = createBrowser({
   explain: e => (e instanceof Error ? e : new Error(String(e))),
   needLogin: '登录后才能保存课程',
 });
-export const { getStatus, listCourses, listExamples, getSession, startSession, say, ask, getLevel, getExam, getMaking, build, removeCourse, openExample, publish } = core;
+export const { getStatus, listCourses, listExamples, getSession, startSession, say, ask, getLevel, getExam, getMaking, choosePlugins, build, removeCourse, openExample, publish } = core;
 /** 单门课程，或本地版导出的全部数据。 */
 export const importCourse = (raw: unknown) => (isBackup(raw) ? core.restore(raw) : core.importCourse(raw));
 export const backup = async (): Promise<string> => { throw new Error('网站版还不能导出全部数据'); };

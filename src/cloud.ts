@@ -53,6 +53,7 @@ const core = createBrowser({
   env: () => env,
   explain,
   needLogin: '登录 Claude 后才能保存课程',
+  noPlugins: true,
   async generate({ schema, instructions, prompt, onText }) {
     const { sample } = await env;
     if (!sample) throw new StopError('这里用不了 Claude，登录后再试');
@@ -69,7 +70,7 @@ const core = createBrowser({
     return parsed.data;
   },
 });
-export const { getStatus, listCourses, listExamples, getSession, startSession, say, ask, getLevel, getExam, getMaking, build, removeCourse, openExample, importCourse, publish } = core;
+export const { getStatus, listCourses, listExamples, getSession, startSession, say, ask, getLevel, getExam, getMaking, choosePlugins, build, removeCourse, openExample, importCourse, publish } = core;
 
 export async function saveFile(filename: string, data: string) {
   const downloads = await use<Downloads>('downloads');

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<!-- 课程里的代码在这里运行。外面用 sandbox 装它，所以它拿不到页面里的数据和登录状态；网络只通 Pyodide 的库。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src https://cdn.jsdelivr.net/pyodide/">
+<title>Python</title>
+</head>
+<body>
+<script>
+let worker;
+addEventListener('message', e => {
+  if (e.source !== parent || parent === window) return;
+  if (!worker) {
+    worker = new Worker(URL.createObjectURL(new Blob([e.data.worker], { type: 'text/javascript' })));
+    worker.onmessage = m => parent.postMessage(m.data, '*');
+    worker.onerror = m => parent.postMessage({ crashed: m.message || 'worker' }, '*');
+  }
+  worker.postMessage(e.data);
+});
+</script>
+</body>
+</html>

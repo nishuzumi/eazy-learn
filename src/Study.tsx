@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { allConcepts, EXAM_MAX, LEVELS, PASS, REVIEW_MAX, type Concept, type Course, type Session, type Again } from '../shared/course.ts';
-import { build, getSession, importCourse, publish, saveFile, say, type Status } from './api.ts';
+import { pending, type Plugin } from '../shared/plugins.ts';
+import { build, choosePlugins, getSession, importCourse, publish, saveFile, say, type Status } from './api.ts';
 import { Canvas } from './Canvas.tsx';
 import { Composer, Messages } from './Chat.tsx';
 import { moduleDeps } from './layout.ts';
 import { Levels } from './Levels.tsx';
 import { Placement, Play } from './Lesson.tsx';
 import { Trail } from './Outline.tsx';
+import { install, installed } from './plugins.ts';
+import { available } from './python/kernel.ts';
 import { Rich } from './Rich.tsx';
 import { againOf, counts, due, fruitState, gradeOf, levelsOf, nextConcept, nextStep, skip, unskip, useProgress } from './progress.ts';
 import { Lock, MessageCircle, Network, Route, Share2, X } from 'lucide-react';
@@ -34,6 +37,7 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
   const [talking, setTalking] = useState(false); // 只在窄屏起作用：盖住右边，显示对话
   const wide = useSyncExternalStore(onWide, () => WIDE.matches);
   const [sharing, setSharing] = useState(false);
+  const [asking, setAsking] = useState<{ plugins: Plugin[]; then: () => void } | null>(null); // 课程建议的插件装不装
 
   const refresh = useCallback(() => getSession(id).then(s => { setSession(s); setError(''); }, e => setError(e.message)), [id]);
   const working = !session || session.thinking !== null || session.course.build.phase === 'lessons';
@@ -54,9 +58,29 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
   const active = allConcepts(course).find(c => c.id === playing?.id);
   const canAsk = !!status?.canAsk;
   // 该不该换题重考在开始时就定下来：做完那一刻进度会变，不能把结束页冲掉
-  const start = (concept: string, level = 1) => setPlaying({ id: concept, level, again: againOf(progress, id, concept, level) });
+  const open = (concept: string, level = 1) => setPlaying({ id: concept, level, again: againOf(progress, id, concept, level) });
   // 自己的课，没出好的关点开就能现出
   const canMake = owner && canAsk;
+  /** 要出题了：课程建议的插件没问过就先问，已安装的直接用。 */
+  const prepare = (then: () => void) => {
+    const { turnOn, ask } = pending(course.plugins, installed());
+    if (!owner || !available || !(turnOn.length || ask.length)) return then();
+    const go = () => (ask.length ? setAsking({ plugins: ask, then }) : then());
+    if (!turnOn.length) return go();
+    // 没记上只是这次先不用，不拦着出题
+    choosePlugins(id, Object.fromEntries(turnOn.map(p => [p.id, true]))).then(go, go);
+  };
+  const answer = (yes: boolean) => {
+    const { plugins, then } = asking!;
+    setAsking(null);
+    if (yes) install(plugins.map(p => p.id));
+    choosePlugins(id, Object.fromEntries(plugins.map(p => [p.id, yes]))).then(() => { void refresh(); then(); }, e => setError(e.message));
+  };
+  // 第 1 级已经出好的直接开始，不为插件等
+  const start = (concept: string, level = 1) => {
+    const has = level === 1 && allConcepts(course).find(c => c.id === concept)?.lesson;
+    if (has) open(concept, level); else prepare(() => open(concept, level));
+  };
   if (playing && active) return <Play key={`${active.id}/${playing.level}/${playing.again?.n ?? 0}`} course={course} concept={active} level={playing.level} again={canAsk ? playing.again : undefined} canAsk={canAsk} canMake={canMake} onExit={() => { setSelected(active.id); setPlaying(null); void refresh(); }} onOpen={start} />;
 
   const levelAt = (cid: string) => levelsOf(progress.marks[course.id]?.[cid]).length;
@@ -120,10 +144,10 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
           <div className="cta" role="status">
             {error ? <span className="error">{error}</span>
               : thinking && phase === 'draft' ? <span>{thinking}…</span>
-              : phase === 'draft' ? <><span>{course.outlineBy === 'deeptutor' ? '大纲来自 DeepTutor。' : ''}先看看结构，想改就在对话里说。</span>{owner && <Button onClick={() => act(build(id))}>就这样，开始出题</Button>}</>
+              : phase === 'draft' ? <><span>{course.outlineBy === 'deeptutor' ? '大纲来自 DeepTutor。' : ''}先看看结构，想改就在对话里说。</span>{owner && <Button onClick={() => prepare(() => void act(build(id)))}>就这样，开始出题</Button>}</>
               : selected ? null // 关卡或详情展开着，别挡住它的按钮
               : phase === 'lessons' ? <span>{course.build.message}，现在就可以开始闯关</span>
-              : phase === 'error' || phase === 'paused' ? <><span>{course.build.message}</span>{owner && <Button onClick={() => act(build(id))}>继续出题</Button>}</>
+              : phase === 'error' || phase === 'paused' ? <><span>{course.build.message}</span>{owner && <Button onClick={() => prepare(() => void act(build(id)))}>继续出题</Button>}</>
               : stale.length && !later ? <><span>{stale.length} 个知识点快忘了</span><div className="acts"><Button variant="ghost" onClick={() => setLater(true)}>先不</Button><Button onClick={review}>复习一下</Button></div></>
               : view === 'read' || !next || !(next.concept.lesson || canMake) ? null
               : <Button onClick={() => start(next.concept.id, next.level)}>{againOf(progress, course.id, next.concept.id, next.level) ? (canAsk ? '换题重考' : '再考一次') : n.levels ? '继续闯' : '开始学'}：{next.concept.name}</Button>}
@@ -143,6 +167,14 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
           {skipping.filter(cid => !levelAt(cid)).length > EXAM_MAX && <p className="note">一次最多测 {EXAM_MAX} 关，这次先测前面的。</p>}
           <Button autoFocus onClick={() => { setExam({ ids: toTest, proven: skipping.filter(levelAt), n: 0 }); setSkipping(null); }}>先测一下</Button>
           <Button variant="secondary" onClick={() => { skip(course.id, skipping); setSkipping(null); }}>直接跳过，不涨等级</Button>
+        </Dialog>
+      )}
+      {asking && (
+        <Dialog title={`安装 ${asking.plugins.map(p => p.name).join('、')} 插件`} onClose={() => setAsking(null)}>
+          <p>本课程建议安装，用于{asking.plugins.map(p => p.about).join('、')}。</p>
+          <p className="note">不安装时，课程代码仅使用 Python 标准库。</p>
+          <Button autoFocus onClick={() => answer(true)}>安装并出题</Button>
+          <Button variant="secondary" onClick={() => answer(false)}>不安装，直接出题</Button>
         </Dialog>
       )}
       {sharing && <Share session={session} status={status} onChanged={() => { void refresh(); onChanged(); }} onClose={() => setSharing(false)} />}

@@ -99,7 +99,8 @@ li:hover .del, .del:focus-visible { opacity: 1; }
 .engine input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--act); } .engine span, .field { display: grid; gap: 2px; } .field { gap: 6px; } .fine { color: var(--leaf); font-weight: 700; }
 
 /* 空白起点 */
-.settings-more { justify-content: space-between; align-items: center; }
+.plugin { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 14px; } .plugin span { display: grid; gap: 2px; }
+  .settings-more { justify-content: space-between; align-items: center; }
 .login, .login form { display: grid; gap: 14px; }
 .guest { display: grid; gap: 10px; padding: 0 12px 8px; }
 .center { height: 100%; display: grid; align-content: center; justify-items: center; gap: 24px; padding: 24px; }
@@ -247,6 +248,14 @@ summary { cursor: pointer; font-weight: 700; } .station > details { border-top: 
 .exercise h1 { font-size: clamp(21px, 3.4vw, 26px); line-height: 1.4; }
 .card > p { font-size: 18px; line-height: 1.85; }
 .term { padding: 0 3px; font-weight: 850; color: var(--act); border-bottom: 3px dotted currentColor; line-height: 1.4; }
+/* 能逐行运行的代码 */
+.runner { display: grid; gap: 10px; }
+.runner pre { padding-inline: 0; } .runner pre > div { min-width: max-content; }
+.runner .row { padding: 0 18px 0 15px; border-left: 3px solid transparent; }
+.runner .row.next { border-color: #ffc24a; background: #ffffff14; }
+.runner .out { margin: 2px 0 6px 18px; padding-left: 12px; border-left: 2px solid #ffffff30; color: #a5dcb4; white-space: pre-wrap; overflow-wrap: anywhere; width: min(560px, 74vw); }
+.runner .out b { font-weight: inherit; color: #ffc24a; } .runner .out .bad { color: #ff9db6; } .runner .out .bad button { color: inherit; padding-block: 0; }
+.runner .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .gloss { padding: 12px 16px; border-radius: 14px; background: #ffc24a; color: #2b1d18; }
 .gloss b { margin-right: 6px; } .gloss em { font-style: normal; font-size: 14px; margin-left: 8px; }
 .card aside { display: flex; align-items: center; gap: 14px; }

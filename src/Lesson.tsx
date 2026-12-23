@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { allConcepts, examName, LEVELS, PASS, type Again, type Exam, type Concept, type Course, type Exercise, type Step } from '../shared/course.ts';
+import { allConcepts, codeBefore, examName, LEVELS, PASS, type Again, type Exam, type Concept, type Course, type Exercise, type Step } from '../shared/course.ts';
 import { getExam, getLevel, getMaking } from './api.ts';
 import type { Making } from '../shared/tutor.ts';
 import { answerText, ExerciseView, shuffle } from './exercises.tsx';
+import { Code } from './Code.tsx';
 import { Badge } from './Levels.tsx';
 import { againOf, conceptAfter, finish, levelsNeeded, daysLeft, levelsOf, nextStep, passExam, reviewed, useProgress, gradeOf } from './progress.ts';
 import { Rich } from './Rich.tsx';
@@ -222,6 +223,8 @@ function Lesson({ course, concept, level, again, exam, steps, canAsk, canMake, o
 
   if (finished) return <Finish {...{ course, concept, level, up: level > before, passed, accuracy, xp, canAsk, canMake, onExit, onOpen }} />;
 
+  // 测试和复习混着好几个知识点，前面的代码和这一题无关
+  const earlier = exam ? [] : codeBefore([...(level > 1 || again ? concept.lesson ?? [] : []), ...steps], step);
   const known = term ? lookup(course, term) : null;
   return (
     <div className={`class ${canAsk && asking ? 'asking' : ''}`}>
@@ -248,11 +251,11 @@ function Lesson({ course, concept, level, again, exam, steps, canAsk, canMake, o
                   {known && known.concept.id !== concept.id && <em>来自「{known.concept.name}」</em>}
                 </div>
               )}
-              {step.code && <pre>{step.code}</pre>}
+              {step.code && <Code code={step.code} lang={step.lang} before={earlier} />}
               {step.analogy && <aside><p><Rich text={step.analogy} /></p></aside>}
             </article>
           ) : (
-            <ExerciseView step={step} order={order} locked={checked} onVerdict={(v, auto) => (auto ? settle(v!, true) : setVerdict(v))} />
+            <ExerciseView step={step} before={earlier} order={order} locked={checked} onVerdict={(v, auto) => (auto ? settle(v!, true) : setVerdict(v))} />
           )}
         </div>
       </main>

@@ -14,7 +14,7 @@ import { loadSettings, saveSettings, viewSettings, withKey } from './settings.ts
 import { deeptutorConfigured, draftOutline } from './deeptutor.ts';
 import { allLevels, appendChat, list, listExamples, load, loadChat, loadLevels, loadProgress, remove, save, saveLevels, saveProgress } from './store.ts';
 
-const { thinking, isBuilding, startTurn, startBuild, view, level, exam, levelProgress } = createTutor({
+const { thinking, isBuilding, startTurn, startBuild, choosePlugins, view, level, exam, levelProgress } = createTutor({
   generate: generateObject,
   load,
   save,
@@ -197,6 +197,17 @@ app.post('/api/courses/:id/ask', async c => {
     console.error(e);
     return c.json({ error: e instanceof Error ? e.message : String(e) }, 502);
   }
+});
+
+/** 学习者选了用不用课程建议的插件。 */
+app.post('/api/courses/:id/plugins', async c => {
+  const id = c.req.param('id');
+  if (!(await load(id))) return c.json(MISSING, 404);
+  const picks = z.record(z.string().max(40), z.boolean()).safeParse(await c.req.json().catch(() => null));
+  if (!picks.success) return c.json({ error: '插件的格式不对' }, 400);
+  if (thinking(id)) return c.json({ error: '等 agent 改完知识图再开始' }, 409);
+  await choosePlugins(id, picks.data);
+  return c.json({ id });
 });
 
 /** 学习者确认知识图后才出题；中断后再次调用会接着做。 */

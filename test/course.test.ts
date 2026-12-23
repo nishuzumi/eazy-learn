@@ -427,3 +427,35 @@ test('复习出题：按学到的等级、打散混着出，考过的题下次�
   await t.exam(c, [a.id], [1]);
   assert.ok(prompts[1].includes(`${a.id}-1-1`) && !prompts[1].includes(`${b.id}-1-1`));
 });
+
+test('插件：大纲能建议，选了才告诉模型用，云端版不建议', async () => {
+  let stored = course([]);
+  const seen: string[] = [];
+  const host = (noPlugins: boolean) => createTutor({
+    generate: async ({ instructions, prompt }: { instructions: string; prompt: string }) => {
+      seen.push(instructions);
+      if (prompt.includes('本节知识点')) return { steps: [1, 2, 3].map(n => ({ kind: 'judge', statement: `第 ${n} 句`, answer: true, explain })) } as never;
+      if (instructions.includes('决定 action')) return { action: 'outline', reply: '', topic: 't', audience: '' } as never;
+      return { title: 't', subtitle: '', modules: [{ name: 'm', objective: '', concepts: [concept('a')] }], plugins: ['numpy', '别的'] } as never;
+    },
+    load: async () => structuredClone(stored), save: async (c: Course) => { stored = structuredClone(c); },
+    loadChat: async () => [], appendChat: async () => {}, concurrency: 1, noPlugins,
+  } as unknown as Parameters<typeof createTutor>[0]);
+  const draw = async (t: ReturnType<typeof host>) => { t.startTurn('c', { role: 'user', text: 'x' }); while (t.thinking('c')) await new Promise(r => setTimeout(r, 2)); };
+
+  await draw(host(true));
+  assert.equal(stored.plugins, undefined);
+  assert.ok(!seen.at(-1)!.includes('numpy'));
+
+  stored = course([]);
+  const t = host(false);
+  await draw(t);
+  assert.deepEqual(stored.plugins, [{ id: 'numpy' }]);
+  for (const [use, says] of [[false, '不用 numpy'], [true, 'import numpy as np']] as const) {
+    await t.choosePlugins('c', { numpy: use, 别的: true });
+    assert.deepEqual(Course.parse({ ...stored, id: 'abc' }).plugins, [{ id: 'numpy', use }]);
+    delete allConcepts(stored)[0].lesson;
+    await t.level(structuredClone(stored), 'a', 1);
+    assert.ok(seen.at(-1)!.includes(says), says);
+  }
+});

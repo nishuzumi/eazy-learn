@@ -26,6 +26,7 @@ export type Platform = {
   /** 把平台自己的错误换成能给人看的话。 */
   explain: (e: unknown) => Error;
   needLogin: string;
+  noPlugins?: boolean;
 };
 
 export function createBrowser(platform: Platform) {
@@ -140,8 +141,9 @@ const host: Host = {
     await write(db, `${at}/levels/${key}`, value);
   },
   concurrency: 2,
+  noPlugins: platform.noPlugins,
 };
-const { thinking, isBuilding, startTurn, startBuild, view, level, exam, levelProgress } = createTutor(host);
+const { thinking, isBuilding, startTurn, startBuild, choosePlugins: choose, view, level, exam, levelProgress } = createTutor(host);
 
 const quantum = Course.parse(example);
 const own = (id: string) => {
@@ -215,6 +217,12 @@ async function getExam(id: string, concepts: string[], review?: number[]) {
 
 const getMaking = async (id: string, concept: string, n: number, again = 0) => levelProgress(id, concept, n, again);
 
+async function choosePlugins(id: string, picks: Record<string, boolean>) {
+  own(id);
+  await choose(id, picks);
+  return { id };
+}
+
 async function build(id: string) {
   const course = structuredClone(own(id));
   if (thinking(id)) throw new Error('等 agent 改完知识图再开始');
@@ -287,5 +295,5 @@ async function restore(raw: unknown) {
 /** 等还没写完的都写完。 */
 const flush = async () => { await Promise.all([...queue.values()].map(q => q.done)); };
 
-return { getStatus, listCourses, listExamples, getSession, startSession, say, ask, getLevel, getExam, getMaking, build, removeCourse, openExample, importCourse, publish, restore, flush };
+return { getStatus, listCourses, listExamples, getSession, startSession, say, ask, getLevel, getExam, getMaking, choosePlugins, build, removeCourse, openExample, importCourse, publish, restore, flush };
 }
