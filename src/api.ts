@@ -1,9 +1,10 @@
 import type { Ask } from '../shared/coach.ts';
 import type { Making } from '../shared/tutor.ts';
+import type { SettingsInput, SettingsView } from '../shared/settings.ts';
 import { connect, type Store } from './progress.ts';
-import type { Step, Course, Listed, Session } from '../shared/course.ts';
+import type { Again, Exam, Step, Course, Listed, Session } from '../shared/course.ts';
 
-export type Status = { canCreate: boolean; canAsk: boolean; canPublish: boolean; planner?: string };
+export type Status = { canCreate: boolean; canAsk: boolean; canPublish: boolean; planner?: string; /** 现在用谁来生成；没有就是不能在这里改。 */ engine?: string };
 export type Example = Pick<Course, 'id' | 'title' | 'audience'>;
 type Ref = { id: string };
 
@@ -27,15 +28,22 @@ export const getSession = (id: string) => call<Session>('GET', `/courses/${id}`)
 export const startSession = (text: string) => call<Ref>('POST', '/courses', { text });
 export const say = (id: string, text: string, focus?: string) => call<Ref>('POST', `/courses/${id}/chat`, { text, focus });
 export const build = (id: string) => call<Ref>('POST', `/courses/${id}/build`);
-/** 取第 n 级的题；第 2、3 级没出过的话现出。 */
-export const getLevel = (id: string, concept: string, level: number) => call<{ steps: Step[] }>('POST', `/courses/${id}/levels`, { concept, level }).then(r => r.steps);
+/** 取第 n 级的题；第 2、3 级没出过的话现出。带上 again 就是重考，取换过的那套。 */
+export const getLevel = (id: string, concept: string, level: number, again?: Again) => call<{ steps: Step[] }>('POST', `/courses/${id}/levels`, { concept, level, again }).then(r => r.steps);
 /** 某一级的题出到哪了；没在出就是 null。 */
-export const getMaking = (id: string, concept: string, level: number) => call<{ making: Making | null }>('GET', `/courses/${id}/making?concept=${encodeURIComponent(concept)}&level=${level}`).then(r => r.making);
+export const getMaking = (id: string, concept: string, level: number, again = 0) => call<{ making: Making | null }>('GET', `/courses/${id}/making?concept=${encodeURIComponent(concept)}&level=${level}&again=${again}`).then(r => r.making);
+/** 跳关测试，每次都是新题。给了 review（各知识点学到第几级）就是复习。 */
+export const getExam = (id: string, concepts: string[], review?: number[]) => call<Exam>('POST', `/courses/${id}/exam`, { concepts, review });
 /** 上课时问助教。 */
 export const ask = (id: string, q: Ask) => call<{ reply: string }>('POST', `/courses/${id}/ask`, q).then(r => r.reply);
 export const removeCourse = (id: string) => call<Ref>('DELETE', `/courses/${id}`);
 export const openExample = (id: string) => call<Ref>('POST', `/examples/${id}`);
 export const importCourse = (course: unknown) => call<Ref>('POST', '/import', course);
+
+export const getSettings = () => call<SettingsView>('GET', '/settings');
+export const saveSettings = (s: SettingsInput) => call<SettingsView>('PUT', '/settings', s);
+/** 用还没保存的设置真问一句。 */
+export const testSettings = (s: SettingsInput) => call<{ ms: number }>('POST', '/settings/test', s);
 
 /** 先接上存在本机文件里的进度再显示。读不到就只用浏览器里的，也不往回写，免得盖掉文件。 */
 export function boot(start: () => void) {

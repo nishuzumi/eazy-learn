@@ -4,9 +4,10 @@
 
 - **对话**：左边随时可以提问，或者让它改知识图（「再浅一点」「加一章讲排障」）。
 - **知识图**：像 Figma 的自由画布，每章一种颜色，箭头表示前置知识，可以跨章节。节点能拖动，线会自己绕开别的节点。每个知识点或整章都可以跳过。
-- **等级**：每个知识点分三级（认识、会用、精通），学完一级解锁下一级，题目越来越难；三级都过才算通关，才解锁下一关。主动跳过也能放行，但不涨等级。做这一级时后台就在准备下一级和下一关；还没出好的关也能点开，会插队先出，好了自动开始。各人存各人的，不随课程分享。
+- **等级**：每个知识点分三级（认识、会用、精通），首次答对率到 80% 才过级、解锁下一级，没到就换一套新题重考，重点考答错的地方；题目越来越难；三级都过才算通关，才解锁下一关。主动跳过也能放行，但不涨等级。做这一级时后台就在准备下一级和下一关；还没出好的关也能点开，会插队先出，好了自动开始。各人存各人的，不随课程分享。
 - **助教**：上课时旁边随时可以问。提交答案前它只给提示、不说答案；提交后再完整讲解。对话只留在这一节。
-- **闯关地图**：所有知识点排成一条路，一关一关往下走，也能跳关；跳过只放行，不涨等级。每关里可以翻看讲解、题目和答案。带进度和评级（按首次答对率分 S / A / B / C），「全部课程」页汇总所有课。
+- **复习**：每个知识点记着多久会快忘，到时候提醒你做一组 5-8 题的混合复习，每次都是新题。答得出就隔更久，忘了就早点再来；当天学的不催，等级不受影响。
+- **闯关地图**：所有知识点排成一条路，一关一关往下走，也能跳关：可以先做跳关测试，每关答对 80% 就放行并给第 1 级；直接跳过只放行，不涨等级。每关里可以翻看讲解、题目和答案。带进度和评级（按首次答对率分 S / A / B / C），「全部课程」页汇总所有课。
 - **先看图，再出题**：图画好后先给你过目，点「开始出题」才会生成题目。
 
 接手开发先看 [HANDOFF.md](HANDOFF.md)。
@@ -16,7 +17,7 @@
 | | 云端版 | 本地版 |
 | --- | --- | --- |
 | 打开方式 | claude.ai 上的一个网页，不用安装 | 在自己电脑上启动 |
-| 谁来生成 | 打开网页的人自己的 Claude 额度 | 本机 Claude Code（Vercel harness） |
+| 谁来生成 | 打开网页的人自己的 Claude 额度 | 本机的 agent（Vercel AI SDK harness） |
 | DeepTutor | 不支持 | 可选，负责排大纲 |
 | 数据 | 网页自带的数据库，课程、对话、进度只有本人能读 | 本机 `data/` |
 | 分享 | 放进课程库，或导出文件 | 导出文件，或局域网链接 |
@@ -25,7 +26,7 @@
 
 ## 运行本地版
 
-需要 Node 22+，并且本机的 `claude` 已经登录（或设置了 `ANTHROPIC_API_KEY`）。
+需要 Node 22+。默认用 Claude Code，要先登录（`claude auth login`）；也可以启动后在「设置」里换成别的。
 
 ```bash
 npm install
@@ -37,7 +38,21 @@ npm start
 
 浏览器会自动打开，默认是 http://localhost:8787 ，被占用时会换下一个端口。课程、对话和学习进度都存在 `data/`，备份或换电脑时复制这个文件夹就行。改代码时用 `npm run dev`，界面会热更新。
 
-第一次生成课程时，AI SDK 会把配套版本的 Claude Code 装到 `~/.ai-sdk-harness`，会多等一会儿。
+## 用谁来生成
+
+点侧栏的「设置」选择，保存后马上生效。「测试」会用眼前填的内容真问一句。
+
+| 选项 | 说明 |
+| --- | --- |
+| Claude Code | 默认。用命令行 `claude` 的登录，它和 Claude 桌面应用的登录是分开的 |
+| Codex | 用 `codex login` 的登录，或 `OPENAI_API_KEY` |
+| OpenCode | 用 `opencode auth login` 的登录，或各家的 API Key 环境变量 |
+| Pi | 用 `pi` 里 `/login` 的登录，或各家的 API Key 环境变量 |
+| 自定义 | 填地址、密钥和模型，兼容 OpenAI 或 Anthropic 协议。DeepSeek、Kimi、GLM、Ollama 等都走这里 |
+
+全部通过 Vercel AI SDK 的 `HarnessAgent` 驱动，都不给工具。第一次用 Claude Code 或 Codex 时，harness 会把它们各自的程序下载到 `~/.ai-sdk-harness`。
+
+设置存在 `data/settings.json`，密钥也在里面（明文，只有你的系统账号能读）。把 `data/` 复制给别人前先删掉这个文件。
 
 ## 接入 DeepTutor
 
@@ -57,12 +72,15 @@ DeepTutor 连不上时会自动退回本机 agent，课程文件的 `outlineBy` 
                                    /api/mastery-paths/topics/draft                 3 个并行，丢弃无解的题
 ```
 
-- `server/agent.ts`：用 Vercel AI SDK 的 `HarnessAgent` 驱动 Claude Code。所有内置工具都关掉了，它只能输出符合 schema 的数据，不能读写你的文件或执行命令。
-- `server/local-session.ts`：官方适配器默认跑在云端沙箱里，这个文件让它跑在本机，并沿用你自己的 `claude` 登录态。换 agent 或换成 Vercel Sandbox，只需要改这两个文件。
+- `server/agent.ts`：按设置选 agent，并校验回复符合 schema。
+- `server/engines.ts`：每个选项对应哪个 harness、用什么登录。自定义接口借 Pi 来跑。
+- `server/relay.ts`：Codex 适配器只肯把真密钥交给沙箱的网络代理，这个文件在本机顶替那个代理。
+- `server/settings.ts`、`shared/settings.ts`：设置的读写和格式。
+- `server/local-session.ts`：官方适配器默认跑在云端沙箱里，这个文件让它们跑在本机，并沿用你自己的 `claude` 登录态。
 - `shared/tutor.ts`：对话、画图、改图和出题的流程与提示词，两个版本共用。改图时没变的知识点会保留已经出好的题；中断后点「继续出题」会从缺的地方接着做。
 - `shared/course.ts`：课程文件格式，以及六种题型（选择、判断、填空、配对、排序、滑块估算）的定义和校验。
 - `src/ui/`：统一的界面组件，按 shadcn/ui 的写法（Radix + Tailwind），颜色在 `src/styles.css` 的 `@theme` 里接到柿学自己的配色。题目和关卡按钮是游戏元素，单独画。
-- `src/Scene.tsx`：柿子园的风景，七种地貌，浅色是白天，深色是夜晚。
+- `src/Settings.tsx`：设置窗口。
 - `src/Canvas.tsx`、`src/layout.ts`：知识图画布（React Flow）和排版。
 - `src/api.ts` / `src/cloud.ts`：本地版和云端版的数据层，接口相同。
 - `data/`：你的课程和对话，只留在本机，不进 Git。学习进度也在里面（`progress.json`）。
@@ -79,7 +97,7 @@ DeepTutor 连不上时会自动退回本机 agent，课程文件的 `outlineBy` 
 | `PORT` | `8787` | 端口；指定后不会自动换 |
 | `DEEPTUTOR_URL` | 无 | DeepTutor 后端地址 |
 | `DEEPTUTOR_TOKEN` | 无 | DeepTutor 开了登录时用的 Bearer token |
-| `AGENT_MODEL` | `claude-sonnet-5-6` | 对话和出题用的模型 |
+| `AGENT_MODEL` | `claude-sonnet-5-6` | 没在设置里改过时，Claude Code 用的模型 |
 | `BUILD_CONCURRENCY` | `3` | 同时出几个知识点的题 |
 | `DATA_DIR` | `data` | 课程和对话存在哪 |
 | `HOST` / `PORT` | `127.0.0.1` / `8787` | 服务地址 |

@@ -99,6 +99,9 @@ function ClozeView({ step, locked, onVerdict }: Props<'cloze'>) {
   );
 }
 
+/** 配对题配错能当场重配，配完就过，不用整题重来。错一次当手滑，再多就不算首次答对，免得靠乱试过级。 */
+export const SLIPS_OK = 1;
+
 function MatchView({ step, locked, onVerdict }: Props<'match'>) {
   const left = useShuffled(() => step.pairs.map((_, i) => i));
   const right = useShuffled(() => step.pairs.map((_, i) => i));
@@ -114,7 +117,7 @@ function MatchView({ step, locked, onVerdict }: Props<'match'>) {
     if (sel.i === i) {
       const next = [...done, i];
       setDone(next);
-      if (next.length === step.pairs.length) onVerdict(slips === 0, true);
+      if (next.length === step.pairs.length) onVerdict(slips <= SLIPS_OK, true);
     } else {
       setSlips(slips + 1);
       setClash([sel.side + sel.i, side + i]);
@@ -206,12 +209,13 @@ export function ExerciseView(props: { step: Exercise; order: number[]; locked: b
   );
 }
 
-/** 答错后展示的正确答案。选择、判断和配对题已在选项上标出，不重复。 */
+/** 答错后展示的正确答案。选择和判断题已在选项上标出，不重复。 */
 export function answerText(step: Exercise): string | null {
   switch (step.kind) {
     case 'cloze': return step.answers.join('、');
     case 'order': return step.items.map((s, i) => `${i + 1}. ${s}`).join('  ');
     case 'slider': return `${step.answer}${step.unit}`;
+    case 'match': return step.pairs.map(p => `${p.left} → ${p.right}`).join('；');
     default: return null;
   }
 }

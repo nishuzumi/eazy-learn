@@ -1,49 +1,68 @@
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { HarnessAgent } from '@ai-sdk/harness/agent';
-import { createClaudeCode } from '@ai-sdk/harness-claude-code';
-import { Output } from 'ai';
-import type { z } from 'zod';
+import { z } from 'zod';
+import { readJson } from '../shared/json.ts';
+import { mendTex } from '../src/math.ts';
+import { explain, setup } from './engines.ts';
 import { createLocalSession } from './local-session.ts';
+import { loadSettings, type Saved } from './settings.ts';
 
 const WORKSPACE = resolve(process.env.AGENT_WORKSPACE ?? '.agent-workspace');
-const MODEL = process.env.AGENT_MODEL ?? 'claude-sonnet-5-6';
 const TIMEOUT_MS = 5 * 60_000;
 
-/** 让本机 agent 产出一个符合 schema 的对象。每次调用是一个独立会话。 */
-export async function generateObject<T>(o: {
+type Request<T> = {
   schema: z.ZodType<T>;
   instructions: string;
   prompt: string;
   onText?: (soFar: string) => void;
-}): Promise<T> {
+};
+
+/** 让设置里选的 agent 产出一个符合 schema 的对象。每次都重新读设置，改了马上生效。 */
+export const generateObject = async <T>(o: Request<T>): Promise<T> => generateWith(await loadSettings(), o);
+
+/** 每次调用是一个独立会话。 */
+export async function generateWith<T>(s: Saved, o: Request<T>): Promise<T> {
   await mkdir(WORKSPACE, { recursive: true });
+  const local = createLocalSession(WORKSPACE);
   const agent = new HarnessAgent({
-    harness: createClaudeCode(),
-    model: MODEL,
+    ...setup(s),
     reasoning: 'low',
     // 只要文本，不给它读写文件或执行命令的能力。
     activeTools: [],
-    // 占位值，永远不会发出去；真实凭证由本机 claude 自己管理，见 local-session.ts。
-    auth: { mode: 'direct', env: { ANTHROPIC_API_KEY: 'local-login' } },
     instructions: o.instructions,
-    output: Output.object({ schema: o.schema }),
-    getSandboxSession: async () => createLocalSession(WORKSPACE),
+    getSandboxSession: async () => local,
   });
 
-  const session = await agent.createSession({ sandboxId: 'local' });
-  const result = await agent.stream({
-    session,
-    prompt: o.prompt,
-    abortSignal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  // 真正的失败原因只出现在流里；不读它，后面只会得到一句「No output generated」。
-  let failure: unknown;
-  let soFar = '';
-  for await (const part of result.fullStream) {
-    if (part.type === 'error') failure = part.error;
-    if (part.type === 'text-delta') o.onText?.((soFar += part.text));
+  let reply = '';
+  try {
+    const session = await agent.createSession({ sandboxId: 'local' });
+    // 不是每个 harness 都支持结构化输出，所以统一把格式写进提示，回来再校验。
+    const result = await agent.stream({
+      session,
+      prompt: `${o.prompt}\n\n---\n只回复一个 JSON 对象，不要任何其他文字。它必须符合这个 JSON Schema：\n${JSON.stringify(z.toJSONSchema(o.schema))}`,
+      abortSignal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    // 真正的失败原因只出现在流里。
+    let failure: unknown;
+    for await (const part of result.fullStream) {
+      if (part.type === 'error') failure = part.error;
+      if (part.type === 'text-delta') {
+        reply += part.text;
+        o.onText?.(reply);
+      }
+    }
+    if (failure) throw failure;
+  } catch (e) {
+    throw explain(s, e);
+  } finally {
+    await local.stop();
   }
-  if (failure) throw failure instanceof Error ? failure : new Error(String(failure));
-  return (await result.output) as T;
+
+  try {
+    return o.schema.parse(mendTex(readJson(reply)));
+  } catch (e) {
+    console.warn('回复不合格式:', e instanceof Error ? e.message : e, reply.slice(0, 500));
+    throw new Error('agent 的回复格式不对，再试一次；总是这样就换个模型');
+  }
 }

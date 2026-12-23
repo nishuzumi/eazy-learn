@@ -5,7 +5,7 @@ import { Composer, Messages } from './Chat.tsx';
 import { X } from 'lucide-react';
 import { Button } from './ui/button.tsx';
 
-type Scene = { course: string; concept: string; level: number; step: number; order?: number[]; card: boolean; state: 'open' | 'right' | 'wrong' };
+type Scene = { course: string; concept: string; level: number; again: number; step: number; order?: number[]; card: boolean; state: 'open' | 'right' | 'wrong' };
 
 const QUICK = {
   card: ['换个说法讲一遍', '举个具体的例子'],

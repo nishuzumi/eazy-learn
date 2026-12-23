@@ -184,5 +184,18 @@ export const LEVELS = [
   { name: '会用', hint: '换个场景' },
   { name: '精通', hint: '综合难题' },
 ] as const;
-/** 一个知识点后两级的题。of 记着出题时知识点的样子，知识点改了就作废重出。 */
+/** 及格线：首次答对率到这个数才过级。 */
+export const PASS = 80;
+/** 没过的那一级接下来考哪套：第 n 次重考，missed 是上一套里答错的题号。 */
+export type Again = { level: number; n: number; missed: number[] };
+/** 跳关测试：owners[i] 是第 i 题考的知识点。一次最多测 EXAM_MAX 关。 */
+export type Exam = { steps: Exercise[]; owners: string[] };
+export const EXAM_MAX = 6;
+/** 一组复习最多几个知识点，合起来 5-8 题。 */
+export const REVIEW_MAX = 4;
+/** 查出题进度时，跳关测试和复习用的名字。 */
+export const examName = (ids: string[], review = false) => `${review ? '!' : '?'}${ids.join(',')}`;
+/** 一套题的名字：「2」是第 2 级原来的题，「2.1」是它第一次重考的题。 */
+export const setName = (level: number, again = 0) => (again ? `${level}.${again}` : `${level}`);
+/** 一个知识点后两级和各次重考的题，按 setName 存；asked 是跳关测试和复习最近考过的，只用来避免重复。of 记着出题时知识点的样子，知识点改了就作废重出。 */
 export type MoreLevels = { of: string; steps: Record<string, Step[]> };

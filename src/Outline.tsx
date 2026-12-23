@@ -2,8 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { allConcepts, LEVELS, readable, type Concept, type Course, type Exercise, type Module } from '../shared/course.ts';
 import { Fruit } from './Fruit.tsx';
 import { Levels, Stop } from './Levels.tsx';
-import { counts, courseGrade, fruitState, gradeOf, GRADES, levelsOf, nextConcept, skip, unskip, useProgress } from './progress.ts';
-import { landOf, Prop, Ridge, Scenery } from './Scene.tsx';
+import { counts, courseGrade, fruitState, gradeOf, levelsOf, nextConcept, unskip, useProgress } from './progress.ts';
 import { Rich } from './Rich.tsx';
 import { Lock } from 'lucide-react';
 import { Button } from './ui/button.tsx';
@@ -28,12 +27,15 @@ export function Grade({ course }: { course: Course }) {
     : <div className="grade none"><b>–</b><small>学完一节就有评级</small></div>;
 }
 
+/** 章节的颜色，跟 styles.css 的 .k0 到 .k6 对应。 */
+const colorOf = (i: number) => `k${i % 7}`;
+
 /** 路线左右摆动的位置，一关一格，循环使用。 */
 const SWAY = [0, 46, 72, 46, 0, -46, -72, -46];
 const swayAt = (i: number) => SWAY[i % SWAY.length];
 
 /** 闯关地图：所有知识点按学习顺序排成一条路，一关一关往下走。点开一关能选等级，也能翻看讲解。 */
-export function Trail({ course, canMore, canMake, from, onStart, onFocus }: { course: Course; canMore: boolean; canMake: boolean; from: string | null; onStart: (id: string, level: number) => void; onFocus: (id: string | null) => void }) {
+export function Trail({ course, canMore, canMake, from, onStart, onSkip, onFocus }: { course: Course; onSkip: (ids: string[]) => void; canMore: boolean; canMake: boolean; from: string | null; onStart: (id: string, level: number) => void; onFocus: (id: string | null) => void }) {
   const progress = useProgress();
   const [open, setOpen] = useState<string | null>(null);
   const n = counts(progress, course);
@@ -47,25 +49,13 @@ export function Trail({ course, canMore, canMake, from, onStart, onFocus }: { co
 
   return (
     <div className="journey">
-      <div className="intro">
-      <Scenery low />
-      <Card className="sum">
-        <div>
-          <p><b>{n.done}</b> / {n.total} 关已通关{n.skipped > 0 && `，跳过 ${n.skipped} 关`}，等级 {n.levels} / {n.total * LEVELS.length}</p>
-          <Cells course={course} />
-          <details className="note"><summary>等级和评级怎么算</summary>每关三级，三级都过才算通关，才解锁下一关。主动跳过也能放行，但不涨等级，随时能回来补。评级看每一级第一次就答对的比例，重学取最好的一次，各级取平均：{GRADES.map(([l, min]) => (min ? `${l} ≥ ${min}%` : `${l} 更低`)).join('，')}。</details>
-        </div>
-        <Grade course={course} />
-      </Card>
-      </div>
       {course.modules.map((m, k) => {
         const left = m.concepts.filter(c => ['open', 'far'].includes(fruitState(progress, course, c))).map(c => c.id);
         return (
-          <section key={m.id} className={landOf(k)}>
-            {k > 0 && <Ridge n={k} />}
+          <section key={m.id} className={`unit ${colorOf(k)}`}>
             <header className="chapter">
               <div><h2>{m.name}</h2><p><Rich text={m.objective} /></p></div>
-              {left.length > 0 && <Button variant="clear" size="md" onClick={() => skip(course.id, left)}>跳过这章</Button>}
+              {left.length > 0 && <Button variant="clear" size="md" onClick={() => onSkip(left)}>跳过这章</Button>}
             </header>
             <ol className="trail">
               {m.concepts.map(c => {
@@ -75,23 +65,18 @@ export function Trail({ course, canMore, canMake, from, onStart, onFocus }: { co
                 const level = levelsOf(mark).length;
                 const x = swayAt(i);
                 const end = i === all.length - 1;
-                const turn = c === m.concepts.at(-1);
-                const free = x < 0 ? 'l' : 'r';
                 const ahead = state === 'far' ? all.slice(0, i).filter(p => ['open', 'far'].includes(fruitState(progress, course, p))) : [];
                 return (
                   <li key={c.id} ref={c.id === target ? here : undefined}>
-                    {c.id !== now && <Prop land={k} n={i} side={free} />}
-                    <Prop land={k} n={i + 2} side={free === 'l' ? 'r' : 'l'} far />
                     <div className={`spot ${x < 0 ? 'flip' : ''}`} style={{ '--x': `${x}px` } as CSSProperties}>
                       <Stop level={level} state={state} now={c.id === now} open={open === c.id} name={c.name} onClick={() => toggle(c.id)} />
                       <div className="plate" onClick={() => toggle(c.id)}>
                         <b>{c.name}</b>
                         <small>{c.id === now ? (level ? `接着闯：${LEVELS[level].name}` : '从这里开始') : level ? `${LEVELS[level - 1].name}，评级 ${gradeOf(mark!.accuracy)}` : state === 'skipped' ? '跳过了，等级 0' : ''}</small>
                       </div>
-                      {c.id === now && <span className="mate"><Fruit state="done" mood="happy" size={58} /></span>}
                     </div>
-                    {open === c.id && <Station course={course} concept={c} canMore={canMore} canMake={canMake} ahead={ahead} onGo={toggle} onStart={level => onStart(c.id, level)} />}
-                    {!end && <Road from={x} to={swayAt(i + 1)} walked={state === 'done' || state === 'skipped'} turn={turn} />}
+                    {open === c.id && <Station course={course} concept={c} canMore={canMore} canMake={canMake} ahead={ahead} onGo={toggle} onStart={level => onStart(c.id, level)} onSkip={onSkip} />}
+                    {!end && c !== m.concepts.at(-1) && <Road from={x} to={swayAt(i + 1)} walked={state === 'done' || state === 'skipped'} />}
                   </li>
                 );
               })}
@@ -99,27 +84,27 @@ export function Trail({ course, canMore, canMake, from, onStart, onFocus }: { co
           </section>
         );
       })}
-      <footer className={`goal ${landOf(course.modules.length - 1)}`}>
-        <Fruit state={n.done === n.total ? 'done' : 'far'} mood={n.done === n.total ? 'wow' : 'happy'} size={84} />
+      <footer className={"goal"}>
+        <Fruit state={n.done === n.total ? 'done' : 'far'} size={64} />
         <p><b>{n.done === n.total ? '这条路走完了' : '终点'}</b>{n.done < n.total && <><br />还有 {n.total - n.done} 关等你做题点亮</>}</p>
       </footer>
     </div>
   );
 }
 
-/** 两关之间的小路。turn 是一章的最后一段，要长一些，一直通到下一片地貌的坡后面。 */
-function Road({ from, to, walked, turn }: { from: number; to: number; walked: boolean; turn: boolean }) {
-  const h = turn ? 150 : 44;
-  const d = `M${from},-44 V-8 C${from},${h / 2} ${to},${h / 2} ${to},${h + 8} V${h + 40}`;
+/** 同一章里两关之间的连线。 */
+function Road({ from, to, walked }: { from: number; to: number; walked: boolean }) {
+  const h = 40;
+  const d = `M${from},-6 C${from},${h / 2} ${to},${h / 2} ${to},${h + 6}`;
   return (
-    <svg className={`road ${walked ? 'walked' : ''} ${turn ? 'turn' : ''}`} style={{ height: h }} viewBox={`-100 0 200 ${h}`} aria-hidden="true">
-      <path className="edge" d={d} /><path className="top" d={d} /><path className="step" d={d} />
+    <svg className={`road ${walked ? 'walked' : ''}`} style={{ height: h }} viewBox={`-100 0 200 ${h}`} aria-hidden="true">
+      <path d={d} />
     </svg>
   );
 }
 
 /** 点开的一关：选等级、跳关；讲解和题目收着，想看再展开。 */
-function Station({ course, concept: c, canMore, canMake, ahead, onGo, onStart }: { course: Course; concept: Concept; canMore: boolean; canMake: boolean; ahead: Concept[]; onGo: (id: string) => void; onStart: (level: number) => void }) {
+function Station({ course, concept: c, canMore, canMake, ahead, onGo, onStart, onSkip }: { course: Course; onSkip: (ids: string[]) => void; concept: Concept; canMore: boolean; canMake: boolean; ahead: Concept[]; onGo: (id: string) => void; onStart: (level: number) => void }) {
   const state = fruitState(useProgress(), course, c);
   const [answers, setAnswers] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -139,11 +124,11 @@ function Station({ course, concept: c, canMore, canMake, ahead, onGo, onStart }:
           {ahead.length > 0
             ? <>
                 <Button onClick={() => onGo(ahead[0].id)}>去闯「{ahead[0].name}」</Button>
-                <Button variant="secondary" onClick={() => skip(course.id, ahead.map(x => x.id))}>跳过前面 {ahead.length} 关</Button>
+                <Button variant="secondary" onClick={() => onSkip(ahead.map(x => x.id))}>跳过前面 {ahead.length} 关</Button>
               </>
             : state === 'skipped'
               ? <Button variant="secondary" onClick={() => unskip(course.id, [c.id])}>取消跳过</Button>
-              : <Button variant="secondary" onClick={() => skip(course.id, [c.id])}>跳过这一关</Button>}
+              : <Button variant="secondary" onClick={() => onSkip([c.id])}>跳过这一关</Button>}
         </div>
       )}
       {c.lesson && <details>
@@ -205,7 +190,7 @@ function CourseCard({ course: c, onOpen }: { course: Course; onOpen: () => void 
   const n = counts(useProgress(), c);
   return (
     <Card asChild><button className="course" onClick={onOpen}>
-      <span className="cover"><Scenery low land={[...c.id].reduce((a, x) => a + x.charCodeAt(0), 0) % 7} /></span>
+      <span className={`cover ${colorOf([...c.id].reduce((a, x) => a + x.charCodeAt(0), 0))}`} />
       <span className="head"><span><b>{c.title}</b><small>{c.subtitle}</small></span><Grade course={c} /></span>
       <Cells course={c} />
       <small>{n.done} / {n.total} 已学会{n.skipped > 0 && `，跳过 ${n.skipped}`}</small>

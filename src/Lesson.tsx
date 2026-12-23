@@ -1,15 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { allConcepts, LEVELS, type Concept, type Course, type Exercise, type Step } from '../shared/course.ts';
-import { getLevel, getMaking } from './api.ts';
+import { allConcepts, examName, LEVELS, PASS, type Again, type Exam, type Concept, type Course, type Exercise, type Step } from '../shared/course.ts';
+import { getExam, getLevel, getMaking } from './api.ts';
 import type { Making } from '../shared/tutor.ts';
 import { answerText, ExerciseView, shuffle } from './exercises.tsx';
-import { Fruit } from './Fruit.tsx';
 import { Badge } from './Levels.tsx';
-import { conceptAfter, finish, levelsNeeded, levelsOf, nextStep, useProgress, gradeOf } from './progress.ts';
-import { Scenery } from './Scene.tsx';
+import { againOf, conceptAfter, finish, levelsNeeded, daysLeft, levelsOf, nextStep, passExam, reviewed, useProgress, gradeOf } from './progress.ts';
 import { Rich } from './Rich.tsx';
 import { Tutor } from './Tutor.tsx';
-import { X } from 'lucide-react';
+import { CircleCheck, CircleX, X } from 'lucide-react';
 import { Button } from './ui/button.tsx';
 import { Dialog } from './ui/dialog.tsx';
 import { Progress } from './ui/surface.tsx';
@@ -19,16 +17,17 @@ let tutorOpen = matchMedia('(min-width: 1081px)').matches;
 
 const PRAISE = ['答对了', '漂亮', '就是这样', '稳'];
 
-type Where = { course: Course; concept: Concept; level: number; canAsk: boolean; canMake: boolean; onExit: () => void; onOpen: (id: string, level?: number) => void };
+/** again：这一级上次没过，这次考换过的题。 */
+type Where = { course: Course; concept: Concept; level: number; again?: Again; canAsk: boolean; canMake: boolean; onExit: () => void; onOpen: (id: string, level?: number) => void };
 
 /** 上某一级的课。题还没出好就在这里看着进度等，好了自动开始。 */
 export function Play(at: Where) {
-  const { course, concept, level, onExit } = at;
-  const [steps, setSteps] = useState<Step[] | null>(level === 1 ? concept.lesson ?? null : null);
+  const { course, concept, level, again, onExit } = at;
+  const [steps, setSteps] = useState<Step[] | null>(level === 1 && !again ? concept.lesson ?? null : null);
   const [error, setError] = useState('');
   const load = () => {
     setError('');
-    getLevel(course.id, concept.id, level).then(setSteps, e => setError(e.message));
+    getLevel(course.id, concept.id, level, again).then(setSteps, e => setError(e.message));
   };
   useEffect(() => { if (!steps) load(); }, []);
   if (steps) return <Lesson {...at} steps={steps} />;
@@ -37,27 +36,102 @@ export function Play(at: Where) {
       <header><Button variant="ghost" size="icon" aria-label="退出" onClick={onExit}><X /></Button></header>
       <main>
         <Badge level={level - 1} state={level > 1 ? 'done' : 'open'} size={120} />
-        <h1>{concept.name}，{LEVELS[level - 1].name}</h1>
+        <h1>{concept.name}，{LEVELS[level - 1].name}{again && '重考'}</h1>
         {error
           ? <><p className="error" role="alert">{error}</p><Button autoFocus onClick={load}>再试一次</Button></>
-          : <Wait course={course.id} concept={concept.id} level={level} />}
-        {level === 1 && concept.keywords.length > 0 && <ul className="recap">{concept.keywords.map(k => <li key={k.term}><b><Rich text={k.term} /></b> <Rich text={k.def} /></li>)}</ul>}
+          : <Wait course={course.id} concept={concept.id} level={level} again={again?.n ?? 0} />}
+        {level === 1 && !again && concept.keywords.length > 0 && <ul className="recap">{concept.keywords.map(k => <li key={k.term}><b><Rich text={k.term} /></b> <Rich text={k.def} /></li>)}</ul>}
       </main>
     </div>
   );
 }
 
+/** 几个知识点合起来考，各算各的。跳关测试：考过的放行并给第 1 级，没考过的留着学。复习：只决定下次什么时候再复习。 */
+export function Placement({ course, ids, proven, review, onExit, onAgain }: { course: Course; ids: string[]; proven: string[]; /** 复习时，各知识点学到第几级。 */ review?: number[]; onExit: () => void; onAgain?: (ids: string[]) => void }) {
+  const [paper, setPaper] = useState<Exam | null>(null);
+  const [error, setError] = useState('');
+  const [missed, setMissed] = useState<number[] | null>(null);
+  const load = () => { setError(''); getExam(course.id, ids, review).then(setPaper, e => setError(e.message)); };
+  useEffect(load, []);
+  const progress = useProgress();
+  const picked = ids.flatMap(id => allConcepts(course).find(c => c.id === id) ?? []);
+
+  if (!paper) return (
+    <div className="lesson making">
+      <header><Button variant="ghost" size="icon" aria-label="退出" onClick={onExit}><X /></Button></header>
+      <main>
+        <h1>{review ? '复习' : '跳关测试'}</h1>
+        <p>{picked.map(c => c.name).join('、')}</p>
+        {error
+          ? <><p className="error" role="alert">{error}</p><Button autoFocus onClick={load}>再试一次</Button></>
+          : <Wait course={course.id} concept={examName(picked.map(c => c.id), !!review)} level={1} again={0} />}
+      </main>
+    </div>
+  );
+
+  const grade = (wrong: number[]) => picked.map(c => {
+    const mine = paper.owners.flatMap((o, i) => (o === c.id ? [i] : []));
+    const right = mine.filter(i => !wrong.includes(i)).length;
+    return { id: c.id, name: c.name, right, total: mine.length, accuracy: mine.length ? Math.round((right / mine.length) * 100) : 0 };
+  });
+  if (!missed) return <Lesson course={course} concept={picked[0]} level={1} steps={paper.steps} canAsk={false} canMake={false} onExit={onExit} onOpen={() => {}}
+    exam={{ review: !!review, done: wrong => {
+      const scores = grade(wrong);
+      const right = scores.reduce((n, s) => n + s.right * 2, 0);
+      if (review) reviewed(course.id, scores.filter(s => s.total), right);
+      // 每答对一题 2 点，每过一关再加 10 点，和第 1 级一样
+      else passExam(course.id, scores.filter(s => s.total), proven, right + scores.filter(s => s.accuracy >= PASS).length * 10);
+      setMissed(wrong);
+    } }} />;
+
+  const scores = grade(missed);
+  const failed = scores.filter(s => s.accuracy < PASS);
+  const when = (id: string) => { const n = daysLeft(progress, course.id, id) ?? 1; return n <= 1 ? '明天再看' : `${n} 天后再看`; };
+  if (review) return (
+    <div className="lesson finish">
+      <main>
+        <Button variant="ghost" size="icon" className="leave" aria-label="退出" onClick={onExit}><X /></Button>
+        <h1>{failed.length ? `复习完了，${failed.length} 个有点忘了` : '复习完了，都还记得'}</h1>
+        <p><b>记得的隔更久再复习，忘了的早点再来。等级不变</b></p>
+        <ul className="recap marks">{scores.map(s => (
+          <li key={s.id}>{s.accuracy >= PASS ? <CircleCheck className="good" /> : <CircleX className="bad" />}<b>{s.name}</b><span>{s.total ? `${s.right} / ${s.total}，${when(s.id)}` : '没出成题，下次再复习'}</span></li>
+        ))}</ul>
+      </main>
+      <footer><div className="foot">
+        {onAgain && <Button variant="secondary" onClick={() => onAgain([])}>再来一组</Button>}
+        <Button autoFocus onClick={onExit}>继续</Button>
+      </div></footer>
+    </div>
+  );
+  return (
+    <div className="lesson finish">
+      <main>
+        <Button variant="ghost" size="icon" className="leave" aria-label="退出" onClick={onExit}><X /></Button>
+        <h1>{!failed.length ? '都会，放行' : failed.length === scores.length ? '还没过，先学一学' : `过了 ${scores.length - failed.length} 关，还有 ${failed.length} 关要学`}</h1>
+        <p><b>每关答对 {PASS}% 才放行，并拿到第 1 级</b></p>
+        <ul className="recap marks">{scores.map(s => (
+          <li key={s.id}>{s.accuracy >= PASS ? <CircleCheck className="good" /> : <CircleX className="bad" />}<b>{s.name}</b><span>{s.total ? `${s.right} / ${s.total}` : '没出成题，没测'}</span></li>
+        ))}</ul>
+      </main>
+      <footer><div className="foot">
+        {failed.length > 0 && onAgain && <Button variant="secondary" onClick={() => onAgain(failed.map(s => s.id))}>换题再测</Button>}
+        <Button autoFocus onClick={onExit}>{failed.length ? '回去学' : '继续'}</Button>
+      </div></footer>
+    </div>
+  );
+}
+
 /** 出题进度：一步一格，写完一步亮一格，数字来自 agent 正在写的内容。 */
-function Wait({ course, concept, level }: { course: string; concept: string; level: number }) {
+function Wait({ course, concept, level, again }: { course: string; concept: string; level: number; again: number }) {
   const [making, setMaking] = useState<Making | null>(null);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    const look = () => { setNow(Date.now()); getMaking(course, concept, level).then(m => { if (m) setMaking({ ...m }); }, () => {}); };
+    const look = () => { setNow(Date.now()); getMaking(course, concept, level, again).then(m => { if (m) setMaking({ ...m }); }, () => {}); };
     look();
     const t = setInterval(look, 500);
     return () => clearInterval(t);
   }, []);
-  const total = Math.max(making?.total ?? (level === 1 ? 8 : 6), (making?.made ?? 0) + 1);
+  const total = Math.max(making?.total ?? (again ? 7 : level === 1 ? 8 : 6), (making?.made ?? 0) + 1);
   const made = making?.made ?? 0;
   const seconds = making ? Math.max(0, Math.round((now - making.since) / 1000)) : 0;
   return (
@@ -71,7 +145,7 @@ function Wait({ course, concept, level }: { course: string; concept: string; lev
   );
 }
 
-function Lesson({ course, concept, level, steps, canAsk, canMake, onExit, onOpen }: Where & { steps: Step[] }) {
+function Lesson({ course, concept, level, again, exam, steps, canAsk, canMake, onExit, onOpen }: Where & { steps: Step[]; /** 跳关测试或复习：做完交卷。测试答错不重做，复习会再来一次。 */ exam?: { review: boolean; done: (missed: number[]) => void } }) {
   const total = steps.filter(s => s.kind !== 'card').length;
   // 答错的题会排到队尾，直到答对为止。
   const [queue, setQueue] = useState(() => steps.map((_, i) => i));
@@ -79,6 +153,7 @@ function Lesson({ course, concept, level, steps, canAsk, canMake, onExit, onOpen
   const [verdict, setVerdict] = useState<boolean | null>(null);
   const [checked, setChecked] = useState(false);
   const [missed, setMissed] = useState<Set<number>>(new Set());
+  const [through, setThrough] = useState(false); // 配对题错得多，但已经当场配完了
   const [combo, setCombo] = useState(0);
   const [term, setTerm] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -92,32 +167,38 @@ function Lesson({ course, concept, level, steps, canAsk, canMake, onExit, onOpen
   const toggle = (open: boolean) => { tutorOpen = open; setAsking(open); };
   const retry = at >= steps.length;
   const accuracy = Math.round(((total - missed.size) / total) * 100);
-  const xp = (10 + (total - missed.size) * 2) * level;
   const progress = useProgress();
   const [before] = useState(() => levelsOf(progress.marks[course.id]?.[concept.id]).length);
+  const passed = accuracy >= PASS || level <= before;
+  // 没过也算练习，答对的题照样有经验，只是没有过级的那 10 点
+  const xp = ((passed ? 10 : 0) + (total - missed.size) * 2) * level;
 
   // 一进来就在后台同时出这一关的下一级和下一关，出好就存进数据库，刷新或换设备都不用重出。
   // 失败了不打扰：做下一级时会再试，真走到那里也会现出。
   useEffect(() => {
+    if (exam) return;
     if (level < levelsNeeded()) getLevel(course.id, concept.id, level + 1).catch(() => {});
     const next = conceptAfter(progress, course, concept.id);
     if (canMake && next && !next.lesson) getLevel(course.id, next.id, 1).catch(() => {});
   }, []);
 
-  const settle = (right: boolean) => {
+  const settle = (right: boolean, complete = false) => {
+    setThrough(!right && complete);
     setChecked(true);
     setVerdict(right);
     setCombo(right ? combo + 1 : 0);
     if (!right) {
       setMissed(new Set(missed).add(queue[at]));
-      setQueue([...queue, queue[at]]);
+      if (!complete && (!exam || exam.review)) setQueue([...queue, queue[at]]);
     }
   };
   const next = () => {
-    if (at + 1 >= queue.length) finish(course.id, concept.id, level, accuracy, xp);
+    if (at + 1 >= queue.length && exam) return exam.done([...missed]);
+    if (at + 1 >= queue.length) finish(course.id, concept.id, level, accuracy, xp, [...missed]);
     setAt(at + 1);
     setVerdict(null);
     setChecked(false);
+    setThrough(false);
     setTerm(null);
     top.current?.scrollTo(0, 0);
   };
@@ -139,7 +220,7 @@ function Lesson({ course, concept, level, steps, canAsk, canMake, onExit, onOpen
     return () => removeEventListener('keydown', onKey);
   });
 
-  if (finished) return <Finish {...{ course, concept, level, up: level > before, accuracy, xp, canAsk, canMake, onExit, onOpen }} />;
+  if (finished) return <Finish {...{ course, concept, level, up: level > before, passed, accuracy, xp, canAsk, canMake, onExit, onOpen }} />;
 
   const known = term ? lookup(course, term) : null;
   return (
@@ -150,7 +231,7 @@ function Lesson({ course, concept, level, steps, canAsk, canMake, onExit, onOpen
           <X />
         </Button>
         <Progress aria-label="本节进度" value={at} max={queue.length} />
-        <span className="combo">{combo > 1 ? `连对 ${combo}` : `${concept.name}，${LEVELS[level - 1].name}`}</span>
+        <span className="combo">{combo > 1 ? `连对 ${combo}` : exam ? (exam.review ? '复习' : '跳关测试') : `${concept.name}，${LEVELS[level - 1].name}${again ? '重考' : ''}`}</span>
         {canAsk && !asking && <Button variant="secondary" onClick={() => toggle(true)}>问助教</Button>}
       </header>
 
@@ -168,22 +249,22 @@ function Lesson({ course, concept, level, steps, canAsk, canMake, onExit, onOpen
                 </div>
               )}
               {step.code && <pre>{step.code}</pre>}
-              {step.analogy && <aside><Fruit state="done" mood="happy" size={56} /><p><Rich text={step.analogy} /></p></aside>}
+              {step.analogy && <aside><p><Rich text={step.analogy} /></p></aside>}
             </article>
           ) : (
-            <ExerciseView step={step} order={order} locked={checked} onVerdict={(v, auto) => (auto ? settle(v!) : setVerdict(v))} />
+            <ExerciseView step={step} order={order} locked={checked} onVerdict={(v, auto) => (auto ? settle(v!, true) : setVerdict(v))} />
           )}
         </div>
       </main>
 
-      <footer className={checked ? (verdict ? 'good' : 'bad') : ''}>
+      <footer className={checked ? (verdict || through ? 'good' : 'bad') : ''}>
         <div className="foot">
           {checked && !isCard ? (
             <div className="feedback" role="status">
-              <Fruit state="done" mood={verdict ? 'wow' : 'sad'} size={60} />
+              {verdict || through ? <CircleCheck className="mark" /> : <CircleX className="mark" />}
               <div>
-                <strong>{verdict ? PRAISE[at % PRAISE.length] : step.kind === 'match' ? '配错过，待会儿再来一次' : '还差一点'}</strong>
-                {!verdict && answerText(step) && <p>正确答案：<Rich text={answerText(step)!} /></p>}
+                <strong>{verdict ? PRAISE[at % PRAISE.length] : through ? '配完了，但错了不止一次，不算首次答对' : '还差一点'}</strong>
+                {!verdict && !through && answerText(step) && <p>正确答案：<Rich text={answerText(step)!} /></p>}
                 <p><Rich text={(step as Exercise).explain} /></p>
               </div>
             </div>
@@ -195,8 +276,8 @@ function Lesson({ course, concept, level, steps, canAsk, canMake, onExit, onOpen
       </footer>
 
       {leaving && (
-        <Dialog title="现在退出，这一节要重新开始" onClose={() => setLeaving(false)} picture={<Fruit state="done" mood="sad" size={88} />}>
-          <Button autoFocus onClick={() => setLeaving(false)}>继续学</Button>
+        <Dialog title={exam ? `现在退出，这次${exam.review ? '复习' : '测试'}不算` : '现在退出，这一节要重新开始'} onClose={() => setLeaving(false)}>
+          <Button autoFocus onClick={() => setLeaving(false)}>{exam && !exam.review ? '继续测' : '继续学'}</Button>
           <Button variant="secondary" onClick={onExit}>退出</Button>
         </Dialog>
       )}
@@ -205,7 +286,7 @@ function Lesson({ course, concept, level, steps, canAsk, canMake, onExit, onOpen
       // 收起时只是藏起来，对话还在
       <div className="aside" hidden={!asking}>
         <Tutor onClose={() => toggle(false)}
-          scene={{ course: course.id, concept: concept.id, level, step: queue[at], order: isCard ? undefined : order, card: isCard, state: checked ? (verdict ? 'right' : 'wrong') : 'open' }} />
+          scene={{ course: course.id, concept: concept.id, level, again: again?.n ?? 0, step: queue[at], order: isCard ? undefined : order, card: isCard, state: checked ? (verdict ? 'right' : 'wrong') : 'open' }} />
       </div>
     )}
     </div>
@@ -220,17 +301,34 @@ function lookup(course: Course, term: string) {
   return null;
 }
 
-/** 一级做完：没通关就接着升级，三级都过了才走向下一关。主按钮只有一个，不用回地图。 */
-function Finish({ course, concept, level, up, accuracy, xp, canMake, onExit, onOpen }: Where & { up: boolean; accuracy: number; xp: number }) {
+/** 一级做完：没到及格线就换题重考，没通关就接着升级，三级都过了才走向下一关。主按钮只有一个，不用回地图。 */
+function Finish({ course, concept, level, up, passed, accuracy, xp, canAsk, canMake, onExit, onOpen }: Where & { up: boolean; passed: boolean; accuracy: number; xp: number }) {
   const progress = useProgress();
   const found = nextStep(progress, course, concept);
   const next = found && (found.concept.lesson || canMake) ? found : null;
   const same = next?.concept.id === concept.id;
   const clear = up && level >= levelsNeeded();
+  const retake = passed ? undefined : againOf(progress, course.id, concept.id, level);
+  // 趁学习者看结果，后台先把重考的题出好；失败了不打扰，点进去会再试
+  useEffect(() => { if (retake && canAsk) getLevel(course.id, concept.id, level, retake).catch(() => {}); }, []);
+  if (!passed) return (
+    <div className="lesson finish">
+      <main>
+        <Button variant="ghost" size="icon" className="leave" aria-label="退出" onClick={onExit}><X /></Button>
+        <Badge level={level - 1} state="open" size={190} />
+        <h1>「{concept.name}」第 {level} 级还没过</h1>
+        <p><b>首次答对 {PASS}% 才过级。{canAsk ? '重考会换一套新题，重点考你答错的地方' : '可以再考一次'}</b></p>
+        <dl><div><dt>首次答对</dt><dd>{accuracy}%</dd></div><div><dt>答错</dt><dd>{retake?.missed.length ?? 0} 题</dd></div><div><dt>经验</dt><dd>+{xp}</dd></div></dl>
+      </main>
+      <footer><div className="foot">
+        <Button variant="secondary" onClick={onExit}>先不考</Button>
+        <Button autoFocus onClick={() => onOpen(concept.id, level)}>{canAsk ? '换题重考' : '再考一次'}</Button>
+      </div></footer>
+    </div>
+  );
   return (
     <div className="lesson finish">
       <main>
-        <Scenery land={Math.max(0, course.modules.findIndex(m => m.concepts.some(c => c.id === concept.id)))} />
         <Button variant="ghost" size="icon" className="leave" aria-label="退出" onClick={onExit}><X /></Button>
         <div className={up ? 'ripe' : ''}><Badge level={level} state="done" size={190} /></div>
         <h1>{!up ? `又练了一遍「${concept.name}」` : clear ? `「${concept.name}」通关了` : `「${concept.name}」过了第 ${level} 级`}</h1>

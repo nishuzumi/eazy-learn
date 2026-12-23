@@ -10,9 +10,10 @@
  */
 import { z } from 'zod';
 import example from '../examples/quantum-101.json';
-import { allConcepts, Course, type Listed, type Message, type MoreLevels, type Session } from '../shared/course.ts';
+import { allConcepts, Course, type Again, type Listed, type Message, type MoreLevels, type Session } from '../shared/course.ts';
 import { coach, type Ask } from '../shared/coach.ts';
 import { createTutor, importCopy, newCourse, StopError, type Host } from '../shared/tutor.ts';
+import type { SettingsInput, SettingsView } from '../shared/settings.ts';
 import type { Example, Status } from './api.ts';
 import { draft } from './Chat.tsx';
 import { mendTex } from './math.ts';
@@ -184,7 +185,7 @@ const host: Host = {
   },
   concurrency: 2,
 };
-const { thinking, isBuilding, startTurn, startBuild, view, level, levelProgress } = createTutor(host);
+const { thinking, isBuilding, startTurn, startBuild, view, level, exam, levelProgress } = createTutor(host);
 
 const quantum = Course.parse(example);
 const own = (id: string) => {
@@ -239,18 +240,23 @@ export async function say(id: string, text: string, focus?: string) {
 export async function ask(id: string, q: Ask) {
   await ready();
   const course = mine.get(id) ?? others(id);
-  return coach(host.generate, course, q, q.level > 1 ? await level(course, q.concept, q.level) : undefined);
+  return coach(host.generate, course, q, q.level > 1 || q.again ? await level(course, q.concept, q.level, q.again ? { n: q.again, missed: [] } : undefined) : undefined);
 }
 
-export async function getLevel(id: string, concept: string, n: number) {
+export async function getLevel(id: string, concept: string, n: number, again?: Again) {
   await ready();
   const course = mine.get(id) ?? others(id);
   // 别人课程里缺的第 1 级，这里没有地方存
   if (n === 1 && !mine.has(id) && !allConcepts(course).find(c => c.id === concept)?.lesson) throw new Error('这一关还没有题，先把课程存为你的副本');
-  return level(course, concept, n);
+  return level(course, concept, n, again);
 }
 
-export const getMaking = async (id: string, concept: string, n: number) => levelProgress(id, concept, n);
+export async function getExam(id: string, concepts: string[], review?: number[]) {
+  await ready();
+  return exam(mine.get(id) ?? others(id), concepts, review);
+}
+
+export const getMaking = async (id: string, concept: string, n: number, again = 0) => levelProgress(id, concept, n, again);
 
 export async function build(id: string) {
   const course = structuredClone(own(id));
@@ -305,6 +311,12 @@ export async function saveFile(filename: string, data: string) {
     throw new Error(e?.code === 'declined' ? '没有保存' : '文件没有保存成功');
   });
 }
+
+/** 云端只能用打开网页的人自己的 Claude，没有可选的；status 里没有 engine，界面也不会显示设置。 */
+const fixed = async (): Promise<never> => { throw new Error('云端版不能换 agent'); };
+export const getSettings = (): Promise<SettingsView> => fixed();
+export const saveSettings = (_: SettingsInput): Promise<SettingsView> => fixed();
+export const testSettings = (_: SettingsInput): Promise<{ ms: number }> => fixed();
 
 /** 网页更新会重新加载：把没发出去的话放回输入框。 */
 export function boot(start: () => void) {

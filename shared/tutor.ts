@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { allConcepts, cleanPrereqs, Concept, Course, Keyword, Step, stepProblem, LEVELS, type Message, type MoreLevels } from './course.ts';
+import { allConcepts, cleanPrereqs, Concept, Course, Keyword, Step, stepProblem, readable, examName, EXAM_MAX, REVIEW_MAX, LEVELS, setName, type Exam, type Exercise, type Again, type Message, type MoreLevels } from './course.ts';
 
 /**
  * 学习 agent 的大脑：对话、画树、出题。它不关心跑在哪里——
@@ -97,6 +97,27 @@ const HARDER: Record<number, string> = {
 - 忽略上面关于步数和 card 的要求：共 6 步，全部是题，不要 card。至少用 4 种题型。
 - 考的是融会贯通：和前置知识综合、找出别人推理或代码里的错、辨别边界情况和极易混淆的说法、反过来由结果推条件。要明显比第 2 级难，但不要超出已学范围，也不要靠繁琐计算制造难度。`,
 };
+
+const ExamPaper = z.object({
+  parts: z.array(z.object({ concept: z.string().describe('知识点 id，原样照抄'), steps: Lesson.shape.steps })),
+});
+
+const EXAM_INTRO = '你是出题老师。学习者说自己已经会了下面这些知识点，想跳过。出一份测试，看他是不是真的会。';
+const REVIEW_INTRO = `你是出题老师。学习者以前学过下面这些知识点，现在可能快忘了。出一组复习题，让他不看资料把关键的东西想起来。
+- 难度跟着他学到的等级：第 1 级考核心概念的理解，第 2 级考换个场景能不能用，第 3 级考综合和易错点。不要超出那一级。
+- 每道题几十秒能做完，要考最要紧、最容易忘的那一点。`;
+const EXAM_RULES = `- 全部是题，不要 card。每个知识点的题放在一起，按给出的顺序。
+- 考运用，不考背定义：给一个新场景、新数据或新代码，会的人能很快答出，只是听说过的人答不出。不要靠繁琐计算制造难度。
+- 题型要混着用，少用判断题，免得靠猜就能过。只有答案天然是数值时才用 slider；只有顺序唯一时才用 order。
+- 干扰项要对应真实的常见误解。题目之间不要互相泄露答案。
+- 事实、公式、代码必须正确。没把握就换一个角度出题。
+- 数学式子（哪怕只有一个根号或上下标）写成 LaTeX，用单个 $ 包住，如 $\\frac{1}{\\sqrt{2}}|0\\rangle$；JSON 里的反斜杠要转义。代码片段和填空的 ___ 不要放进公式里。代码不超过 8 行。
+- 正文标记只有 \`代码\`、**强调** 和 $公式$，不要其他 markdown。`;
+
+const RETAKE = `这是没到及格线后的重考，要换一套新题。
+- 忽略上面关于步数和 card 的要求：共 7 步。第一步是 card，针对他答错的地方换一个讲法，不要重复原来的讲解，也不要提前说出后面题目的答案。后面 6 步全部是题，至少用 4 种题型。
+- 至少一半的题考他答错的地方，其余考这一级的其他内容。
+- 难度和原来这一级一样，不要因为他答错了就出得更简单。`;
 
 export function createTutor(host: Host) {
   const busy = new Map<string, string>();
@@ -222,23 +243,25 @@ export function createTutor(host: Host) {
     });
   }
 
-  async function buildLesson(course: Course, c: Concept, level = 1, asked: Step[] = []): Promise<Step[]> {
+  const count = (at?: Making) => (soFar: string) => { if (at) Object.assign(at, { writing: true, made: Math.max(0, (soFar.match(/"kind"\s*:/g)?.length ?? 0) - 1) }); };
+
+  async function buildLesson(course: Course, c: Concept, level = 1, asked: Step[] = [], retake?: { n: number; wrong: Step[] }): Promise<Step[]> {
     const before = allConcepts(course);
     const learned = before.slice(0, before.indexOf(c)).map(x => x.name);
-    const at = progress.get(`${course.id}/${c.id}/${level}`);
+    const at = progress.get(`${course.id}/${c.id}/${setName(level, retake?.n)}`);
     const { steps } = await host.generate({
       schema: Lesson,
       // 每一步都有一个 kind；看到下一个，说明上一个写完了
-      onText: soFar => { if (at) Object.assign(at, { writing: true, made: Math.max(0, (soFar.match(/"kind"\s*:/g)?.length ?? 0) - 1) }); },
-      instructions: level > 1 ? `${LESSON_RULES}\n\n${HARDER[level]}` : LESSON_RULES,
+      onText: count(at),
+      instructions: [LESSON_RULES, HARDER[level], retake && RETAKE].filter(Boolean).join('\n\n'),
       prompt: `课程：${course.title}（${course.topic}）
 学习者：${course.audience}
 已学过：${learned.join('、') || '无'}
 本节知识点：${c.name} —— ${c.summary}
-本节术语：${c.keywords.map(k => `${k.term}（${k.def}）`).join('；')}${asked.length ? `\n\n前面几级已经讲过、考过的内容，不要重复出，也不要只改个数字：\n${JSON.stringify(asked)}` : ''}`,
+本节术语：${c.keywords.map(k => `${k.term}（${k.def}）`).join('；')}${asked.length ? `\n\n前面几级已经讲过、考过的内容，不要重复出，也不要只改个数字：\n${JSON.stringify(asked)}` : ''}${retake?.wrong.length ? `\n\n他上次答错的题：\n${JSON.stringify(retake.wrong)}` : ''}`,
     });
     const good = steps.filter(s => {
-      if (level > 1 && s.kind === 'card') return false;
+      if (level > 1 && !retake && s.kind === 'card') return false;
       const problem = stepProblem(s);
       if (problem) console.warn(`[${course.id}] ${c.name}: 丢弃一道 ${s.kind}（${problem}）`);
       return !problem;
@@ -247,25 +270,25 @@ export function createTutor(host: Host) {
     return good;
   }
 
-  const making = new Map<string, Promise<Step[]>>();
+  const making = new Map<string, Promise<unknown>>();
   const progress = new Map<string, Making>();
-  const levelProgress = (id: string, conceptId: string, n: number) => progress.get(`${id}/${conceptId}/${n}`) ?? null;
+  const levelProgress = (id: string, conceptId: string, n: number, again?: number) => progress.get(`${id}/${conceptId}/${setName(n, again)}`) ?? null;
   /** 同一份题同时来要，只出一次。 */
-  function once(key: string, make: () => Promise<Step[]>): Promise<Step[]> {
-    let job = making.get(key);
+  function once<T = Step[]>(key: string, make: () => Promise<T>, total = key.endsWith('/1') ? 8 : /\.\d+$/.test(key) ? 7 : 6): Promise<T> {
+    let job = making.get(key) as Promise<T> | undefined;
     if (!job) {
-      progress.set(key, { since: Date.now(), writing: false, made: 0, total: key.endsWith('/1') ? 8 : 6 });
+      progress.set(key, { since: Date.now(), writing: false, made: 0, total });
       making.set(key, (job = make().finally(() => { making.delete(key); progress.delete(key); })));
     }
     return job;
   }
 
-  /** 取某一级的题，没有就现出；第 1 级还在排队的话，插到最前面。 */
-  function level(course: Course, conceptId: string, n: number): Promise<Step[]> {
+  /** 取某一级的题，没有就现出；第 1 级还在排队的话，插到最前面。again 是重考，取换过的那套。 */
+  function level(course: Course, conceptId: string, n: number, again?: Omit<Again, 'level'>): Promise<Step[]> {
     const job = running.get(course.id);
     const c = allConcepts(job?.course ?? course).find(x => x.id === conceptId);
     if (!c || !LEVELS[n - 1]) return Promise.reject(new Error('没有找到这一关'));
-    if (n > 1) return once(`${course.id}/${conceptId}/${n}`, () => makeLevel(course, conceptId, n));
+    if (n > 1 || again) return once(`${course.id}/${conceptId}/${setName(n, again?.n)}`, () => makeLevel(job?.course ?? course, conceptId, n, again));
     if (c.lesson) return Promise.resolve(c.lesson);
     if (!job) return first(course, c);
     const i = job.todo.indexOf(c);
@@ -275,17 +298,78 @@ export function createTutor(host: Host) {
     void steps.catch(() => {}).finally(() => job.rush.delete(steps));
     return steps;
   }
-  async function makeLevel(course: Course, conceptId: string, n: number) {
+  const stamp = (c: Concept) => `${c.name}|${c.summary}`;
+  /** 这个知识点存着的各套题；知识点改过就不算数了。 */
+  async function stored(course: Course, c: Concept): Promise<MoreLevels['steps']> {
+    const saved = await host.loadLevels(course.id, c.id);
+    return saved?.of === stamp(c) ? saved.steps : {};
+  }
+  async function makeLevel(course: Course, conceptId: string, n: number, again?: Omit<Again, 'level'>) {
     const c = allConcepts(course).find(x => x.id === conceptId);
     if (!c?.lesson) throw new Error('先学完第 1 级');
-    const of = `${c.name}|${c.summary}`;
-    const saved = await host.loadLevels(course.id, c.id);
-    const steps = saved?.of === of ? { ...saved.steps } : {};
-    if (steps[n]) return steps[n];
-    steps[n] = await buildLesson(course, c, n, [...c.lesson, ...(n > 2 ? steps[2] ?? [] : [])]);
-    // 没存上不影响这次学，下次再出就是了
-    await host.saveLevels(course.id, c.id, { of, steps }).catch(e => console.warn('这一级的题没有存上:', text(e)));
-    return steps[n];
+    const of = stamp(c);
+    const load = () => stored(course, c);
+    const name = setName(n, again?.n);
+    const saved = await load();
+    if (saved[name]) return saved[name];
+    // 同级和更低级出过的都不要再出；重考很多次时只看最近的，免得提示太长
+    const asked = [...c.lesson, ...Object.keys(saved).filter(k => parseInt(k) <= n).flatMap(k => saved[k])].slice(-40);
+    const last = again && (again.n > 1 ? saved[setName(n, again.n - 1)] : n > 1 ? saved[n] : c.lesson);
+    const steps = await buildLesson(course, c, n, asked, again && { n: again.n, wrong: again.missed.flatMap(i => last?.[i] ?? []) });
+    // 没存上不影响这次学，下次再出就是了。出题期间别的级可能也存了，所以重新读一遍再加上
+    await load().then(now => host.saveLevels(course.id, conceptId, { of, steps: { ...now, [name]: steps } }))
+      .catch(e => console.warn('这一级的题没有存上:', text(e)));
+    return steps;
+  }
+
+  /** 出一份跳关测试；给了 review 就是复习，内容是各知识点学到第几级，题会打散混着出。
+   * 每次都是新题：考过的题目记在 asked 里，下次避开。 */
+  function exam(course: Course, ids: string[], review?: number[]): Promise<Exam> {
+    const all = allConcepts(course);
+    const picked = ids.flatMap(id => all.find(c => c.id === id) ?? []).slice(0, review ? REVIEW_MAX : EXAM_MAX);
+    if (!picked.length) return Promise.reject(new Error('没有找到要考的知识点'));
+    const per = picked.length === 1 ? 5 : picked.length === 2 || (picked.length === 3 && !review) ? 3 : 2;
+    const key = `${course.id}/${examName(picked.map(c => c.id), !!review)}/1`;
+    return once(key, async () => {
+      const olds = await Promise.all(picked.map(async c => {
+        const saved = await stored(course, c).catch((): MoreLevels['steps'] => ({}));
+        return [...(c.lesson ?? []), ...Object.values(saved).flat()].flatMap(s => (s.kind === 'card' ? [] : [readable(s).ask])).slice(-30);
+      }));
+      const { parts } = await host.generate({
+        schema: ExamPaper,
+        onText: count(progress.get(key)),
+        instructions: `${review ? REVIEW_INTRO : EXAM_INTRO}\n${EXAM_RULES}`,
+        prompt: `课程：${course.title}（${course.topic}）
+学习者：${course.audience}
+每个知识点出 ${per} 道题。
+
+${picked.map((c, i) => [
+          `id：${c.id}`,
+          `知识点：${c.name} —— ${c.summary}`,
+          `术语：${c.keywords.map(k => `${k.term}（${k.def}）`).join('；')}`,
+          review && `他学到：第 ${review[ids.indexOf(c.id)] ?? 1} 级`,
+          olds[i].length && `出过、不要重复的题：${olds[i].join(' / ')}`,
+        ].filter(Boolean).join('\n')).join('\n\n')}`,
+      });
+      const good = picked.map(c => {
+        const mine = parts.filter(p => p.concept === c.id).flatMap(p => p.steps).filter((s): s is Exercise => s.kind !== 'card' && !stepProblem(s)).slice(0, per);
+        // 题太少说明不了问题，这一个就当没考
+        if (mine.length >= Math.min(per, 3)) return mine;
+        console.warn(`[${course.id}] ${c.name}: 有效题太少`);
+        return [];
+      });
+      const pairs = review
+        ? Array.from({ length: per }, (_, n) => picked.flatMap((c, i) => (good[i][n] ? [{ s: good[i][n], id: c.id }] : []))).flat()
+        : picked.flatMap((c, i) => good[i].map(s => ({ s, id: c.id })));
+      if (!pairs.length) throw new Error('有效题目太少');
+      // 没记上只是以后可能重复，不影响这次
+      await Promise.all(picked.map(async (c, i) => {
+        if (!good[i].length) return;
+        const now = await stored(course, c);
+        await host.saveLevels(course.id, c.id, { of: stamp(c), steps: { ...now, asked: [...(now.asked ?? []), ...good[i]].slice(-20) } });
+      })).catch(e => console.warn('考过的题没有记上:', text(e)));
+      return { steps: pairs.map(p => p.s), owners: pairs.map(p => p.id) };
+    }, picked.length * per);
   }
 
   /** 进程重启或页面关掉后，没跑完的课程不会自己继续，如实告诉界面。 */
@@ -294,7 +378,7 @@ export function createTutor(host: Host) {
       ? { ...course, build: { phase: 'paused', message: '出题中断了' } }
       : course;
 
-  return { thinking, isBuilding, startTurn, startBuild, view, level, levelProgress };
+  return { thinking, isBuilding, startTurn, startBuild, view, level, exam, levelProgress };
 }
 
 const newId = () => crypto.randomUUID().slice(0, 8);

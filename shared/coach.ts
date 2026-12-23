@@ -9,6 +9,8 @@ import type { Host } from './tutor.ts';
 export const Ask = z.object({
   concept: z.string().max(80),
   level: z.number().int().min(1).max(3).default(1),
+  /** 第几次重考的题；不填或 0 是原来那套。 */
+  again: z.number().int().min(0).max(99).optional(),
   step: z.number().int().min(0),
   /** 学习者屏幕上选项的次序（选择题会打乱），这样他说「第 2 个」时对得上。 */
   order: z.array(z.number().int().min(0)).max(12).optional(),
@@ -36,7 +38,7 @@ const FALLBACK = '再往下说就是答案了，先留给你。可以挑题目�
 
 export async function coach(generate: Host['generate'], course: Course, q: Ask, steps?: Step[]): Promise<string> {
   const concept = allConcepts(course).find(c => c.id === q.concept);
-  // steps 是第 2、3 级的题；第 1 级就在课程里
+  // steps 是第 2、3 级或重考的题；第 1 级就在课程里
   const step = (steps ?? concept?.lesson)?.[q.step];
   if (!concept || !step) throw new Error('这一步找不到了，退出本节再进来试试');
   const holding = step.kind !== 'card' && q.state === 'open';

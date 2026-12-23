@@ -1,18 +1,21 @@
 import { useSyncExternalStore } from 'react';
-import { allConcepts, LEVELS, type Concept, type Course } from '../shared/course.ts';
+import { allConcepts, LEVELS, PASS, type Again, type Concept, type Course } from '../shared/course.ts';
 
 /** 学习进度和课程文件分开，所以分享课程不会带上进度。浏览器里留一份，再同步到本机文件（本地版）或学习者自己的私有数据（云端版）。 */
 /** levels：每一级最好的首次答对率，学到第几级就有几项；accuracy 是它们的平均。没有 levels 的旧记录算学完第 1 级。
  * done 只表示做过题；三级全过才算通关。没通关但主动跳过的，pass 为真。 */
 type Mark = { state: 'done' | 'skipped'; accuracy?: number; levels?: number[]; pass?: boolean };
-export type Store = { marks: Record<string, Record<string, Mark>>; xp: number; days: string[] };
+/** 记得有多牢：at 是上次练的时间，h 是大约过几天会快忘。 */
+export type Memory = { at: number; h: number };
+/** again：没过及格线、等着重考的，按课程和知识点记。 */
+export type Store = { marks: Record<string, Record<string, Mark>>; again?: Record<string, Record<string, Again>>; memory?: Record<string, Record<string, Memory>>; xp: number; days: string[] };
 
 const KEY = 'shixue:progress:v1';
 const EMPTY: Store = { marks: {}, xp: 0, days: [] };
 
 function read(): Store {
   try {
-    return { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    return recallOld({ ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') });
   } catch {
     return EMPTY;
   }
@@ -34,7 +37,10 @@ function update(next: Store) {
 
 let push: ((s: Store) => void) | undefined;
 
-export const levelsOf = (m?: Mark): number[] => (m?.state === 'done' ? m.levels ?? [m.accuracy ?? 0] : []);
+// 要用 function：文件一加载就会读进度，那时 const 还没有值
+export function levelsOf(m?: Mark): number[] {
+  return m?.state === 'done' ? m.levels ?? [m.accuracy ?? 0] : [];
+}
 /** 主动跳过了：不用通关也放行。 */
 const released = (m?: Mark) => m?.state === 'skipped' || !!m?.pass;
 /** 两组成绩逐级取最好的，合成一条「学会了」的记录。 */
@@ -54,13 +60,30 @@ export function merge(a: Store, b: Store): Store {
     }
     marks[course] = mine;
   }
-  return { marks, xp: Math.max(a.xp, b.xp), days: [...new Set([...a.days, ...b.days])] };
+  // 重考取考得更靠后的；另一边已经过了那一级，就不用再考
+  const again: Record<string, Record<string, Again>> = {};
+  for (const side of [a, b])
+    for (const [course, items] of Object.entries(side.again ?? {}))
+      for (const [id, x] of Object.entries(items)) {
+        const old = again[course]?.[id];
+        if (levelsOf(marks[course]?.[id]).length >= x.level || (old && (old.level - x.level || old.n - x.n) >= 0)) continue;
+        (again[course] ??= {})[id] = x;
+      }
+  // 记忆取最近练过的那一次
+  const memory: Record<string, Record<string, Memory>> = {};
+  for (const side of [a, b])
+    for (const [course, items] of Object.entries(side.memory ?? {}))
+      for (const [id, x] of Object.entries(items)) {
+        const old = memory[course]?.[id];
+        if (!old || x.at > old.at || (x.at === old.at && x.h > old.h)) (memory[course] ??= {})[id] = x;
+      }
+  return { marks, again, memory, xp: Math.max(a.xp, b.xp), days: [...new Set([...a.days, ...b.days])] };
 }
 
 /** 接上远端：先合并已有进度，之后每次变化都推过去。 */
 export function connect(remote: Partial<Store> | undefined, send: (s: Store) => void) {
   push = send;
-  update(merge(store, { ...EMPTY, ...remote }));
+  update(recallOld(merge(store, { ...EMPTY, ...remote })));
 }
 
 const subscribe = (f: () => void) => {
@@ -75,14 +98,91 @@ function setMarks(courseId: string, change: (m: Record<string, Mark>) => void, e
   update({ ...store, ...extra, marks: { ...store.marks, [courseId]: marks } });
 }
 
+/** 第几天，按本地日历算：晚上学的，第二天早上就算隔了一天。 */
+function dayNo(at: number) {
+  const d = new Date(at);
+  return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
+}
+
+/** 跳关测试考过的，说明早就会，第一次复习晚一点。 */
+const KNOWN = 3;
+/** 练过一次之后记得有多牢。快忘的时候还答得出，间隔翻倍；隔得更久也答得出，最多三倍；当天反复练不会拉长。答错减半。 */
+export function practiced(old: Memory | undefined, good: boolean, at = Date.now(), first = 1): Memory {
+  if (!old) return { at, h: good ? first : 1 };
+  const gap = Math.max(0, dayNo(at) - dayNo(old.at));
+  return { at, h: good ? Math.min(180, old.h * (1 + Math.min(2, gap / old.h))) : Math.max(1, old.h / 2) };
+}
+const remember = (courseId: string, items: { id: string; good: boolean }[], first?: number) => {
+  const mine = { ...store.memory?.[courseId] };
+  for (const { id, good } of items) mine[id] = practiced(mine[id], good, Date.now(), first);
+  return { ...store.memory, [courseId]: mine };
+};
+
+/** 有这个功能之前学过的，没有时间记录：当成最后一个学习日学的。 */
+function recallOld(s: Store): Store {
+  const last = Math.max(...s.days.map(d => { const [y, m, n] = d.split('-').map(Number); return new Date(y, m - 1, n).getTime(); }));
+  const at = Number.isFinite(last) ? last : Date.now();
+  const memory = { ...s.memory };
+  for (const [course, marks] of Object.entries(s.marks))
+    for (const [id, m] of Object.entries(marks))
+      if (levelsOf(m).length && !memory[course]?.[id]) memory[course] = { ...memory[course], [id]: { at, h: 1 } };
+  return { ...s, memory };
+}
+
+/** 还有几天该复习；0 或负数就是该复习了。没学过的是 null。 */
+export function daysLeft(p: Store, courseId: string, conceptId: string, now = Date.now()): number | null {
+  const m = p.memory?.[courseId]?.[conceptId];
+  return m && levelsOf(p.marks[courseId]?.[conceptId]).length ? Math.ceil(m.h - (dayNo(now) - dayNo(m.at))) : null;
+}
+
+/** 今天该复习的，最容易忘的排前面。 */
+export function due(p: Store, course: Course, now = Date.now()): Concept[] {
+  const risk = (c: Concept) => { const m = p.memory![course.id][c.id]; return (dayNo(now) - dayNo(m.at)) / m.h; };
+  return allConcepts(course).filter(c => (daysLeft(p, course.id, c.id, now) ?? 1) <= 0).sort((a, b) => risk(b) - risk(a));
+}
+
+/** 复习完：只改下次复习的时间，不动等级。 */
+export function reviewed(courseId: string, scores: { id: string; accuracy: number }[], xp: number) {
+  const today = dayKey(new Date());
+  update({ ...store, memory: remember(courseId, scores.map(s => ({ id: s.id, good: s.accuracy >= PASS }))), xp: store.xp + xp, days: store.days.includes(today) ? store.days : [...store.days, today] });
+}
+
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 
-export function finish(courseId: string, conceptId: string, level: number, accuracy: number, xp: number) {
+/** 这一级要是没过、等着重考，给出该考哪套。 */
+export const againOf = (p: Store, courseId: string, conceptId: string, level: number): Again | undefined => {
+  const x = p.again?.[courseId]?.[conceptId];
+  return x?.level === level ? x : undefined;
+};
+
+/** 做完一套题，返回过没过。没到及格线就不升级，只记下要重考；重练已经过了的级不会掉级。 */
+export function finish(courseId: string, conceptId: string, level: number, accuracy: number, xp: number, missed: number[] = []): boolean {
+  const old = store.marks[courseId]?.[conceptId];
+  const ok = accuracy >= PASS || levelsOf(old).length >= level;
+  const again = { ...store.again?.[courseId] };
+  if (!ok) again[conceptId] = { level, n: Math.min(99, (againOf(store, courseId, conceptId, level)?.n ?? 0) + 1), missed };
+  else if (again[conceptId]?.level <= level) delete again[conceptId];
+
   const today = dayKey(new Date());
-  setMarks(courseId, m => void (m[conceptId] = passed(levelsOf(m[conceptId]), Object.assign(Array(level).fill(0), { [level - 1]: accuracy }), released(m[conceptId]))), {
+  setMarks(courseId, m => { if (ok) m[conceptId] = passed(levelsOf(old), Object.assign(Array(level).fill(0), { [level - 1]: accuracy }), released(old)); }, {
+    again: { ...store.again, [courseId]: again },
+    ...(ok && { memory: remember(courseId, [{ id: conceptId, good: accuracy >= PASS }]) }),
     xp: store.xp + xp,
     days: store.days.includes(today) ? store.days : [...store.days, today],
   });
+  return ok;
+}
+
+/** 跳关测试交卷：考过的放行并给第 1 级，没考过的原样留着。proven 是本来就学过第 1 级的，一起放行。 */
+export function passExam(courseId: string, scores: { id: string; accuracy: number }[], proven: string[], xp: number) {
+  const today = dayKey(new Date());
+  const good = scores.filter(s => s.accuracy >= PASS);
+  const again = { ...store.again?.[courseId] };
+  for (const { id } of good) if (again[id]?.level === 1) delete again[id];
+  setMarks(courseId, m => {
+    for (const { id, accuracy } of good) m[id] = passed(levelsOf(m[id]), [accuracy], true);
+    for (const id of proven) if (m[id]) m[id] = { ...m[id], pass: true };
+  }, { again: { ...store.again, [courseId]: again }, memory: remember(courseId, good.map(s => ({ id: s.id, good: true })), KNOWN), xp: store.xp + xp, days: store.days.includes(today) ? store.days : [...store.days, today] });
 }
 
 export const skip = (courseId: string, ids: string[]) =>
@@ -93,6 +193,8 @@ export const unskip = (courseId: string, ids: string[]) =>
     if (m[id]?.state === 'skipped') delete m[id];
     else if (m[id]) m[id] = { ...m[id], pass: undefined };
   }));
+
+export const studiedToday = (days: string[]) => days.includes(dayKey(new Date()));
 
 /** 连续学习天数；今天还没学时，从昨天算起，不算断。 */
 export function streak(days: string[], now = new Date()): number {

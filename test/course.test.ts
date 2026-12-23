@@ -6,7 +6,7 @@ import { coach, leaks } from '../shared/coach.ts';
 import { applyOutline, createTutor } from '../shared/tutor.ts';
 import { draw, moduleDeps, place } from '../src/layout.ts';
 import { findMath, mendTex, renderTex } from '../src/math.ts';
-import { courseGrade, gradeOf, fruitState, levelsOf, merge, nextStep, nextUpgrade, streak } from '../src/progress.ts';
+import { againOf, connect, courseGrade, daysLeft, due, finish, gradeOf, fruitState, levelsOf, merge, nextStep, nextUpgrade, passExam, practiced, reviewed, streak } from '../src/progress.ts';
 
 const explain = '';
 const concept = (id: string, prereqs: string[] = []) => ({ id, name: id, type: 'concept' as const, summary: '', prereqs, keywords: [] });
@@ -256,4 +256,174 @@ test('通关：三级全过才解锁下一关，跳过只放行，做过的成�
   assert.equal(step({ a: lv(9, 9, 9), b: lv(9, 9, 9), x: lv(9, 9, 9) }, 2), null);
   const both = merge(p({ a: { state: 'skipped' } }), p({ a: lv(70) }));
   assert.deepEqual([both.marks.c.a.pass, both.marks.c.a.levels], [true, [70]]);
+});
+
+test('及格线：没到 80% 不升级，记下错题等重考；过了就清掉；重练不掉级', () => {
+  let p: any;
+  connect({}, s => { p = s; });
+  const levels = () => levelsOf(p.marks.pc?.a);
+  assert.equal(finish('pc', 'a', 1, 79, 6, [2, 4]), false);
+  assert.deepEqual([levels(), againOf(p, 'pc', 'a', 1)], [[], { level: 1, n: 1, missed: [2, 4] }]);
+  finish('pc', 'a', 1, 0, 0, [1]);
+  assert.deepEqual(againOf(p, 'pc', 'a', 1), { level: 1, n: 2, missed: [1] });
+  assert.equal(finish('pc', 'a', 1, 80, 18), true);
+  assert.deepEqual([levels(), againOf(p, 'pc', 'a', 1)], [[80], undefined]);
+  // 第 2 级没过时重练第 1 级：不掉级，也不丢第 2 级的重考
+  finish('pc', 'a', 2, 50, 0, [0]);
+  assert.equal(finish('pc', 'a', 1, 20, 0, [3]), true);
+  assert.deepEqual([levels(), againOf(p, 'pc', 'a', 2)?.n], [[80], 1]);
+
+  const side = (marks: object, n: number, level = 2) => ({ marks: { c: marks }, again: { c: { a: { level, n, missed: [] } } }, xp: 0, days: [] }) as any;
+  assert.equal(merge(side({}, 1), side({}, 3)).again?.c.a.n, 3);
+  assert.equal(merge(side({}, 3), side({}, 1, 3)).again?.c.a.level, 3);
+  assert.equal(merge(side({}, 3), side({ a: { state: 'done', levels: [90, 90] } }, 1)).again?.c, undefined);
+});
+
+test('重考：带着错题出新题，只出一次，和同时在出的下一级互不覆盖', async () => {
+  const q = (statement: string) => ({ kind: 'judge' as const, statement, answer: true, explain: '' });
+  const c: Course = Course.parse(JSON.parse(readFileSync('examples/quantum-101.json', 'utf8')));
+  const k = allConcepts(c)[0];
+  k.lesson = [q('原题甲'), q('原题乙'), q('原题丙')];
+  let saved: any = null;
+  const asked: { instructions: string; prompt: string }[] = [];
+  const t = createTutor({
+    generate: async (o: any) => {
+      const i = asked.push(o);
+      await new Promise(r => setTimeout(r, 5));
+      return { steps: [{ kind: 'card', title: '换个讲法', body: 'x' }, q(`新${i}一`), q(`新${i}二`), q(`新${i}三`)] };
+    },
+    load: async () => c, save: async () => {}, loadChat: async () => [], appendChat: async () => {},
+    loadLevels: async () => structuredClone(saved), saveLevels: async (_: string, __: string, v: any) => { saved = structuredClone(v); }, concurrency: 1,
+  } as any);
+  const again = { n: 1, missed: [1, 99] };
+  const [x, y] = await Promise.all([t.level(c, k.id, 1, again), t.level(c, k.id, 1, again), t.level(c, k.id, 2)]);
+  assert.equal(x, y);
+  assert.equal(x[0].kind, 'card');
+  assert.deepEqual(Object.keys(saved.steps).sort(), ['1.1', '2']);
+  const first = asked.find(a => a.instructions.includes('重考'))!;
+  const wrong = first.prompt.split('他上次答错的题')[1];
+  assert.ok(wrong.includes('原题乙') && !wrong.includes('原题甲'));
+  assert.equal((await t.level(c, k.id, 1)).length, 3);
+  // 第二次重考：错题来自上一套重考，出过的都不再出
+  await t.level(c, k.id, 1, { n: 2, missed: [2] });
+  const second = asked.at(-1)!.prompt.split('他上次答错的题');
+  assert.ok(second[0].includes('原题甲') && second[0].includes(x[1].kind === 'judge' ? x[1].statement : '?'));
+  assert.ok(second[1].includes(x[2].kind === 'judge' ? x[2].statement : '?'));
+  assert.equal(asked.length, 3);
+});
+
+test('跳关测试：只收有效的题，题不够的关不算；考过的放行并给第 1 级，没过的留着', async () => {
+  const c: Course = Course.parse(JSON.parse(readFileSync('examples/quantum-101.json', 'utf8')));
+  const [a, b, d] = allConcepts(c);
+  const q = (statement: string) => ({ kind: 'judge' as const, statement, answer: true, explain: '' });
+  const card = { kind: 'card' as const, title: 't', body: 'x' };
+  let calls = 0;
+  let said = '';
+  const t = createTutor({
+    generate: async (o: any) => { calls++; said = o.prompt; await new Promise(r => setTimeout(r, 5)); return { parts: [
+      { concept: b.id, steps: [q('b1'), q('b2'), q('b3'), q('b4')] }, { concept: a.id, steps: [card, q('a1'), q('a2'), q('a3')] },
+      { concept: d.id, steps: [q('d1'), q('')] }, { concept: '不存在', steps: [q('z')] }] }; },
+    load: async () => c, save: async () => {}, loadChat: async () => [], appendChat: async () => {}, loadLevels: async () => null, saveLevels: async () => {}, concurrency: 1,
+  } as any);
+  const ids = [b.id, a.id, d.id];
+  const [x, y] = await Promise.all([t.exam(c, ids), t.exam(c, ids)]);
+  assert.equal(x, y);
+  assert.equal(calls, 1);
+  assert.deepEqual(x.owners, [b.id, b.id, b.id, a.id, a.id, a.id]);
+  assert.ok(x.steps.every(s => stepProblem(s) === null));
+  assert.ok(said.includes('每个知识点出 3 道题'));
+  await t.exam(c, ids);
+  assert.equal(calls, 2, '再测是新题');
+  await assert.rejects(t.exam(c, ['没有这关']));
+
+  let p: any;
+  connect({}, s => { p = s; });
+  finish(c.id, a.id, 1, 0, 0, [0]);
+  passExam(c.id, [{ id: a.id, accuracy: 100 }, { id: b.id, accuracy: 67 }], [], 16);
+  assert.equal(fruitState(p, c, a), 'skipped');
+  assert.deepEqual([levelsOf(p.marks[c.id][a.id]), againOf(p, c.id, a.id, 1)], [[100], undefined]);
+  assert.equal(p.marks[c.id][b.id], undefined);
+  assert.equal(fruitState(p, c, b), 'open');
+});
+
+const DAY = 86_400_000;
+
+test('记忆间隔：按日历隔天算，快忘时答得出就拉长，当天反复练不拉长，答错减半', () => {
+  const night = new Date(2026, 0, 1, 23, 0).getTime();
+  const m = practiced(undefined, true, night);
+  assert.equal(m.h, 1);
+  assert.equal(practiced(m, true, night + 60_000).h, 1);
+  assert.equal(practiced(m, true, night + 9 * 3_600_000).h, 2, '第二天早上就算隔了一天');
+  assert.equal(practiced({ at: night, h: 4 }, true, night + 4 * DAY).h, 8);
+  assert.equal(practiced({ at: night, h: 4 }, true, night + 40 * DAY).h, 12, '最多三倍');
+  assert.equal(practiced({ at: night, h: 4 }, false, night + 4 * DAY).h, 2);
+  assert.equal(practiced({ at: night, h: 1 }, false, night + DAY).h, 1);
+});
+
+test('复习：当天学的不催，隔天才到期，最容易忘的在前；复习不动等级；旧进度也会安排', () => {
+  const c: Course = Course.parse(JSON.parse(readFileSync('examples/quantum-101.json', 'utf8')));
+  c.id = 'rev';
+  const [a, b, d] = allConcepts(c);
+  let p: any;
+  connect({}, s => { p = s; });
+  finish('rev', a.id, 1, 100, 0);
+  finish('rev', b.id, 1, 50, 0, [1]);
+  passExam('rev', [{ id: d.id, accuracy: 100 }], [], 0);
+  const now = Date.now();
+  assert.deepEqual(due(p, c, now), []);
+  assert.deepEqual(due(p, c, now + DAY).map(x => x.id), [a.id], '没过的不用复习，考过跳关的晚一点');
+  assert.deepEqual(due(p, c, now + 3 * DAY).map(x => x.id), [a.id, d.id]);
+  assert.equal(daysLeft(p, 'rev', d.id, now), 3);
+
+  const before = JSON.stringify(p.marks.rev);
+  p.memory.rev[a.id] = { at: now - 2 * DAY, h: 2 };
+  connect(p, s => { p = s; });
+  finish('rev', a.id, 1, 0, 0);
+  assert.equal(p.memory.rev[a.id].h, 1, '重练答得差，早点再复习');
+  reviewed('rev', [{ id: d.id, accuracy: 0 }], 4);
+  assert.equal(p.memory.rev[d.id].h, 1.5);
+  assert.equal(JSON.stringify(p.marks.rev), before);
+
+  const old = { marks: { rev: { [a.id]: { state: 'done', levels: [90] }, [b.id]: { state: 'skipped' } } }, xp: 0, days: ['2026-1-2', '2026-1-10'] } as any;
+  let q: any;
+  connect(old, s => { q = s; });
+  const past = merge({ marks: {}, xp: 0, days: [] }, { ...old, memory: { rev: { [a.id]: { at: 5, h: 9 } } } });
+  assert.deepEqual(merge(past, { ...past, memory: { rev: { [a.id]: { at: 6, h: 1 } } } }).memory?.rev[a.id], { at: 6, h: 1 });
+  assert.ok(q.memory.rev[a.id].h >= 1 && !q.memory.rev[b.id]);
+});
+
+test('旧进度：打开网页时能读出来，并补上复习时间', async () => {
+  const saved = JSON.stringify({ marks: { c: { a: { state: 'done', levels: [90, 80] }, b: { state: 'skipped' } } }, xp: 7, days: ['2026-1-2', '2026-1-10'] });
+  const g = globalThis as any;
+  const had = Object.getOwnPropertyDescriptor(g, 'localStorage');
+  Object.defineProperty(g, 'localStorage', { value: { getItem: () => saved, setItem: () => {} }, configurable: true });
+  try {
+    const fresh = await import(`../src/progress.ts?${'old'}`);
+    let p: any;
+    fresh.connect({}, (s: any) => { p = s; });
+    assert.equal(p.xp, 7);
+    assert.deepEqual(p.marks.c.a.levels, [90, 80]);
+    assert.deepEqual(p.memory.c, { a: { at: new Date(2026, 0, 10).getTime(), h: 1 } });
+  } finally {
+    if (had) Object.defineProperty(g, 'localStorage', had); else delete g.localStorage;
+  }
+});
+
+test('复习出题：按学到的等级、打散混着出，考过的题下次避开，不影响其他级的题', async () => {
+  const c: Course = Course.parse(JSON.parse(readFileSync('examples/quantum-101.json', 'utf8')));
+  const [a, b, d] = allConcepts(c);
+  const saved: Record<string, any> = { [a.id]: { of: `${a.name}|${a.summary}`, steps: { 2: [] } } };
+  const prompts: string[] = [];
+  const t = createTutor({
+    generate: async (o: any) => { const n = prompts.push(o.prompt + o.instructions); return { parts: [a, b, d].map(x => ({ concept: x.id, steps: [1, 2, 3].map(i => ({ kind: 'judge', statement: `${x.id}-${n}-${i}`, answer: true, explain: '' })) })) }; },
+    load: async () => c, save: async () => {}, loadChat: async () => [], appendChat: async () => {},
+    loadLevels: async (_: string, id: string) => structuredClone(saved[id] ?? null), saveLevels: async (_: string, id: string, v: any) => { saved[id] = structuredClone(v); }, concurrency: 1,
+  } as any);
+  const x = await t.exam(c, [d.id, a.id, b.id], [3, 1, 2]);
+  assert.deepEqual(x.owners, [d.id, a.id, b.id, d.id, a.id, b.id]);
+  assert.match(prompts[0], /快忘/);
+  assert.match(prompts[0].split(`id：${d.id}`)[1].split('id：')[0], /第 3 级/);
+  assert.deepEqual(Object.keys(saved[a.id].steps).sort(), ['2', 'asked']);
+  await t.exam(c, [a.id], [1]);
+  assert.ok(prompts[1].includes(`${a.id}-1-1`) && !prompts[1].includes(`${b.id}-1-1`));
 });

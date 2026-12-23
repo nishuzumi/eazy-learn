@@ -63,14 +63,14 @@ export function Messages({ chat, thinking, nameOf, empty = '可以问任何知�
       {!chat.length && !thinking && <p className="note">{empty}</p>}
       {chat.map((m, i) => (
         <div key={i} className={`msg ${m.role}`}>
-          {m.role === 'agent' && <Fruit state="done" mood="happy" size={28} />}
+          {m.role === 'agent' && <Fruit state="done" size={26} />}
           <div>
             {m.focus && nameOf(m.focus) && <small>关于「{nameOf(m.focus)}」</small>}
             {m.text.split(/\n+/).map((p, k) => <p key={k}><Rich text={p} /></p>)}
           </div>
         </div>
       ))}
-      {thinking && <div className="msg agent busy"><Fruit state="open" mood="happy" size={28} /><div><p>{thinking}…</p></div></div>}
+      {thinking && <div className="msg agent busy"><Fruit state="open" size={26} /><div><p>{thinking}…</p></div></div>}
       <div ref={end} />
     </div>
   );

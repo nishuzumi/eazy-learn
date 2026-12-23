@@ -1,5 +1,5 @@
-import { LEVELS, type Concept } from '../shared/course.ts';
-import { gradeOf, levelsOf, STATE_NAME, useProgress, type FruitState } from './progress.ts';
+import { LEVELS, PASS, type Concept } from '../shared/course.ts';
+import { againOf, daysLeft, gradeOf, levelsOf, STATE_NAME, useProgress, type FruitState } from './progress.ts';
 
 const R = 27;
 const ROUND = 2 * Math.PI * R;
@@ -47,7 +47,9 @@ export function Badge({ level, state, size }: { level: number; state: FruitState
 
 /** 三级闯关：学完一级解锁下一级，学过的可以重来。canMore 为假时（没登录）只有第 1 级；canMake 表示没出题的关点开能现出；locked 是前面还有关没通，只能重练学过的。 */
 export function Levels({ course, concept, canMore, canMake, locked, onStart }: { course: string; concept: Concept; canMore: boolean; canMake: boolean; locked: boolean; onStart: (level: number) => void }) {
-  const done = levelsOf(useProgress().marks[course]?.[concept.id]);
+  const progress = useProgress();
+  const done = levelsOf(progress.marks[course]?.[concept.id]);
+  const left = canMore ? daysLeft(progress, course, concept.id) : null;
   return (
     <>
       <ol className="levels">
@@ -55,19 +57,22 @@ export function Levels({ course, concept, canMore, canMake, locked, onStart }: {
           const passed = i < done.length;
           const open = (!!concept.lesson || canMake) && i <= done.length && (i === 0 || canMore) && (passed || !locked);
           const now = open && !passed;
+          const todo = againOf(progress, course, concept.id, i + 1) ? (canMore ? '换题重考' : '再考一次') : '开始';
           return (
             <li key={name} className={`v${i + 1} ${passed ? 'passed' : now ? 'now' : open ? '' : 'locked'}`}>
-              <button disabled={!open} onClick={() => onStart(i + 1)} aria-label={`第 ${i + 1} 级，${name}：${passed ? '再练一遍' : now ? '开始' : '还没解锁'}`}>
+              <button disabled={!open} onClick={() => onStart(i + 1)} aria-label={`第 ${i + 1} 级，${name}：${passed ? '再练一遍' : now ? todo : '还没解锁'}`}>
                 <svg viewBox="0 0 64 64" aria-hidden="true">
                   {!open ? <path className="line" d={LOCK} /> : i === LEVELS.length - 1 ? <path d={CROWN} /> : passed ? <path className="line" d="M22 33l7 7 14-15" /> : <path d="M26 21v22l19-11Z" />}
                 </svg>
               </button>
               <b>{name}</b>
-              <small>{passed ? `${gradeOf(done[i])}，${done[i]}%` : now ? '开始' : hint}</small>
+              <small>{passed ? `${gradeOf(done[i])}，${done[i]}%` : now ? todo : hint}</small>
             </li>
           );
         })}
       </ol>
+      {done.length < LEVELS.length && <p className="note">首次答对 {PASS}% 才过级</p>}
+      {left !== null && <p className="note">{left <= 0 ? '该复习了' : left === 1 ? '明天复习' : `${left} 天后复习`}</p>}
       {!canMore && <p className="note">登录 Claude 后，学完第 1 级能继续解锁更难的题。</p>}
     </>
   );
