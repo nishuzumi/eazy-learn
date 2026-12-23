@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { splitBlanks, allConcepts, cleanPrereqs, Course, outlineOf, promptOf, stepProblem, Step, type Module, type Exercise } from '../shared/course.ts';
-import { coach, leaks } from '../shared/coach.ts';
+import { coach, leaks, toMessages } from '../shared/coach.ts';
+import type { Message } from '../shared/course.ts';
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { applyOutline, createTutor, importCopy, importNote } from '../shared/tutor.ts';
 import { draw, moduleDeps, place } from '../src/layout.ts';
 import { findMath, mendTex, renderTex } from '../src/math.ts';
@@ -442,15 +446,18 @@ test('插件：大纲能建议，选了才告诉模型用，云端版不建议',
     load: async () => structuredClone(stored), save: async (c: Course) => { stored = structuredClone(c); },
     loadChat: async () => [], appendChat: async () => {}, concurrency: 1, ...(!cloud && { installedPlugins: () => installed }),
   } as unknown as Parameters<typeof createTutor>[0]);
-  const draw = async (t: ReturnType<typeof host>) => { t.startTurn('c', { role: 'user', text: 'x' }); while (t.thinking('c')) await new Promise(r => setTimeout(r, 2)); };
+  const draw = async (t: ReturnType<typeof host>, now: string[]) => { installed = now; t.startTurn('c', { role: 'user', text: 'x' }); while (t.thinking('c')) await new Promise(r => setTimeout(r, 2)); };
 
-  await draw(host(true));
+  await draw(host(true), ['numpy']);
   assert.equal(stored.plugins, undefined);
   assert.ok(!seen.at(-1)!.includes('numpy'));
 
   stored = course([]);
   const t = host(false);
-  await draw(t);
+  await draw(t, ['别的']);
+  assert.ok(!seen.at(-1)!.includes('已安装'));
+  await draw(t, ['numpy', '别的']);
+  assert.ok(seen.at(-1)!.includes('已安装：numpy。'));
   assert.deepEqual(stored.plugins, [{ id: 'numpy' }]);
   for (const [use, has, says] of [[false, ['numpy'], '不用 numpy'], [true, ['numpy'], 'import numpy as np'], [true, [], '不用 numpy']] as [boolean, string[], string][]) {
     installed = has;
@@ -485,6 +492,40 @@ test('分享：只带创建提示词和大纲，导入后等着出题', () => {
   const full = importCopy(course);
   assert.equal(full.build.phase, 'ready');
   assert.equal(importNote(full), null);
+});
+
+test('上课时的提问记进课程的对话：标明出处，不当成创建提示词，也不挤掉关于课程的要求', async () => {
+  const c: Course = Course.parse(JSON.parse(readFileSync('examples/quantum-101.json', 'utf8')));
+  delete c.prompt;
+  const k = allConcepts(c)[0];
+  const step = k.lesson!.findIndex(s => s.kind !== 'card');
+  const q = (text: string, visit = 'v1') => ({ concept: k.id, level: 1, step, visit, state: 'open' as const, chat: [{ role: 'user' as const, text }] });
+  const pair = toMessages(c, q('给出提示'), '先想想');
+  assert.deepEqual(pair.map(m => [m.role, m.text, m.focus, m.lesson!.label, m.lesson!.visit]), [['user', '给出提示', k.id, '第 1 题', 'v1'], ['agent', '先想想', k.id, '第 1 题', 'v1']]);
+  assert.equal(promptOf(c, pair), c.topic);
+
+  // 助教知道以前问过什么；这一次的已经在对话里，不重复
+  let said = '';
+  const generate = async (o: any) => { said = o.prompt; return { reply: '好', action: 'reply', topic: '', audience: '' } as never; };
+  await coach(generate, c, q('再说说', 'v2'), undefined, pair);
+  assert.ok(said.includes('以前在这个知识点上问过：给出提示'));
+  await coach(generate, c, q('再说说', 'v1'), undefined, pair);
+  assert.ok(!said.includes('以前在这个知识点上问过'));
+
+  const chat: Message[] = [{ role: 'user', text: '我想要多一些实战' }, ...Array.from({ length: 30 }, () => pair).flat()];
+  const t = createTutor({ generate, load: async () => c, save: async () => {}, loadChat: async () => chat, appendChat: async (_: string, ...m: Message[]) => { chat.push(...m); }, concurrency: 1 } as any);
+  t.startTurn(c.id, { role: 'user', text: '这两节有什么联系' });
+  while (t.thinking(c.id)) await new Promise(r => setTimeout(r, 2));
+  assert.ok(said.includes('我想要多一些实战') && said.includes(`（上「${k.name}」第 1 题时）`));
+});
+
+test('同时往一份对话里写，谁也不丢', async () => {
+  process.env.DATA_DIR = await mkdtemp(join(tmpdir(), 'shixue-chat-'));
+  const { appendChat, loadChat } = await import('../server/store.ts');
+  await Promise.all(Array.from({ length: 20 }, (_, i) => appendChat('x', { role: 'user', text: `${i}` }, { role: 'agent', text: `${i}` })));
+  const all = await loadChat('x');
+  assert.equal(all.length, 40);
+  assert.ok(all.every((m, i) => m.text === all[i - (i % 2)].text));
 });
 
 test('填空：空挖在代码或强调中间时，两边各自成段，不影响后面的标记', () => {

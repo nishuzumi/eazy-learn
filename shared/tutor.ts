@@ -13,7 +13,7 @@ export type Host = {
   load(id: string): Promise<Course | null>;
   save(course: Course): Promise<unknown>;
   loadChat(id: string): Promise<Message[]>;
-  appendChat(id: string, message: Message): Promise<unknown>;
+  appendChat(id: string, ...messages: Message[]): Promise<unknown>;
   /** DeepTutor 之类的外部大纲来源；失败时自动退回 agent。 */
   draftOutline?(topic: string, goal: string): Promise<{ modules: unknown[] }>;
   /** 第 2、3 级的题，按学习者各存各的。 */
@@ -78,8 +78,11 @@ const OUTLINE_RULES = `你是掌握式学习的课程架构师。为学习者设
 - 前置关系要真实：学 B 必须先懂 A，才写 A 是 B 的前置，可以跨模块，也可以隔着模块。这是一张图，不是一条链：互不依赖的知识点和模块不要硬连，让学习者能选不同的路走。
 - 用学习者的语言和他已有的背景来命名、解释。
 - 修改已有的树时，只动用户要求的部分；没变的知识点原样保留 id、name 和 summary。`;
-const PLUGIN_RULES = `- 课程代码默认只用 Python 标准库。确实需要时，可以在 plugins 里建议安装插件；多数课程不需要，留空：
-${PLUGINS.map(p => `  - ${p.id}：${p.when}`).join('\n')}`;
+const pluginRules = (installed: string[]) => {
+  const has = PLUGINS.filter(p => installed.includes(p.id)).map(p => p.id);
+  return `- 课程代码默认只用 Python 标准库。确实需要时，可以在 plugins 里建议安装插件；多数课程不需要，留空：
+${PLUGINS.map(p => `  - ${p.id}：${p.when}`).join('\n')}${has.length ? `\n- 已安装：${has.join('、')}。课程内容合适时优先建议已安装的；用不上就不要建议。` : ''}`;
+};
 
 // 逐题校验：一道题格式不对，不该连累整节课。
 const Lesson = z.object({
@@ -141,7 +144,7 @@ export function createTutor(host: Host) {
   const thinking = (id: string) => busy.get(id) ?? null;
   const isBuilding = (id: string) => running.has(id);
 
-  /** 记下用户的话，并在后台让 agent 回应。调用前须确认 thinking(id) 为空。 */
+  /** 记下用户的话，并在后台让 agent 回应。调用前须确认 thinking(id) 为空。*/
   function startTurn(id: string, message: Message) {
     busy.set(id, '思考中');
     turn(id, message)
@@ -184,7 +187,7 @@ export function createTutor(host: Host) {
     }
 
     busy.set(course.id, first ? '正在生成知识图' : '正在修改知识图');
-    applyOutline(course, await host.generate({ schema: Outline, instructions: host.installedPlugins ? `${OUTLINE_RULES}\n${PLUGIN_RULES}` : OUTLINE_RULES, prompt }));
+    applyOutline(course, await host.generate({ schema: Outline, instructions: host.installedPlugins ? `${OUTLINE_RULES}\n${pluginRules(await host.installedPlugins())}` : OUTLINE_RULES, prompt }));
     if (!host.installedPlugins) delete course.plugins;
     await host.save(course);
   }
@@ -473,6 +476,8 @@ export function applyOutline(course: Course, outline: Outline) {
 }
 
 function describe(course: Course, chat: Message[], focus?: string) {
+  // 上课时的问答可能很多，分开数，免得把关于课程的要求挤掉
+  const recent = new Set([...chat.filter(m => !m.lesson).slice(-16), ...chat.filter(m => m.lesson).slice(-8)]);
   const at = allConcepts(course).find(c => c.id === focus);
   const tree = course.modules.map(m => ({
     name: m.name,
@@ -483,6 +488,6 @@ function describe(course: Course, chat: Message[], focus?: string) {
     course.prompt && `这门课是导入的，原作者的创建提示词：${course.prompt}`,
     `当前知识图：${tree.length ? JSON.stringify(tree) : '还没有'}`,
     at && `用户正在看的知识点：${at.name}（${at.summary}）`,
-    `对话：\n${chat.slice(-16).map(m => `${m.role === 'user' ? '用户' : '你'}：${m.text}`).join('\n')}`,
+    `对话：\n${chat.filter(m => recent.has(m)).map(m => `${m.role === 'user' ? '用户' : '你'}${m.lesson ? `（上「${m.lesson.name}」${m.lesson.label}时）` : ''}：${m.text}`).join('\n')}`,
   ].filter(Boolean).join('\n\n');
 }
