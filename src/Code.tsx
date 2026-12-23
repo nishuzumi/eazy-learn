@@ -1,8 +1,9 @@
-import { useContext, useEffect, useRef, useState } from 'react';
-import { Play, RotateCcw, Square, StepForward } from 'lucide-react';
+import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { LoaderCircle, Play, RotateCcw, Square, StepForward } from 'lucide-react';
 import { importedPlugins, modulesOf, pluginOf, type Plugin } from '../shared/plugins.ts';
 import { canInstall, CourseId, decline, declined, install, installed, usePlugins } from './plugins.ts';
 import { isPython } from './python/detect.ts';
+import { looksLikeStart, paint, stepsTo, type Ink as Color } from './python/paint.ts';
 import { available, Block, stop, Stopped, type Opened, type Result } from './python/kernel.ts';
 import { Button } from './ui/button.tsx';
 import { Dialog } from './ui/dialog.tsx';
@@ -11,9 +12,15 @@ type Props = { code: string; lang?: string; /** 同一节里前面的代码，�
 
 /** 代码块。是 Python 就能像 IPython 那样一条一条运行，结果显示在那一行下面。 */
 export function Code({ code, lang, before = [], locked }: Props) {
-  if (!available || locked || !isPython(code, lang)) return <pre>{code}</pre>;
+  if (!isPython(code, lang)) return <pre>{code}</pre>;
+  if (!available || locked) return <pre>{paint(code).map((parts, i) => <div key={i}><Ink parts={parts} /></div>)}</pre>;
   return <Runner key={code} code={code} before={before} />;
 }
+
+const Ink = ({ parts }: { parts: [string, Color][] }) => (parts.length ? parts.map(([text, ink], i) => (ink ? <i key={i} className={ink}>{text}</i> : text)) : ' ');
+
+/** 跑到哪里：下一步、全部，或某一行所在的那一步。 */
+type Goal = 'next' | 'all' | number;
 
 function Runner({ code, before }: { code: string; before: string[] }) {
   const [block] = useState(() => new Block(code, before));
@@ -22,8 +29,10 @@ function Runner({ code, before }: { code: string; before: string[] }) {
   const [busy, setBusy] = useState<'load' | 'run' | null>(null);
   const [note, setNote] = useState('');
   const course = useContext(CourseId);
-  /** 等学习者决定装不装；all 是他点的哪个按钮。 */
-  const [asking, setAsking] = useState<{ plugins: Plugin[]; all: boolean } | null>(null);
+  /** 等管理员决定装不装；goal 是他原本要跑到哪里。 */
+  const [asking, setAsking] = useState<{ plugins: Plugin[]; goal: Goal } | null>(null);
+  const texts = useMemo(() => code.split('\n'), [code]);
+  const lines = useMemo(() => paint(code), [code]);
   const alive = useRef(true);
   // 离开时还在跑的话要停掉，不然死循环会一直占着 CPU
   const running = useRef(false);
@@ -35,27 +44,34 @@ function Runner({ code, before }: { code: string; before: string[] }) {
   const units = opened?.units ?? [];
   const finished = !!opened && results.length >= units.length;
 
-  const run = async (all: boolean) => {
+  const run = async (goal: Goal) => {
     if (running.current) return;
     // 只问能安装的人；其他人照常运行，到导入那一行再说明
     const plugins = !canInstall() ? [] : importedPlugins([...before, code]).filter(p => !installed().includes(p.id) && !declined(course).includes(p.id));
-    if (plugins.length) return setAsking({ plugins, all });
+    if (plugins.length) return setAsking({ plugins, goal });
     running.current = true;
     setNote('');
     setBusy('load');
-    const done = [...results];
+    let done = [...results];
+    // 点的是跑过的步骤：清空变量，从头跑到那里，后面的结果一起清掉
+    if (typeof goal === 'number' && opened && stepsTo(opened.units, goal) <= done.length) {
+      block.close();
+      done = [];
+      setResults([]);
+    }
     try {
       const fresh = await block.open(done.length, modulesOf(installed()));
       if (!alive.current) return;
-      const now = opened ?? fresh!;
+      const now = fresh ?? opened!;
       setOpened(now);
       setBusy('run');
-      while (done.length < now.units.length) {
+      const total = goal === 'all' ? now.units.length : goal === 'next' ? Math.min(done.length + 1, now.units.length) : stepsTo(now.units, goal);
+      while (done.length < total) {
         const result = await block.step(done.length);
         if (!alive.current) return;
         done.push(result);
         setResults([...done]);
-        if (!all || result.error) break;
+        if (result.error) break;
       }
     } catch (e) {
       if (!alive.current) return;
@@ -69,26 +85,37 @@ function Runner({ code, before }: { code: string; before: string[] }) {
   const reset = () => { block.close(); setResults([]); setOpened(null); setNote(''); };
 
   const answer = async (yes: boolean) => {
-    const { plugins, all } = asking!;
+    const { plugins, goal } = asking!;
     const ids = plugins.map(p => p.id);
     setAsking(null);
     if (yes) {
       try { await install(ids); } catch (e) { return setNote(e instanceof Error ? e.message : String(e)); }
     } else decline(course, ids);
-    void run(all);
+    void run(goal);
   };
 
   const next = units[results.length];
   return (
     <div className="runner">
       <pre>
-        {code.split('\n').map((text, i) => {
+        {lines.map((parts, i) => {
           const line = i + 1;
-          const n = units.findIndex(([, end]) => end === line);
+          const n = units.findIndex(([start, end]) => start <= line && line <= end);
+          const first = opened ? units[n]?.[0] === line : looksLikeStart(texts[i]);
+          const state = busy && n === results.length ? 'now' : results[n] ? (results[n].error ? 'failed' : 'ran') : '';
           return (
             <div key={i}>
-              <div className={`row ${next && line >= next[0] && line <= next[1] ? 'next' : ''}`}>{text || ' '}</div>
-              {results[n] && <Output result={results[n]} onInstall={id => { install([id]).then(reset, e => setNote(e.message)); }} />}
+              <div className={`row ${next && n === results.length ? 'next' : ''}`}>
+                <span className="gutter">
+                  {first && !opened?.error && (
+                    <button type="button" className={state} disabled={!!busy} title="运行到这里" aria-label={`运行到第 ${line} 行`} onClick={() => run(line)}>
+                      {state === 'now' ? <LoaderCircle /> : <>{results[n] && <span>{n + 1}</span>}<Play /></>}
+                    </button>
+                  )}
+                </span>
+                <span className="text" style={{ '--indent': texts[i].search(/\S|$/) } as CSSProperties}><Ink parts={parts} /></span>
+              </div>
+              {results[n] && units[n][1] === line && <Output result={results[n]} onInstall={id => { install([id]).then(reset, e => setNote(e.message)); }} />}
             </div>
           );
         })}
@@ -100,8 +127,8 @@ function Runner({ code, before }: { code: string; before: string[] }) {
           : finished
             ? <Button variant="secondary" size="sm" onClick={reset}><RotateCcw />重置</Button>
             : <>
-                <Button variant="secondary" size="sm" onClick={() => run(false)}><StepForward />逐行运行</Button>
-                <Button variant="ghost" size="sm" onClick={() => run(true)}><Play />全部运行</Button>
+                <Button variant="secondary" size="sm" onClick={() => run('next')}><StepForward />逐行运行</Button>
+                <Button variant="ghost" size="sm" onClick={() => run('all')}><Play />全部运行</Button>
                 {results.length > 0 && <Button variant="ghost" size="sm" onClick={reset}><RotateCcw />重置</Button>}
               </>}
         <span className="note" role="status">{busy === 'load' ? '正在加载 Python' : busy ? '运行中' : note}</span>

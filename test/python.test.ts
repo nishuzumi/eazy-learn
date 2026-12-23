@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { loadPyodide } from 'pyodide';
 import { allConcepts, codeBefore, Course, type Step } from '../shared/course.ts';
 import { importedPlugins, mergePicks, pending } from '../shared/plugins.ts';
+import { looksLikeStart, paint, stepsTo } from '../src/python/paint.ts';
 import { isPython } from '../src/python/detect.ts';
 
 const py = await loadPyodide();
@@ -70,4 +71,17 @@ test('插件：只问没问过的，列表外的不要；后来装了就直接�
   const at = (use: boolean | undefined, installed: string[]) => { const p = pending([{ id: 'numpy', use }], installed); return [p.turnOn.length, p.ask.length]; };
   assert.deepEqual([at(undefined, []), at(undefined, ['numpy']), at(false, []), at(false, ['numpy']), at(true, [])], [[0, 1], [1, 0], [0, 0], [1, 0], [0, 0]]);
   assert.deepEqual(pending(undefined, ['numpy']), { turnOn: [], ask: [] });
+});
+
+test('高亮：不改动代码内容，跨行字符串逐行上色；运行到某一行要跑几步', () => {
+  const tricky = 'def f(x):\n  """说明 # 不是注释\n  第二行"""\n  return f"{x}" + \'a\\\'b\'  # 注释 "x"\n\nks = [1.5e3, 0xFF, x1]\nprint(f(2))\ns = "没写完';
+  for (const code of [tricky, '', '\n', 'a\n\nb', '变量 = 1']) assert.equal(paint(code).map(l => l.map(([t]) => t).join('')).join('\n'), code);
+  const inks = paint(tricky).map(l => l.filter(([, ink]) => ink).map(([t, ink]) => `${ink}:${t}`));
+  assert.deepEqual(inks[0], ['key:def', 'fn:f']);
+  assert.deepEqual(inks[2], ['str:  第二行"""']);
+  assert.deepEqual(inks[3].slice(1), ['str:f"{x}"', "str:'a\\'b'", 'com:# 注释 "x"']);
+  assert.deepEqual(inks[5], ['num:1.5e3', 'num:0xFF']);
+  assert.deepEqual(['x = 1', '  y', '# c', ')', 'else:', 'elsewhere = 1', '@d', ''].map(looksLikeStart), [true, false, false, false, false, true, true, false]);
+  const units: [number, number][] = [[1, 1], [3, 5], [6, 6]];
+  assert.deepEqual([1, 2, 3, 4, 6, 9].map(l => stepsTo(units, l)), [1, 1, 2, 2, 3, 3]);
 });

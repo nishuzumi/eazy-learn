@@ -15,7 +15,7 @@
 本地版在 Linux 和 macOS（Node 24）上跑通过，Windows 还没试过。请先在用户的机器上走一遍：
 
 1. `node -v` 要 22 以上；`claude` 已登录。
-2. `npm install`，`npm test`（应为 59 个通过），`npm start`。
+2. `npm install`，`npm test`（应为 60 个通过），`npm start`。
 3. 浏览器自动打开后，新建一门课，出题，做完一关的第 1 级，确认能接着进第 2 级。
 4. 重启服务，确认课程和进度还在（`data/`）。
 
@@ -46,7 +46,7 @@
 - **分享码**：别人分享的课在界面里的 id 是 `s-<小写的码>`（`shared/share.ts`），链接就是 `/#read-s-<码>`，进度和题目也按它存，不会和自己的课混。分享的内容由服务器从库里取，并去掉 `topic` 和 `audience`，因为那是从用户的对话里总结的。取课接口不用登录，只对输错的计次数。
 - **网站版计划**：第 1 步登录、数据库、直连模型（已上线）；第 2 步分享码（已上线）；第 3 步网页和本地版配对，好用上 Claude Code 和 http 地址。部署用 Railway 加它自带的 Postgres（用户已有 Railway，不用 Vercel 和 Neon）。
 - **线上入口**：`site/server.ts`，配置检查在 `site/config.ts`。构建和启动命令填在 Railway 的服务设置里（见 README），不能漏：默认会跑 `npm start`，那是本地版。不要用 `railway.json`：已被 Railway 弃用，新服务不读它；替代品是 `.railway/railway.ts`，只有一个服务，暂时用不上。限流按 `X-Real-IP` 认访客，换平台时要改 `ipHeader`。用 Docker 里的 Postgres 17 和干净安装的副本跑通过，2026-12-23 已部署到 Railway 的 `eazy-learn` 项目，网址见 README；推送 `main` 会自动更新线上网站。用户要求测试用的 Postgres 放 Docker，不装在本机。
-- **运行代码**（`src/Code.tsx`、`src/python/`、`public/python.html`）：用 Pyodide。课程可能是别人分享的，所以代码跑在 `sandbox="allow-scripts"` 的 iframe 里的 Worker 中，碰不到密钥和登录状态。不要加 `allow-same-origin`，也不要放宽那一页的 CSP。sandbox 里开不了 module Worker，所以用 classic 的。Python 本体由自己的网站提供，numpy 等库从 jsDelivr 下载；qiskit 没有浏览器版。标准库以外的库都由插件提供，没装就不下载。云端版打包成一个 HTML，放不下 Python，由 `none.ts` 顶替。线上的响应头禁止任何网页嵌入，只给 `/python.html` 放宽到同源（`site/pages.ts`），去掉就运行不了。只在 Chromium 里试过。
+- **运行代码**（`src/Code.tsx`、`src/python/`、`public/python.html`）：用 Pyodide。课程可能是别人分享的，所以代码跑在 `sandbox="allow-scripts"` 的 iframe 里的 Worker 中，碰不到密钥和登录状态。不要加 `allow-same-origin`，也不要放宽那一页的 CSP。sandbox 里开不了 module Worker，所以用 classic 的。Python 本体由自己的网站提供，numpy 等库从 jsDelivr 下载；qiskit 没有浏览器版。标准库以外的库都由插件提供，没装就不下载。云端版打包成一个 HTML，放不下 Python，由 `none.ts` 顶替。线上的响应头禁止任何网页嵌入，只给 `/python.html` 放宽到同源（`site/pages.ts`），去掉就运行不了。点行首按钮是运行到那一步；点已经跑过的，会清空这段代码的变量，从头跑到那里。语法高亮是自己写的（`src/python/paint.ts`），只管颜色。只在 Chromium 里试过。
 - **插件**（`shared/plugins.ts`、`src/plugins.ts`）：第一版只有 NumPy，只收官方内置的，不要让模型或课程文件带来列表外的库。只有管理员能安装和卸载，对所有人生效（用户要求）：本地版是主人，存在 `data/plugins.json`；网站版是 `ADMIN_EMAILS` 里验证过的邮箱，存在 `plugins` 表。普通用户没有入口也不会被问，登录并设好模型就能创建课程，没装插件就用标准库出题。「安装」只是允许使用，首次运行时才在各自浏览器里下载。一门课出题用不用，记在课程的 `plugins` 里：`use` 没有值是还没问过。大纲可以建议插件，没装时出题前问管理员一次，装了就直接用；选了不用的课，之后在设置里装上，新出的题就会用。运行到用它的代码而没装时，管理员会被问，选「暂不安装」后这门课不再弹窗；其他人看到「请联系管理员安装」。导出的课程文件只带插件名，不带选择（`outlineOf`），对方生成题目前会再问。云端版不能运行代码，不给 `installedPlugins` 就不会建议插件。出题要求在 `shared/tutor.ts` 的 `codeRule`，没用插件就只让用标准库。
 - **几个版本共用界面**：`src/api.ts`（本地）和 `src/cloud.ts`（云端）的导出类型必须一致，有测试用类型检查把关。`npm test` 不做类型检查，所以改完还要跑 `npx tsc --noEmit`。
 - **旧数据要能继续读**：课程格式 `shixue-course@1`，进度 `shixue:progress:v1`。没有 `levels` 的旧进度算学完第 1 级。

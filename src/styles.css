@@ -254,11 +254,32 @@ summary { cursor: pointer; font-weight: 700; } .station > details { border-top: 
 .term { padding: 0 3px; font-weight: 850; color: var(--act); border-bottom: 3px dotted currentColor; line-height: 1.4; }
 /* 能逐行运行的代码 */
 .runner { display: grid; gap: 10px; }
-.runner pre { padding-inline: 0; } .runner pre > div { min-width: max-content; }
-.runner .row { padding: 0 18px 0 15px; border-left: 3px solid transparent; }
-.runner .row.next { border-color: #ffc24a; background: #ffffff14; }
-.runner .out { margin: 2px 0 6px 18px; padding-left: 12px; border-left: 2px solid #ffffff30; color: #a5dcb4; white-space: pre-wrap; overflow-wrap: anywhere; width: min(560px, 74vw); }
+pre i { font-style: normal; } pre .com { color: #a8948a; } pre .str { color: #b5d99c; } pre .num { color: #ffb37a; } pre .key { color: #ff9db6; } pre .fn { color: #8fd0f0; }
+/* 所有行一样宽，左边的按钮和输出在横向滚动时才能一直留在原位 */
+.runner pre { display: grid; grid-template-columns: minmax(max-content, 1fr); padding: 10px 0; }
+.runner .row { display: flex; padding-right: 18px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+/* 左边一列：没跑的是运行按钮，跑过的是序号，指到时变回按钮；横向滚动时留在原位 */
+.runner .gutter { position: sticky; left: 0; z-index: 1; flex: none; width: 44px; margin-right: 6px; background: #2b1d18; }
+.runner .gutter button { display: grid; place-items: center; width: 100%; height: 100%; min-height: 23px; color: #fbeee4; font: inherit; font-size: 12px; opacity: .45; }
+.runner .gutter button > * { grid-area: 1 / 1; } .runner .gutter svg { width: 13px; height: 13px; fill: currentColor; }
+.runner .gutter button.now svg { fill: none; animation: spin 1s linear infinite; } .runner .gutter button.now { opacity: 1; color: #ffc24a; }
+.runner .gutter .ran, .runner .gutter .failed { opacity: 1; color: #a5dcb4; } .runner .gutter .failed { color: #ff9db6; }
+.runner .gutter :is(.ran, .failed) svg { opacity: 0; }
+.runner .gutter button:is(:hover, :focus-visible):not(:disabled) { opacity: 1; color: #ffc24a; } .runner .gutter button:is(:hover, :focus-visible):not(:disabled) span { opacity: 0; } .runner .gutter button:is(:hover, :focus-visible):not(:disabled) svg { opacity: 1; }
+.runner .row.next { background: #ffffff14; } .runner .row.next .gutter { box-shadow: inset 3px 0 #ffc24a; }
+.runner .out { position: sticky; left: 50px; margin: 4px 14px 8px 50px; padding: 6px 12px; border-radius: 8px; background: #ffffff0d; color: #a5dcb4; white-space: pre-wrap; overflow-wrap: anywhere; width: min(520px, 66vw); }
 .runner .out b { font-weight: inherit; color: #ffc24a; } .runner .out .bad { color: #ff9db6; } .runner .out .bad button { color: inherit; padding-block: 0; }
+/* 手机上不显示序号，跑过的按钮变色；长代码换行，续行比原来的缩进再多两格 */
+@media (max-width: 760px) {
+  .runner pre { grid-template-columns: minmax(0, 1fr); font-size: 13px; }
+  .runner .row { padding-right: 12px; }
+  .runner .gutter { width: 30px; margin-right: 2px; }
+  .runner .gutter button { align-items: start; } .runner .gutter svg { height: 1.65em; font-size: 13px; }
+  .runner .gutter button span { display: none; } .runner .gutter :is(.ran, .failed) svg { opacity: 1; }
+  .runner .text { flex: 1; min-width: 0; padding-left: calc((var(--indent) + 2) * 1ch); text-indent: calc((var(--indent) + 2) * -1ch); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .runner .out { position: static; width: auto; margin: 4px 12px 8px 32px; padding: 6px 10px; }
+}
 .runner .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .card aside { display: flex; align-items: center; gap: 14px; }
 .card aside p { padding: 12px 18px; border-radius: 18px; background: var(--field); }
