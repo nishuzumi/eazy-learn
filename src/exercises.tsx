@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Exercise } from '../shared/course.ts';
+import { splitBlanks } from '../shared/course.ts';
 import { Code } from './Code.tsx';
 import { Rich } from './Rich.tsx';
 
@@ -71,7 +72,7 @@ function JudgeView({ step, locked, onVerdict }: Props<'judge'>) {
 function ClozeView({ step, locked, onVerdict }: Props<'cloze'>) {
   const bank = useShuffled(() => [...step.answers, ...step.distractors]);
   const [slots, setSlots] = useState<(number | null)[]>(step.answers.map(() => null));
-  const parts = step.text.split('___');
+  const parts = splitBlanks(step.text);
   const change = (next: (number | null)[]) => {
     setSlots(next);
     onVerdict(next.includes(null) ? null : next.every((b, i) => bank[b!] === step.answers[i]));

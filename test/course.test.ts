@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { allConcepts, cleanPrereqs, Course, outlineOf, promptOf, stepProblem, Step, type Module, type Exercise } from '../shared/course.ts';
+import { splitBlanks, allConcepts, cleanPrereqs, Course, outlineOf, promptOf, stepProblem, Step, type Module, type Exercise } from '../shared/course.ts';
 import { coach, leaks } from '../shared/coach.ts';
 import { applyOutline, createTutor, importCopy, importNote } from '../shared/tutor.ts';
 import { draw, moduleDeps, place } from '../src/layout.ts';
@@ -485,4 +485,11 @@ test('分享：只带创建提示词和大纲，导入后等着出题', () => {
   const full = importCopy(course);
   assert.equal(full.build.phase, 'ready');
   assert.equal(importNote(full), null);
+});
+
+test('填空：空挖在代码或强调中间时，两边各自成段，不影响后面的标记', () => {
+  assert.deepEqual(splitBlanks('检查式是 `abs(sum(___ for a in s) - 1) < 1e-9`。当 `s = [0.6, 0.8j]` 时（Python 中 `j` 是虚数单位），结果是 ___。'),
+    ['检查式是 `abs(sum(`', '` for a in s) - 1) < 1e-9`。当 `s = [0.6, 0.8j]` 时（Python 中 `j` 是虚数单位），结果是 ', '。']);
+  assert.deepEqual(splitBlanks('`___`、`f(___, ___)`、`a**2 + b**___`'), ['', '、`f(`', '`, `', '`)`、`a**2 + b**`', '']);
+  assert.deepEqual(splitBlanks('**先 `x = ___` 再说** 落单的 ` 不管 ___'), ['**先 `x = `**', '** 再说** 落单的 ` 不管 ', '']);
 });

@@ -144,6 +144,13 @@ export const outlineOf = (c: Course, prompt: string): Course => ({
   build: { phase: 'draft', message: '' },
 });
 
+/** 按空切开。空挖在 `代码` 或 **强调** 中间时，每段各自补全标记，不然反引号会跨段配错。 */
+export const splitBlanks = (text: string): string[] => closeMarks(text).split('___');
+const closeMarks = (text: string): string => text.replace(/`([^`]+)`|\*\*([^*]+)\*\*/g, (raw, code?: string, strong?: string) => {
+  if (!raw.includes('___')) return raw;
+  const mark = code ? '`' : '**';
+  return (code ?? closeMarks(strong!)).split('___').map(t => (t.trim() ? mark + t + mark : t)).join('___');
+});
 export const blanks = (text: string) => text.split('___').length - 1;
 
 /** 模型偶尔会出「无解」的题。返回 null 表示没问题，否则返回原因。 */
