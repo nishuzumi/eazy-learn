@@ -6,6 +6,7 @@ import { serve } from '@hono/node-server';
 import { PGlite } from '@electric-sql/pglite';
 import { PGliteDialect } from 'kysely';
 import { createSite } from './app.ts';
+import { readAdmins } from './config.ts';
 import { resend } from './mail.ts';
 import { pages } from './pages.ts';
 
@@ -25,6 +26,7 @@ const { app, migrate } = createSite({
   dialect: new PGliteDialect({ pglite: new PGlite(join(DIR, 'db')) }),
   url: `http://localhost:${PORT}`,
   secret,
+  admins: readAdmins(process.env.ADMIN_EMAILS),
   ...(clientId && clientSecret && { github: { clientId, clientSecret } }),
   sendLink: RESEND_API_KEY && MAIL_FROM ? resend(RESEND_API_KEY, MAIL_FROM) : async (email, link) => console.log(`${email} 的登录链接：${link}`),
 });

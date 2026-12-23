@@ -20,8 +20,8 @@ export type Host = {
   loadLevels(id: string, concept: string): Promise<MoreLevels | null>;
   saveLevels(id: string, concept: string, levels: MoreLevels): Promise<unknown>;
   concurrency: number;
-  /** 界面不能运行代码（云端版），不要建议插件。 */
-  noPlugins?: boolean;
+  /** 现在装着哪些插件。不给表示界面不能运行代码（云端版），不要建议插件。 */
+  installedPlugins?(): string[] | Promise<string[]>;
 };
 
 /** 一份题出到哪了：made 是已经写完几步，total 是大约几步。还在构思时 made 为 0、writing 为假。 */
@@ -87,19 +87,19 @@ const Lesson = z.object({
 });
 
 /** 界面能在浏览器里逐行运行 Python（Pyodide），所以代码要真能跑。 */
-const codeRule = (course: Course) => {
-  const libs = usedPlugins(course.plugins).map(p => p.how).join('；');
+const codeRule = (course: Course, installed: string[]) => {
+  const libs = usedPlugins(course.plugins, installed).map(p => p.how).join('；');
   return `- 学习者可以在页面里逐行运行 Python 代码。主题没有限定语言时，代码一律用 Python；主题本身是别的语言或工具时，用它自己的。Python 代码要能直接运行：${libs ? `可以用标准库和这些库：${libs}；不用其他第三方库` : '只用标准库，不用 numpy 等第三方库'}，不读写文件、不联网、不画图；用到的变量和函数在这段代码里定义好。每段代码都用 lang 写明语言。`;
 };
 
-const lessonRules = (course: Course) => `你是互动微课设计师。为一个知识点设计一节 5 分钟的闯关课，靠做题学会，不靠长文。
+const lessonRules = (course: Course, installed: string[]) => `你是互动微课设计师。为一个知识点设计一节 5 分钟的闯关课，靠做题学会，不靠长文。
 - 共 7-8 步：2-3 张 card 与 5 道题交错排列。第一步是 card，先讲后考，题目只考已讲过的内容或合理的一步推理。
 - 5 道题至少用 4 种题型。只有答案天然是数值时才用 slider；只有顺序唯一时才用 order。
 - 由易到难。干扰项要对应真实的常见误解，不要凑数。
 - 紧扣学习者的背景打比方，但比方若有失真要点明。
 - 事实、公式、代码必须正确。没把握就换一个角度出题。
 - 数学式子（哪怕只有一个根号或上下标）写成 LaTeX，用单个 $ 包住，如 $\\frac{1}{\\sqrt{2}}|0\\rangle$；JSON 里的反斜杠要转义。代码片段和填空的 ___ 不要放进公式里。代码不超过 8 行。
-${codeRule(course)}
+${codeRule(course, installed)}
 - 正文标记只有 [[术语]]、\`代码\`、**强调** 和 $公式$，不要其他 markdown。`;
 
 const HARDER: Record<number, string> = {
@@ -119,13 +119,13 @@ const EXAM_INTRO = '你是出题老师。学习者说自己已经会了下面这
 const REVIEW_INTRO = `你是出题老师。学习者以前学过下面这些知识点，现在可能快忘了。出一组复习题，让他不看资料把关键的东西想起来。
 - 难度跟着他学到的等级：第 1 级考核心概念的理解，第 2 级考换个场景能不能用，第 3 级考综合和易错点。不要超出那一级。
 - 每道题几十秒能做完，要考最要紧、最容易忘的那一点。`;
-const examRules = (course: Course) => `- 全部是题，不要 card。每个知识点的题放在一起，按给出的顺序。
+const examRules = (course: Course, installed: string[]) => `- 全部是题，不要 card。每个知识点的题放在一起，按给出的顺序。
 - 考运用，不考背定义：给一个新场景、新数据或新代码，会的人能很快答出，只是听说过的人答不出。不要靠繁琐计算制造难度。
 - 题型要混着用，少用判断题，免得靠猜就能过。只有答案天然是数值时才用 slider；只有顺序唯一时才用 order。
 - 干扰项要对应真实的常见误解。题目之间不要互相泄露答案。
 - 事实、公式、代码必须正确。没把握就换一个角度出题。
 - 数学式子（哪怕只有一个根号或上下标）写成 LaTeX，用单个 $ 包住，如 $\\frac{1}{\\sqrt{2}}|0\\rangle$；JSON 里的反斜杠要转义。代码片段和填空的 ___ 不要放进公式里。代码不超过 8 行。
-${codeRule(course)}
+${codeRule(course, installed)}
 - 正文标记只有 \`代码\`、**强调** 和 $公式$，不要其他 markdown。`;
 
 const RETAKE = `这是没到及格线后的重考，要换一套新题。
@@ -184,8 +184,8 @@ export function createTutor(host: Host) {
     }
 
     busy.set(course.id, first ? '正在生成知识图' : '正在修改知识图');
-    applyOutline(course, await host.generate({ schema: Outline, instructions: host.noPlugins ? OUTLINE_RULES : `${OUTLINE_RULES}\n${PLUGIN_RULES}`, prompt }));
-    if (host.noPlugins) delete course.plugins;
+    applyOutline(course, await host.generate({ schema: Outline, instructions: host.installedPlugins ? `${OUTLINE_RULES}\n${PLUGIN_RULES}` : OUTLINE_RULES, prompt }));
+    if (!host.installedPlugins) delete course.plugins;
     await host.save(course);
   }
 
@@ -274,11 +274,12 @@ export function createTutor(host: Host) {
     const before = allConcepts(course);
     const learned = before.slice(0, before.indexOf(c)).map(x => x.name);
     const at = progress.get(`${course.id}/${c.id}/${setName(level, retake?.n)}`);
+    const installed = (await host.installedPlugins?.()) ?? [];
     const { steps } = await host.generate({
       schema: Lesson,
       // 每一步都有一个 kind；看到下一个，说明上一个写完了
       onText: count(at),
-      instructions: [lessonRules(course), HARDER[level], retake && RETAKE].filter(Boolean).join('\n\n'),
+      instructions: [lessonRules(course, installed), HARDER[level], retake && RETAKE].filter(Boolean).join('\n\n'),
       prompt: `课程：${course.title}（${course.topic}）
 学习者：${course.audience}
 已学过：${learned.join('、') || '无'}
@@ -360,10 +361,11 @@ export function createTutor(host: Host) {
         const saved = await stored(course, c).catch((): MoreLevels['steps'] => ({}));
         return [...(c.lesson ?? []), ...Object.values(saved).flat()].flatMap(s => (s.kind === 'card' ? [] : [readable(s).ask])).slice(-30);
       }));
+      const installed = (await host.installedPlugins?.()) ?? [];
       const { parts } = await host.generate({
         schema: ExamPaper,
         onText: count(progress.get(key)),
-        instructions: `${review ? REVIEW_INTRO : EXAM_INTRO}\n${examRules(course)}`,
+        instructions: `${review ? REVIEW_INTRO : EXAM_INTRO}\n${examRules(course, installed)}`,
         prompt: `课程：${course.title}（${course.topic}）
 学习者：${course.audience}
 每个知识点出 ${per} 道题。

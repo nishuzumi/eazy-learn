@@ -28,7 +28,8 @@ export type Platform = {
   /** 把平台自己的错误换成能给人看的话。 */
   explain: (e: unknown) => Error;
   needLogin: string;
-  noPlugins?: boolean;
+  /** 现在装着哪些插件；不能运行代码的平台不给。 */
+  installedPlugins?: () => string[];
   /** 凭分享码取别人的课。给了就支持分享码。 */
   fetchShared?: (code: string) => Promise<unknown>;
 };
@@ -145,7 +146,7 @@ const host: Host = {
     await write(db, `${at}/levels/${key}`, value);
   },
   concurrency: 2,
-  noPlugins: platform.noPlugins,
+  installedPlugins: platform.installedPlugins,
 };
 const { thinking, isBuilding, startTurn, startBuild, choosePlugins: choose, view, level, exam, levelProgress } = createTutor(host);
 

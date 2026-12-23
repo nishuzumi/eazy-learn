@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { tidyUrl, type Found } from '../shared/detect.ts';
 import { EFFORTS, effortsOf, ENGINES, PROTOCOLS, settingsProblem, urlProblem, type Engine, type SettingsInput, type SettingsView } from '../shared/settings.ts';
 import { PLUGINS } from '../shared/plugins.ts';
-import { install, uninstall, useInstalled } from './plugins.ts';
+import { install, uninstall, usePlugins } from './plugins.ts';
 import { ModelPicker } from './ModelPicker.tsx';
 import { backup, detectModels, getSettings, saveFile, saveSettings, signOut, testSettings } from './api.ts';
 import { always, setAlways } from './motion.ts';
@@ -143,7 +143,7 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
             </Tabs>
           </div>
 
-          <div className="field"><b>插件</b><Plugins /></div>
+          <Plugins shared={!!s.web} onError={text => setSaid({ ok: false, text })} />
 
           <div className="acts settings-more">
             {s.web
@@ -164,16 +164,24 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
   );
 }
 
-/** 马上生效，不用点保存。 */
-function Plugins() {
-  const has = useInstalled();
-  return PLUGINS.map(p => {
-    const on = has.includes(p.id);
-    return (
-      <div key={p.id} className="plugin">
-        <span><b>{p.name}</b><small>{p.about}</small></span>
-        <Button type="button" variant="secondary" size="sm" aria-label={`${on ? '卸载' : '安装'} ${p.name}`} onClick={() => (on ? uninstall(p.id) : install([p.id]))}>{on ? '卸载' : '安装'}</Button>
-      </div>
-    );
-  });
+/** 只给能安装的人看。马上生效，不用点保存。 */
+function Plugins({ shared, onError }: { /** 网站版：影响所有用户。 */ shared: boolean; onError: (text: string) => void }) {
+  const { installed, canInstall } = usePlugins();
+  const [busy, setBusy] = useState(false);
+  if (!canInstall) return null;
+  const change = (job: Promise<void>) => { setBusy(true); void job.catch(e => onError(e.message)).finally(() => setBusy(false)); };
+  return (
+    <div className="field"><b>插件</b>
+      {PLUGINS.map(p => {
+        const on = installed.includes(p.id);
+        return (
+          <div key={p.id} className="plugin">
+            <span><b>{p.name}</b><small>{p.about}</small></span>
+            <Button type="button" variant="secondary" size="sm" disabled={busy} aria-label={`${on ? '卸载' : '安装'} ${p.name}`} onClick={() => change(on ? uninstall(p.id) : install([p.id]))}>{on ? '卸载' : '安装'}</Button>
+          </div>
+        );
+      })}
+      {shared && <small>仅管理员可见，对所有用户生效</small>}
+    </div>
+  );
 }

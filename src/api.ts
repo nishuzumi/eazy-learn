@@ -5,7 +5,7 @@ import type { Endpoint, SettingsInput, SettingsView } from '../shared/settings.t
 import { connect, type Store } from './progress.ts';
 import type { Again, Exam, Step, Course, Listed, Session } from '../shared/course.ts';
 
-export type Status = { canCreate: boolean; canAsk: boolean; canPublish: boolean; planner?: string; /** 现在用谁来生成；没有就是不能在这里改。 */ engine?: string; /** 网站版没登录：只能看和学，不能生成，进度不保存。 */ guest?: boolean; /** 能用分享码。 */ codes?: boolean };
+export type Status = { canCreate: boolean; canAsk: boolean; canPublish: boolean; planner?: string; /** 现在用谁来生成；没有就是不能在这里改。 */ engine?: string; /** 网站版没登录：只能看和学，不能生成，进度不保存。 */ guest?: boolean; /** 能用分享码。 */ codes?: boolean; /** 已安装的插件。 */ plugins?: string[]; /** 能安装和卸载插件：本地版是主人，网站版是管理员。 */ canInstall?: boolean };
 /** 我的课有没有分享码；stale 表示分享之后课程又改过。 */
 export type ShareState = { code: string | null; stale: boolean };
 export type Example = Pick<Course, 'id' | 'title' | 'audience'>;
@@ -44,6 +44,9 @@ export const ask = (id: string, q: Ask) => call<{ reply: string }>('POST', `/cou
 export const removeCourse = (id: string) => call<Ref>('DELETE', `/courses/${id}`);
 export const openExample = (id: string) => call<Ref>('POST', `/examples/${id}`);
 export const importCourse = (course: unknown) => call<Ref>('POST', '/import', course);
+
+/** 安装或卸载插件，返回现在装着的。 */
+export const setPlugin = (id: string, on: boolean) => call<{ installed: string[] }>('PUT', `/settings/plugins/${id}`, { on }).then(r => r.installed);
 
 export const getSettings = () => call<SettingsView>('GET', '/settings');
 export const saveSettings = (s: SettingsInput) => call<SettingsView>('PUT', '/settings', s);

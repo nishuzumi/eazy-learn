@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { Play, RotateCcw, Square, StepForward } from 'lucide-react';
 import { importedPlugins, modulesOf, pluginOf, type Plugin } from '../shared/plugins.ts';
-import { CourseId, decline, declined, install, installed, useInstalled } from './plugins.ts';
+import { canInstall, CourseId, decline, declined, install, installed, usePlugins } from './plugins.ts';
 import { isPython } from './python/detect.ts';
 import { available, Block, stop, Stopped, type Opened, type Result } from './python/kernel.ts';
 import { Button } from './ui/button.tsx';
@@ -37,7 +37,8 @@ function Runner({ code, before }: { code: string; before: string[] }) {
 
   const run = async (all: boolean) => {
     if (running.current) return;
-    const plugins = importedPlugins([...before, code]).filter(p => !installed().includes(p.id) && !declined(course).includes(p.id));
+    // 只问能安装的人；其他人照常运行，到导入那一行再说明
+    const plugins = !canInstall() ? [] : importedPlugins([...before, code]).filter(p => !installed().includes(p.id) && !declined(course).includes(p.id));
     if (plugins.length) return setAsking({ plugins, all });
     running.current = true;
     setNote('');
@@ -67,11 +68,13 @@ function Runner({ code, before }: { code: string; before: string[] }) {
   };
   const reset = () => { block.close(); setResults([]); setOpened(null); setNote(''); };
 
-  const answer = (yes: boolean) => {
+  const answer = async (yes: boolean) => {
     const { plugins, all } = asking!;
     const ids = plugins.map(p => p.id);
-    if (yes) install(ids); else decline(course, ids);
     setAsking(null);
+    if (yes) {
+      try { await install(ids); } catch (e) { return setNote(e instanceof Error ? e.message : String(e)); }
+    } else decline(course, ids);
     void run(all);
   };
 
@@ -85,7 +88,7 @@ function Runner({ code, before }: { code: string; before: string[] }) {
           return (
             <div key={i}>
               <div className={`row ${next && line >= next[0] && line <= next[1] ? 'next' : ''}`}>{text || ' '}</div>
-              {results[n] && <Output result={results[n]} onInstall={id => { install([id]); reset(); }} />}
+              {results[n] && <Output result={results[n]} onInstall={id => { install([id]).then(reset, e => setNote(e.message)); }} />}
             </div>
           );
         })}
@@ -115,7 +118,7 @@ function Runner({ code, before }: { code: string; before: string[] }) {
 }
 
 function Output({ result: { printed, values, error, missing, known }, onInstall }: { result: Result; onInstall: (id: string) => void }) {
-  const has = useInstalled();
+  const { installed: has, canInstall: can } = usePlugins();
   const plugin = missing && !known ? pluginOf(missing) : undefined;
   if (!printed && !values.length && !error) return null;
   return (
@@ -123,7 +126,7 @@ function Output({ result: { printed, values, error, missing, known }, onInstall 
       {printed && <div>{printed.replace(/\n$/, '')}</div>}
       {values.map(([name, repr], i) => <div key={i}>{name && <b>{name} = </b>}{repr}</div>)}
       {error && <div className="bad">{plugin
-        ? has.includes(plugin.id) ? `${plugin.name} 插件已安装，请重置后运行` : <>需要 {plugin.name} 插件 <Button variant="link" onClick={() => onInstall(plugin.id)}>安装</Button></>
+        ? has.includes(plugin.id) ? `${plugin.name} 插件已安装，请重置后运行` : can ? <>需要 {plugin.name} 插件 <Button variant="link" onClick={() => onInstall(plugin.id)}>安装</Button></> : `需要 ${plugin.name} 插件，请联系管理员安装`
         : missing ? (known ? `${missing} 下载失败，请检查网络` : `浏览器不支持 ${missing}，请在本机运行`) : error}</div>}
     </div>
   );

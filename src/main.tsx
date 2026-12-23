@@ -10,7 +10,7 @@ import { Composer } from './Chat.tsx';
 import { Fruit } from './Fruit.tsx';
 import { counts, due, setNeed, useProgress } from './progress.ts';
 import { Courses } from './Outline.tsx';
-import { CourseId } from './plugins.ts';
+import { applyPlugins, CourseId } from './plugins.ts';
 import { SettingsDialog } from './Settings.tsx';
 import { Study, type View } from './Study.tsx';
 import { BookOpen, FileUp, Menu, Ticket, Plus, Settings, X } from 'lucide-react';
@@ -42,7 +42,7 @@ function App() {
   const file = useRef<HTMLInputElement>(null);
 
   const reload = useCallback(() => listCourses().then(c => { setCourses(c); setError(''); }, e => setError(e.message)), []);
-  const readStatus = () => getStatus().then(s => { setNeed(s.canAsk ? LEVELS.length : 1); setStatus(s); }, () => {});
+  const readStatus = () => getStatus().then(s => { setNeed(s.canAsk ? LEVELS.length : 1); applyPlugins(s); setStatus(s); }, () => {});
   useEffect(() => {
     void reload();
     void readStatus();

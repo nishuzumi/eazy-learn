@@ -17,7 +17,7 @@ const links = new Map<string, string>();
 const url = 'http://localhost:8788';
 const { app, db, migrate } = createSite({
   dialect: new PGliteDialect({ pglite: new PGlite() }), url, secret: 'x'.repeat(40),
-  sendLink: async (email, link) => void links.set(email, link),
+  sendLink: async (email, link) => void links.set(email, link), admins: ['boss@test.dev'],
 });
 await migrate();
 after(() => db.destroy());
@@ -189,7 +189,7 @@ test('网站：没登录时能学示例课，不能生成，进度只在内存�
     if (old) Object.defineProperty(g, 'localStorage', old); else delete g.localStorage;
   }
   const web = await import('../src/web.ts');
-  assert.deepEqual(await web.getStatus(), { canCreate: false, canAsk: false, canPublish: false, codes: true, guest: true });
+  assert.deepEqual(await web.getStatus(), { canCreate: false, canAsk: false, canInstall: false, plugins: [], canPublish: false, codes: true, guest: true });
   const [first, ...rest] = await web.listCourses();
   assert.deepEqual([first.mine, rest.length], [false, 0]);
   assert.equal((await web.getSession(first.id)).mine, false);
@@ -282,4 +282,20 @@ test('网站：别的网页不能嵌入，只有运行代码的隔离页能嵌�
   pages(app);
   const frame = async (path: string) => (await app.request(path)).headers.get('x-frame-options');
   assert.deepEqual([await frame('/'), await frame('/python.html')], ['DENY', 'SAMEORIGIN']);
+});
+
+test('网站：只有管理员能安装插件，装了对所有人生效', async () => {
+  const [boss, user] = [await login('Boss@test.dev'), await login('user@test.dev')];
+  const see = async (who: typeof send) => (await who('GET', '/plugins')).json();
+  assert.deepEqual([await see(boss), await see(user), await see(send)], [{ installed: [], admin: true }, { installed: [], admin: false }, { installed: [], admin: false }]);
+  assert.deepEqual([(await user('PUT', '/plugins/numpy', { on: true })).status, (await send('PUT', '/plugins/numpy', { on: true })).status], [403, 403]);
+  assert.equal((await boss('PUT', '/plugins/evil', { on: true })).status, 400);
+  for (let i = 0; i < 2; i++) assert.deepEqual(await (await boss('PUT', '/plugins/numpy', { on: true })).json(), { installed: ['numpy'] });
+  assert.deepEqual([(await see(user)).installed, (await see(send)).installed], [['numpy'], ['numpy']]);
+  // 邮箱没验证过的不算管理员
+  await sql`update "user" set "emailVerified" = false where email = 'boss@test.dev'`.execute(db);
+  assert.equal((await boss('PUT', '/plugins/numpy', { on: false })).status, 403);
+  await sql`update "user" set "emailVerified" = true where email = 'boss@test.dev'`.execute(db);
+  assert.deepEqual(await (await boss('PUT', '/plugins/numpy', { on: false })).json(), { installed: [] });
+  assert.deepEqual(readConfig({ DATABASE_URL: 'd', AUTH_SECRET: 'x'.repeat(32), SITE_URL: 'https://a.dev', GITHUB_CLIENT_ID: 'i', GITHUB_CLIENT_SECRET: 's', ADMIN_EMAILS: ' A@b.dev, c@d.dev ' }).admins, ['a@b.dev', 'c@d.dev']);
 });

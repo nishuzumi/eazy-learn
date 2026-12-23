@@ -54,7 +54,6 @@ const core = createBrowser({
   env: () => env,
   explain,
   needLogin: '登录 Claude 后可保存课程',
-  noPlugins: true,
   async generate({ schema, instructions, prompt, onText }) {
     const { sample } = await env;
     if (!sample) throw new StopError('登录 Claude 后可使用此功能');
@@ -83,6 +82,7 @@ export async function saveFile(filename: string, data: string) {
 
 /** 云端只能用打开网页的人自己的 Claude，没有可选的；status 里没有 engine，界面也不会显示设置。 */
 const fixed = async (): Promise<never> => { throw new Error('云端版不支持此设置'); };
+export const setPlugin = (_id: string, _on: boolean): Promise<string[]> => fixed();
 export const getSettings = (): Promise<SettingsView> => fixed();
 export const saveSettings = (_: SettingsInput): Promise<SettingsView> => fixed();
 export const detectModels = (_: Endpoint): Promise<Found> => fixed();

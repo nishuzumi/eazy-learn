@@ -1,10 +1,11 @@
 import { betterAuth } from 'better-auth';
 import { getMigrations } from 'better-auth/db/migration';
 import { magicLink } from 'better-auth/plugins';
-import { Hono, type MiddlewareHandler } from 'hono';
+import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { sql, Kysely, type Dialect } from 'kysely';
 import { Course } from '../shared/course.ts';
+import { PLUGINS } from '../shared/plugins.ts';
 import { newCode, readCode } from '../shared/share.ts';
 
 /** 网站版的后端：只管登录，和替每个人存自己的数据。出题在浏览器里进行，模型密钥不会到这里。 */
@@ -18,12 +19,15 @@ export type SiteOptions = {
   sendLink?: (email: string, link: string) => Promise<void>;
   /** 访客地址在哪个请求头里，限制次数时用。要选平台自己写的那个，访客改不了。 */
   ipHeader?: string;
+  /** 管理员的邮箱，小写。只有他们能安装插件。 */
+  admins?: string[];
 };
 
 type Tables = {
   docs: { user_id: string; kind: string; id: string; data: string; rev: number; bytes: number };
   shares: { code: string; user_id: string; course_id: string; data: string };
   misses: { who: string; at: unknown; n: number };
+  plugins: { id: string };
 };
 
 const KINDS = ['courses', 'chats', 'levels', 'progress', 'joined'];
@@ -34,7 +38,7 @@ const MISS_MAX = 20;
 /** 一次最多回这么多，再多就分页：有的平台限制响应大小。 */
 const PAGE_MAX = 2_500_000;
 
-export function createSite({ dialect, url, secret, github, sendLink, ipHeader = 'x-forwarded-for' }: SiteOptions) {
+export function createSite({ dialect, url, secret, github, sendLink, ipHeader = 'x-forwarded-for', admins = [] }: SiteOptions) {
   const db = new Kysely<Tables>({ dialect });
   const options = {
     appName: '轻松学',
@@ -84,6 +88,7 @@ export function createSite({ dialect, url, secret, github, sendLink, ipHeader = 
       created_at timestamptz not null default now(),
       unique (user_id, course_id))`.execute(db);
     await sql`create table if not exists misses (who text primary key, at timestamptz not null, n integer not null)`.execute(db);
+    await sql`create table if not exists plugins (id text primary key)`.execute(db);
   }
 
   const app = new Hono<{ Variables: { uid: string } }>();
@@ -91,6 +96,29 @@ export function createSite({ dialect, url, secret, github, sendLink, ipHeader = 
   /** 平台用它判断新版本能不能接流量。 */
   app.get('/api/health', async c => { await sql`select 1`.execute(db); return c.json({ ok: true }); });
   app.get('/api/login', c => c.json({ github: !!github, email: !!sendLink }));
+
+  /* 插件：装了哪些谁都能看，因为没登录也能运行课程代码；只有管理员能改。 */
+  const installed = async () => (await db.selectFrom('plugins').select('id').orderBy('id').execute()).map(p => p.id);
+  /** 邮箱要验证过才算，免得有人用别人的邮箱冒充。 */
+  const isAdmin = async (c: Context) => {
+    const user = (await auth.api.getSession({ headers: c.req.raw.headers }))?.user;
+    return !!user?.emailVerified && admins.includes(user.email.toLowerCase());
+  };
+  app.get('/api/plugins', async c => {
+    c.header('cache-control', 'no-store');
+    return c.json({ installed: await installed(), admin: await isAdmin(c) });
+  });
+  app.put('/api/plugins/:id', async c => {
+    // 强制 JSON 会触发跨域预检，挡住别的网站借管理员的登录状态来改
+    if (!c.req.header('content-type')?.startsWith('application/json')) return c.json({ error: '需要 JSON' }, 415);
+    if (!(await isAdmin(c))) return c.json({ error: '仅管理员可安装插件' }, 403);
+    const id = c.req.param('id');
+    const { on } = await c.req.json().catch(() => ({})) as { on?: unknown };
+    if (typeof on !== 'boolean' || !PLUGINS.some(p => p.id === id)) return c.json({ error: '插件不存在' }, 400);
+    if (on) await db.insertInto('plugins').values({ id }).onConflict(oc => oc.doNothing()).execute();
+    else await db.deleteFrom('plugins').where('id', '=', id).execute();
+    return c.json({ installed: await installed() });
+  });
 
   /* 凭分享码取课，不用登录。只有输错才计次数，正常打开多少门都行。 */
   app.get('/api/shared/:code', async c => {

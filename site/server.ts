@@ -18,6 +18,7 @@ const { app, db, migrate } = createSite({
   dialect: new PostgresDialect({ pool }),
   url: config.url,
   secret: config.secret,
+  admins: config.admins,
   // Railway 把访客的真实地址放在这里
   ipHeader: 'x-real-ip',
   ...(config.github && { github: config.github }),

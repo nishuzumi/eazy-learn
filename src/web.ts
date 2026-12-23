@@ -128,12 +128,19 @@ export async function testSettings(s: SettingsInput): Promise<{ ms: number }> {
   return { ms: Date.now() - since };
 }
 
+/* 插件由管理员统一安装，对所有人生效。 */
+let plugins: { installed: string[]; admin: boolean } = { installed: [], admin: false };
+export const setPlugin = async (id: string, on: boolean) => {
+  plugins.installed = (await call<{ installed: string[] }>('PUT', `/plugins/${id}`, { on })).installed;
+  return plugins.installed;
+};
+
 const core = createBrowser({
   async env() {
     const status: Status = user
       ? { canCreate: true, canAsk: true, canPublish: false, codes: true, engine: loadModel()?.model || ENGINES.custom.name }
       : { canCreate: false, canAsk: false, canPublish: false, codes: true, guest: true };
-    return { db: user && db, uid: user?.id ?? null, status };
+    return { db: user && db, uid: user?.id ?? null, status: { ...status, plugins: plugins.installed, canInstall: plugins.admin } };
   },
   generate(o) {
     if (!user) throw new StopError('登录后可生成课程和提问');
@@ -144,8 +151,14 @@ const core = createBrowser({
   explain: e => (e instanceof Error ? e : new Error(String(e))),
   needLogin: '登录后可保存课程',
   fetchShared,
+  installedPlugins: () => plugins.installed,
 });
-export const { getStatus, listCourses, listExamples, getSession, startSession, say, ask, getLevel, getExam, getMaking, choosePlugins, build, openExample, publish, openCode } = core;
+/** 取不到插件列表时按上次的来，不影响学习。 */
+export async function getStatus(): Promise<Status> {
+  plugins = await call<typeof plugins>('GET', '/plugins').catch(() => plugins);
+  return core.getStatus();
+}
+export const { listCourses, listExamples, getSession, startSession, say, ask, getLevel, getExam, getMaking, choosePlugins, build, openExample, publish, openCode } = core;
 
 /* 分享码 */
 export const getShare = (id: string) => call<ShareState>('GET', `/share/${id}`);

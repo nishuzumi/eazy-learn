@@ -12,6 +12,8 @@ import { detect, tidyUrl } from '../shared/detect.ts';
 import { Endpoint, ENGINES, SettingsInput, settingsProblem, urlProblem } from '../shared/settings.ts';
 import { generateObject, generateWith } from './agent.ts';
 import { keyFor, loadSettings, saveSettings, viewSettings, withKey } from './settings.ts';
+import { installedPlugins, setPlugin } from './plugins.ts';
+import { PLUGINS } from '../shared/plugins.ts';
 import { deeptutorConfigured, draftOutline } from './deeptutor.ts';
 import { allLevels, appendChat, list, listExamples, load, loadChat, loadLevels, loadProgress, remove, save, saveLevels, saveProgress } from './store.ts';
 
@@ -24,6 +26,7 @@ const { thinking, isBuilding, startTurn, startBuild, choosePlugins, view, level,
   loadLevels,
   saveLevels,
   draftOutline: deeptutorConfigured ? draftOutline : undefined,
+  installedPlugins,
   concurrency: Number(process.env.BUILD_CONCURRENCY ?? 3),
 });
 
@@ -58,7 +61,7 @@ const MISSING = { error: '课程不存在' };
 
 app.get('/api/status', async c => {
   const engine = await loadSettings().then(s => (s.engine === 'custom' ? s.models.custom : ENGINES[s.engine].name), () => '设置无效');
-  return c.json({ canCreate: isOwner(c), canAsk: isOwner(c), canPublish: false, planner: deeptutorConfigured ? 'DeepTutor' : engine, ...(isOwner(c) && { engine }) });
+  return c.json({ canCreate: isOwner(c), canAsk: isOwner(c), canPublish: false, planner: deeptutorConfigured ? 'DeepTutor' : engine, plugins: await installedPlugins(), canInstall: isOwner(c), ...(isOwner(c) && { engine }) });
 });
 
 /**
@@ -69,6 +72,13 @@ app.use('/api/settings/*', async (c, next) => {
   const host = (c.req.header('host') ?? '').replace(/:\d+$/, '');
   if (!isOwner(c) || !['localhost', '127.0.0.1', '[::1]'].includes(host)) return c.json({ error: '仅支持通过 localhost 修改设置' }, 403);
   await next();
+});
+/** 安装或卸载插件，对打开这个页面的所有人生效。 */
+app.put('/api/settings/plugins/:id', async c => {
+  const id = c.req.param('id');
+  const q = z.object({ on: z.boolean() }).safeParse(await c.req.json().catch(() => null));
+  if (!q.success || !PLUGINS.some(p => p.id === id)) return c.json({ error: '插件不存在' }, 400);
+  return c.json({ installed: await setPlugin(id, q.data.on) });
 });
 app.get('/api/settings', async c => c.json(viewSettings(await loadSettings())));
 

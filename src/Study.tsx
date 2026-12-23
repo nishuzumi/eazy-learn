@@ -8,7 +8,7 @@ import { moduleDeps } from './layout.ts';
 import { Levels } from './Levels.tsx';
 import { Placement, Play } from './Lesson.tsx';
 import { Trail } from './Outline.tsx';
-import { install, installed } from './plugins.ts';
+import { canInstall, install, installed } from './plugins.ts';
 import { available } from './python/kernel.ts';
 import { Rich } from './Rich.tsx';
 import { againOf, counts, due, fruitState, gradeOf, levelsOf, nextConcept, nextStep, skip, unskip, useProgress } from './progress.ts';
@@ -64,17 +64,21 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
   const canMake = owner && canAsk;
   /** 要出题了：课程建议的插件没问过就先问，已安装的直接用。 */
   const prepare = (then: () => void) => {
-    const { turnOn, ask } = pending(course.plugins, installed());
+    const { turnOn, ask: missing } = pending(course.plugins, installed());
+    // 没装的只问能安装的人；其他人直接用标准库出题
+    const ask = canInstall() ? missing : [];
     if (!owner || !available || !(turnOn.length || ask.length)) return then();
     const go = () => (ask.length ? setAsking({ plugins: ask, then }) : then());
     if (!turnOn.length) return go();
     // 没记上只是这次先不用，不拦着出题
     choosePlugins(id, Object.fromEntries(turnOn.map(p => [p.id, true]))).then(go, go);
   };
-  const answer = (yes: boolean) => {
+  const answer = async (yes: boolean) => {
     const { plugins, then } = asking!;
     setAsking(null);
-    if (yes) install(plugins.map(p => p.id));
+    if (yes) {
+      try { await install(plugins.map(p => p.id)); } catch (e) { return setError(e instanceof Error ? e.message : String(e)); }
+    }
     choosePlugins(id, Object.fromEntries(plugins.map(p => [p.id, yes]))).then(() => { void refresh(); then(); }, e => setError(e.message));
   };
   // 第 1 级已经出好的直接开始，不为插件等
