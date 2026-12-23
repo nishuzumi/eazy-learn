@@ -201,12 +201,6 @@ test('识别接口：普通网站认不出来，连不上要说，不跟着跳�
   assert.equal(leaked, 0);
 });
 
-test('思考等级：旧设置文件没有这一项也能读', async () => {
-  const { efforts: _, apiKey: __, ...old } = base;
-  await writeFile(join(dir, 'settings.json'), JSON.stringify(old));
-  assert.deepEqual((await loadSettings()).efforts, EFFORT_DEFAULTS);
-});
-
 test('思考等级：哪些 Claude 用 adaptive', () => {
   for (const m of ['claude-opus-5-6', 'claude-sonnet-5', 'claude-opus-4-6', 'claude-sonnet-4-6', 'claude-opus-4-8', 'claude-haiku-5-5', 'claude-fable-5-2', 'anthropic/claude-opus-4.7']) assert.ok(isAdaptive(m), m);
   for (const m of ['claude-3-5-sonnet-20241022', 'claude-3-haiku', 'claude-opus-4-20250514', 'claude-sonnet-4', 'claude-haiku-4-5', 'claude-haiku-4-5-20251001', 'claude-opus-4-1-20250805', 'claude-opus-4-5@20251101', 'anthropic/claude-sonnet-4.5', 'deepseek-chat', 'glm-5']) assert.ok(!isAdaptive(m), m);

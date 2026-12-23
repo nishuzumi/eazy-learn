@@ -239,14 +239,15 @@ summary { cursor: pointer; font-weight: 700; } .station > details { border-top: 
 .aside { min-height: 0; } .aside[hidden] { display: none; }
 .tutor { height: 100%; display: flex; flex-direction: column; padding: 14px 16px 16px; border-left: 1px solid var(--line); background: var(--paper); }
 .tutor > header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--line); } .tutor h2 { font-size: 19px; } .tutor header p { font-size: 14px; color: var(--soft); }
-.quick { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 10px; }   
+.quick { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 10px; }
+.hard { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--field); } .hard p { flex: 1 0 100%; font-size: 15px; }
 .lesson { height: 100%; display: flex; flex-direction: column; background: var(--paper); }
 .lesson > header { display: flex; align-items: center; gap: 14px; padding: 12px 16px; width: 100%; max-width: 860px; margin-inline: auto; }
 .combo { font-weight: 850; color: var(--act); white-space: nowrap; }
 .lesson > main { flex: 1; overflow-y: auto; padding: 12px 18px 32px; display: grid; }
 .stage { width: 100%; max-width: 660px; margin: auto; animation: enter .28s ease-out; }
 @keyframes enter { from { opacity: 0; transform: translateX(calc(26px * var(--m))); } }
-.again { font-weight: 850; color: var(--plum); margin-bottom: 6px; }
+.again { font-weight: 850; color: var(--plum); margin-bottom: 6px; } .again.lead { color: var(--act); }
 .card, .exercise { display: grid; gap: 18px; }
 .lesson h1 { font-size: clamp(24px, 4vw, 32px); }
 .exercise h1 { font-size: clamp(21px, 3.4vw, 26px); line-height: 1.4; }
@@ -340,8 +341,12 @@ input[type='range']::-moz-range-thumb { width: 24px; height: 24px; border-radius
   .split { grid-template-columns: minmax(0, 1fr); }
   .show-work .chat, .show-chat .canvas { display: none; }
   .split .chat { border: 0; }
-  .class { position: relative; } .class.asking { grid-template-columns: minmax(0, 1fr); }
-  .aside { position: absolute; inset: auto 0 0; height: min(66%, 620px); z-index: 2; } .tutor { border: 1px solid var(--line); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px #0003; width: 100%; max-width: 720px; margin-inline: auto; }
+  /* 助教停靠在下方，课程让出高度，不遮挡；解析太长时自己滚动，按钮始终可见 */
+  .class.asking { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) min(50%, 560px); }
+  .asking .lesson > header { padding-block: 6px; } .asking .lesson > main { padding-bottom: 18px; } .asking .lesson > footer { padding-block: 10px; }
+  .asking .foot { gap: 8px 18px; } .asking .feedback { max-height: 15dvh; overflow-y: auto; align-items: flex-start; }
+  .tutor { border-left: 0; border-top: 1px solid var(--line); padding-inline: max(16px, calc((100% - 720px) / 2)); } .tutor > header { padding-bottom: 8px; margin-bottom: 10px; }
+  .tutor .quick { flex-wrap: nowrap; overflow-x: auto; flex: none; } .quick > * { flex: none; }
 }
 @media (max-width: 760px) {
   .app { grid-template-columns: minmax(0, 1fr); }

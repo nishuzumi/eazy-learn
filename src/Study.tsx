@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { allConcepts, EXAM_MAX, LEVELS, PASS, REVIEW_MAX, type Concept, type Course, type Session, type Again } from '../shared/course.ts';
 import { pending, type Plugin } from '../shared/plugins.ts';
-import { build, choosePlugins, getSession, importCourse, say, type Status } from './api.ts';
+import { build, choosePlugins, getSession, importCourse, login, say, type Status } from './api.ts';
 import { Canvas } from './Canvas.tsx';
 import { Composer, Messages } from './Chat.tsx';
 import { moduleDeps } from './layout.ts';
@@ -51,7 +51,8 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
 
   const title = session?.course.title;
   const phase = session?.course.build.phase;
-  useEffect(() => { if (title) onChanged(); }, [title, phase]);
+  const versions = session?.chat.filter(m => m.course).length;
+  useEffect(() => { if (title) onChanged(); }, [title, phase, versions]);
 
   if (!session) return <div className="center">{error && <p className="error" role="alert">{error}</p>}</div>;
 
@@ -86,7 +87,7 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
     const has = level === 1 && allConcepts(course).find(c => c.id === concept)?.lesson;
     if (has) open(concept, level); else prepare(() => open(concept, level));
   };
-  if (playing && active) return <Play key={`${active.id}/${playing.level}/${playing.again?.n ?? 0}`} course={course} concept={active} level={playing.level} again={canAsk ? playing.again : undefined} canAsk={canAsk} canMake={canMake} onExit={() => { setSelected(active.id); setPlaying(null); void refresh(); }} onOpen={start} />;
+  if (playing && active) return <Play key={`${active.id}/${playing.level}/${playing.again?.n ?? 0}`} course={course} concept={active} level={playing.level} again={canAsk ? playing.again : undefined} canAsk={canAsk} canMake={canMake} onAdapted={status?.canCreate ? onChanged : undefined} onLoaded={() => void refresh()} onExit={() => { setSelected(active.id); setPlaying(null); void refresh(); }} onOpen={start} />;
 
   const levelAt = (cid: string) => levelsOf(progress.marks[course.id]?.[cid]).length;
   // 快忘的，从最容易忘的开始，一次一组
@@ -111,13 +112,14 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
   const n = counts(progress, course);
   const next = nextStep(progress, course);
   const grown = course.modules.length > 0;
+  const copy = () => void importCourse(course).then(r => { location.hash = `c-${r.id}`; }, e => setError(e.message));
   const act = (job: Promise<unknown>) => job.then(refresh, e => setError(e.message));
 
   return (
     <div className={`study ${grown ? `split show-${owner && talking ? 'chat' : 'work'}` : ''}`}>
       {grown && (
         <header className="bar-top">
-          <div><h1>{course.title}</h1><p>{course.subtitle}</p></div>
+          <div><h1>{course.title}</h1><p>{course.master ? '母本。' : course.from ? `改编自「${course.from}」。` : ''}{course.subtitle}</p></div>
           <Score course={course} />
           <Tabs className="tabs" value={talking && owner && !wide ? 'chat' : view} onValueChange={v => { setTalking(v === 'chat'); if (v !== 'chat') onView(v as View); }}>
             <TabsList>
@@ -126,8 +128,8 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
               <TabsTrigger value="graph"><Network />知识图</TabsTrigger>
             </TabsList>
           </Tabs>
-          {!owner && status?.canCreate && <Button variant="secondary" onClick={() => importCourse(course).then(r => { location.hash = `c-${r.id}`; }, e => setError(e.message))}>保存为副本</Button>}
-          {(owner ? !thinking : (status?.canPublish || status?.codes) && phase === 'ready') && <Button variant="secondary" onClick={() => setSharing(true)}><Share2 />分享</Button>}
+          {!owner && status?.canCreate && <Button variant="secondary" onClick={copy}>保存为副本</Button>}
+          {(owner ? !thinking : status?.canPublish || status?.codes) && <Button variant="secondary" onClick={() => setSharing(true)}><Share2 />分享</Button>}
         </header>
       )}
 
@@ -149,6 +151,8 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
           <div className="cta" role="status">
             {error ? <span className="error">{error}</span>
               : thinking && phase === 'draft' ? <span>{thinking}…</span>
+              : phase === 'draft' && !owner ? <><span>{status?.canCreate ? '本课程仅分享大纲，保存为副本后可生成题目。' : status?.guest ? '本课程仅分享大纲，登录后可生成题目。' : '本课程仅分享大纲。'}</span>
+                  {status?.canCreate ? <Button onClick={copy}>保存为副本</Button> : status?.guest && <Button onClick={() => login()}>登录</Button>}</>
               : phase === 'draft' ? <><span>{course.outlineBy === 'deeptutor' ? '大纲由 DeepTutor 生成。' : ''}请确认课程结构，可在对话中调整。</span>{owner && <Button onClick={() => prepare(() => void act(build(id)))}>确认并生成题目</Button>}</>
               : selected ? null // 关卡或详情展开着，别挡住它的按钮
               : phase === 'lessons' ? <span>{course.build.message}，可先开始学习</span>

@@ -1,4 +1,4 @@
-/** 像不像 Python。新课程会写明 lang，这里只用来认没写的旧课程；认错了也只是多一个或少一个运行按钮。 */
+/** 像不像 Python。出题时要求写明 lang，但模型有时会漏，漏了就看代码认；认错了也只是多一个或少一个运行按钮。 */
 export function isPython(code: string, lang?: string): boolean {
   if (lang) return /^(python|py|python3)$/i.test(lang.trim());
   const lines = code.split('\n').filter(l => l.trim() && !l.trim().startsWith('#'));

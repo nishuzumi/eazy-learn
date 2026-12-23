@@ -54,7 +54,7 @@ export function Composer({ placeholder, disabled, autoFocus, temporary, tag, onS
   );
 }
 
-export function Messages({ chat, thinking, nameOf, empty = '可提问，或要求调整知识图，例如「降低难度」「增加实战章节」。' }: { chat: Message[]; thinking: string | null; empty?: string; nameOf: (id: string) => string | undefined }) {
+export function Messages({ chat, thinking, nameOf, empty = '可提问，或要求调整知识图，例如「降低难度」「增加实战章节」。', children }: { chat: Message[]; thinking: string | null; empty?: string; /** 接在最后一条后面。 */ children?: ReactNode; nameOf: (id: string) => string | undefined }) {
   const end = useRef<HTMLDivElement>(null);
   // 花括号不能省：新版浏览器的 scrollIntoView 会返回 Promise，React 会把它当成清理函数。
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [chat.length, thinking]);
@@ -67,10 +67,12 @@ export function Messages({ chat, thinking, nameOf, empty = '可提问，或要�
           <div>
             {m.focus && nameOf(m.focus) && <small>关于「{nameOf(m.focus)}」</small>}
             {m.text.split(/\n+/).map((p, k) => <p key={k}><Rich text={p} /></p>)}
+            {m.course && <Button variant="outline" size="sm" className="mt-2 w-fit" onClick={() => { location.hash = `c-${m.course}`; }}>打开子本</Button>}
           </div>
         </div>
       ))}
       {thinking && <div className="msg agent busy"><Fruit state="open" size={26} /><div><p>{thinking}…</p></div></div>}
+      {children}
       <div ref={end} />
     </div>
   );

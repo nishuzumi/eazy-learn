@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { splitBlanks, allConcepts, cleanPrereqs, Course, outlineOf, promptOf, stepProblem, Step, type Module, type Exercise } from '../shared/course.ts';
+import { finished, masterOf, splitBlanks, allConcepts, cleanPrereqs, Course, outlineOf, promptOf, stepProblem, Step, type Module, type Exercise } from '../shared/course.ts';
 import { coach, leaks } from '../shared/coach.ts';
 import { applyOutline, createTutor, importCopy, importNote } from '../shared/tutor.ts';
 import { draw, moduleDeps, place } from '../src/layout.ts';
-import { findMath, mendTex, renderTex } from '../src/math.ts';
+import { mendTex, renderTex } from '../src/math.ts';
 import { againOf, connect, courseGrade, daysLeft, due, finish, gradeOf, fruitState, levelsOf, merge, nextStep, nextUpgrade, passExam, practiced, reviewed, streak } from '../src/progress.ts';
 
 const explain = '';
@@ -132,7 +132,7 @@ test('助教：没提交前说漏答案会重写，还漏就不给看；提交�
   const c = course([{ id: 'm', name: '', objective: '', concepts: [{ ...concept('a'), lesson: [choice] }] }]);
   const run = async (state: 'open' | 'right', ...replies: string[]) => {
     let n = 0;
-    const text = await coach(async () => ({ reply: replies[n++] }) as never, c, { concept: 'a', level: 1, step: 0, state, chat: [{ role: 'user', text: '答案是什么' }] });
+    const { reply: text } = await coach(async () => ({ reply: replies[n++] }) as never, c, { concept: 'a', level: 1, step: 0, state, chat: [{ role: 'user', text: '答案是什么' }] });
     return [text, n];
   };
   assert.deepEqual(await run('open', '想想下标从几开始'), ['想想下标从几开始', 1]);
@@ -142,35 +142,115 @@ test('助教：没提交前说漏答案会重写，还漏就不给看；提交�
   assert.deepEqual(await run('right', '因为 xs[0] 是第一项'), ['因为 xs[0] 是第一项', 1]);
 });
 
-test('公式：旧课程里直接写的式子能认出来并排好，普通文字不动', () => {
-  const tex = (t: string) => findMath(t).filter(p => p.tex).map(p => p.tex!.replace(/\s+/g, ''));
-  assert.deepEqual(tex('某量子比特状态为 (1/√2)|0⟩ + (1/√2)|1⟩。测量它，得到 0 的概率是多少？'), [String.raw`\frac{1}{\sqrt{2}}|0\rangle+\frac{1}{\sqrt{2}}|1\rangle`]);
-  assert.deepEqual(tex('得到 (|00⟩ + |11⟩)/√2。'), [String.raw`\frac{|00\rangle+|11\rangle}{\sqrt{2}}`]);
-  assert.deepEqual(tex('因为 (−1/√2)² 仍是 1/2'), [String.raw`(-\frac{1}{\sqrt{2}})²`]);
-  assert.deepEqual(tex('(1/√2 − 1/√2)/√2 = 0'), [String.raw`\frac{\frac{1}{\sqrt{2}}-\frac{1}{\sqrt{2}}}{\sqrt{2}}=0`]);
-  assert.deepEqual(tex('（s = 1/√2，顺序 00、01）'), [String.raw`s=\frac{1}{\sqrt{2}}`]);
-  assert.deepEqual(tex('学 Python (3.12) 要 1/2 天，A-B 测试'), []);
+test('助教：觉得太难时给出难点；难点说漏答案就只写知识点，做铺垫题时不再给', async () => {
+  const main: Exercise = { kind: 'choice', prompt: '取第一个元素', options: ['xs[0]', 'xs[1]'], answer: 0, explain: '' };
+  const lead: Exercise = { kind: 'judge', statement: '下标从零数起', answer: true, explain: '' };
+  const c = course([{ id: 'm', name: '', objective: '', concepts: [{ ...concept('a'), name: '列表', lesson: [main] }] }]);
+  const run = (hard: string | undefined, more = {}) => {
+    let prompt = '';
+    return coach(async (o: any) => { prompt = o.prompt; return { reply: '先看下标', hard } as never; }, c, { concept: 'a', level: 1, step: 0, state: 'open', chat: [{ role: 'user', text: '太难了' }], ...more }).then(r => ({ ...r, prompt }));
+  };
+  assert.equal((await run('不熟悉下标')).hard, '不熟悉下标');
+  assert.equal((await run('不知道是 xs[0]')).hard, '列表');
+  assert.ok(!('hard' in (await run(' '))) && !('hard' in (await run(undefined))));
+  const onLead = await run('不熟悉下标', { lead });
+  assert.equal((await coach(async () => ({ reply: '好', remake: ' 面向美术生 ' }) as never, c, { concept: 'a', level: 1, step: 0, state: 'open', chat: [{ role: 'user', text: '我不会编程' }] })).remake, '面向美术生');
+  assert.ok(!('hard' in onLead) && onLead.prompt.includes('下标从零数起') && !onLead.prompt.includes('取第一个元素'));
+});
+
+test('铺垫题：只收有效的题，带出原题答案的不要，重出还不行就报错，不存盘', async () => {
+  const q = (statement: string): Exercise => ({ kind: 'judge', statement, answer: true, explain: '' });
+  const main: Exercise = { kind: 'choice', prompt: '取第一个元素', options: ['xs[0]', 'xs[1]'], answer: 0, explain: '' };
+  const c = course([{ id: 'm', name: '', objective: '', concepts: [{ ...concept('a'), lesson: [{ kind: 'card', title: '列表', body: '有顺序' }, main] }] }]);
+  const run = async (...sets: Step[][]) => {
+    let n = 0;
+    const t = createTutor({ generate: async () => ({ steps: sets[n++] }), loadLevels: async () => null, saveLevels: async () => assert.fail('不该存'), save: async () => assert.fail('不该存'), concurrency: 1 } as any);
+    const steps = await t.lead(c, { concept: 'a', level: 1, step: 1, hard: '下标' });
+    return [steps.map(s => (s.kind === 'judge' ? s.statement : s.kind)), n];
+  };
+  const card: Step = { kind: 'card', title: 'x', body: 'y' };
+  assert.deepEqual(await run([card, q('要写 xs[0]'), q('一'), q('二'), q('三')]), [['一', '二'], 1]);
+  assert.deepEqual(await run([q('要写 xs[0]')], [q('一')]), [['一'], 2]);
+  await assert.rejects(run([card], [q('要写 xs[0]')]), /铺垫题生成失败/);
+  const t = createTutor({ concurrency: 1 } as any);
+  await assert.rejects(t.lead(c, { concept: 'a', level: 1, step: 0, hard: '下标' }), /题目不存在/);
+});
+
+test('调整后续题目：正在做的不换，没开始的重出一次，考过的不换，失败就用原来的', async () => {
+  const q = (statement: string) => ({ kind: 'judge' as const, statement, answer: true, explain: '' });
+  const set = (name: string) => [q(`${name}一`), q(`${name}二`), q(`${name}三`)];
+  let c = course([{ id: 'm', name: '', objective: '', concepts: [{ ...concept('a'), lesson: set('甲') }, { ...concept('b'), lesson: set('乙') }] }]);
+  const docs = new Map<string, any>();
+  const asked: { instructions: string; prompt: string }[] = [];
+  let broken = false, mine = true;
+  const t = createTutor({
+    generate: async (o: any) => {
+      const i = asked.push(o);
+      await new Promise(r => setTimeout(r, 5));
+      if (broken) throw new Error('断了');
+      return { steps: set(`新${i}`) };
+    },
+    load: async () => (mine ? structuredClone(c) : null), save: async (x: Course) => { c = structuredClone(x); },
+    loadLevels: async (_: string, k: string) => structuredClone(docs.get(k) ?? null), saveLevels: async (_: string, k: string, v: any) => { docs.set(k, structuredClone(v)); }, concurrency: 2,
+  } as any);
+  const name = (s: Step[]) => (s[0].kind === 'judge' ? s[0].statement : '');
+  const get = (k: string, n: number) => t.level(c, k, n, undefined, true).then(name);
+
+  // 没提过难点：什么都不重出
+  assert.equal(await get('b', 1), '乙一');
+  assert.equal(await get('a', 2), '新1一');
+  assert.ok(!asked[0].prompt.includes('难点'));
+
+  // 第 3 级正在出的时候提了难点：等它出完再换
+  const early = t.level(c, 'a', 3);
+  await t.adjust(c, { concept: 'a', level: 2, hard: '不熟悉复数' });
+  await early;
+  assert.equal(await get('a', 2), '新1一', '正在做的不换');
+  const before = asked.length;
+  const [x, y, b] = await Promise.all([get('a', 3), get('a', 3), get('b', 1)]);
+  assert.equal(x, y);
+  assert.equal(asked.length, before + 2);
+  assert.ok(asked.at(-1)!.prompt.includes('不熟悉复数') && asked.at(-1)!.instructions.includes('考核标准不变'));
+  assert.equal(name(allConcepts(c)[1].lesson!), b);
+  assert.deepEqual([await get('a', 3), await get('b', 1), asked.length], [x, b, before + 2], '换过就不再换');
+
+  // 又提一条：重出失败沿用原来的；重考过的、别人课的第 1 级不换
+  await t.adjust(c, { concept: 'a', level: 2, hard: '不熟悉矩阵' });
+  broken = true;
+  assert.equal(await get('b', 1), b);
+  broken = false;
+  mine = false;
+  const n = asked.length;
+  assert.equal(await get('b', 1), b);
+  mine = true;
+  docs.get('a').steps['3.1'] = set('重考');
+  assert.equal(await get('a', 3), x);
+  assert.equal(asked.length, n);
+  await assert.rejects(t.adjust(c, { concept: '没有', level: 1, hard: 'x' }), /关卡不存在/);
+});
+
+test('公式：示例课程里的式子都写成 LaTeX 而且排得出来，写错的显示原文', () => {
   for (const f of readdirSync('examples').filter(f => f.endsWith('.json'))) {
-    const strings: string[] = [];
-    JSON.parse(readFileSync(`examples/${f}`, 'utf8'), (_, v) => { if (typeof v === 'string') strings.push(v); return v; });
-    for (const s of strings) {
-      assert.equal(findMath(s).map(p => p.text).join(''), s);
-      for (const p of findMath(s)) if (p.tex) assert.ok(renderTex(p.tex), `${p.text} → ${p.tex}`);
-    }
+    JSON.parse(readFileSync(`examples/${f}`, 'utf8'), (k, v) => {
+      if (typeof v !== 'string' || k === 'code' || k === 'title') return v;
+      for (const [, tex] of v.matchAll(/\$([^$]+)\$/g)) assert.ok(renderTex(tex), tex);
+      assert.doesNotMatch(v.replace(/\$[^$]+\$|`[^`]+`/g, ''), /[√⟩⟨]/);
+      return v;
+    });
   }
   assert.equal(renderTex('5 和 6'), null);
   assert.equal(renderTex(String.raw`\frac{1`), null);
   assert.deepEqual(mendTex({ a: ['$\frac{1}{2} \times \neq$'.replace('\\f', '\f').replace('\\t', '\t').replace('\\n', '\n')] }), { a: [String.raw`$\frac{1}{2} \times \neq$`] });
 });
 
-test('等级：旧进度算第 1 级，两台设备逐级取最好，先升等级低的', () => {
-  assert.deepEqual(levelsOf({ state: 'done', accuracy: 80 }), [80]);
+test('等级：两台设备逐级取最好，先升等级低的', () => {
+  assert.deepEqual(levelsOf({ state: 'done', levels: [80], accuracy: 80 }), [80]);
   assert.deepEqual(levelsOf({ state: 'skipped' }), []);
   const p = (x: object) => ({ marks: { c: x }, xp: 0, days: [] }) as Parameters<typeof merge>[0];
-  const both = merge(p({ a: { state: 'done', accuracy: 90 } }), p({ a: { state: 'done', levels: [70, 60], accuracy: 65 } }));
+  const both = merge(p({ a: { state: 'done', levels: [90], accuracy: 90 } }), p({ a: { state: 'done', levels: [70, 60], accuracy: 65 } }));
   assert.deepEqual(both.marks.c.a, { state: 'done', levels: [90, 60], accuracy: 75 });
   const c = course([{ id: 'm', name: '', objective: '', concepts: [concept('a'), concept('b'), concept('x')] }]);
-  assert.equal(nextUpgrade(p({ a: { state: 'done', levels: [1, 1] }, b: { state: 'done', accuracy: 50 }, x: { state: 'skipped' } }), c)?.id, 'b');
+  assert.equal(nextUpgrade(p({ a: { state: 'done', levels: [1, 1] }, b: { state: 'done', levels: [50] }, x: { state: 'skipped' } }), c)?.id, 'b');
   assert.equal(nextUpgrade(p({ a: { state: 'done', levels: [1, 1, 1] } }), c), undefined);
 });
 
@@ -206,7 +286,7 @@ test('出题：点开还在排队的关会插队，只出一次，并且存进�
       started.push(id);
       return new Promise((ok, no) => open.set(id, () => (fail === id ? no(new Error('坏了')) : ok({ steps: [q(1), q(2), q(3)] }))));
     },
-    load: async () => structuredClone(stored), save: async (c: typeof stored) => { stored = structuredClone(c); }, concurrency: 1,
+    load: async () => structuredClone(stored), save: async (c: typeof stored) => { stored = structuredClone(c); }, loadLevels: async () => null, concurrency: 1,
   } as unknown as Parameters<typeof createTutor>[0]);
   const tick = () => new Promise(r => setTimeout(r, 5));
   const has = () => allConcepts(stored).filter(c => c.lesson).map(c => c.id).join('');
@@ -252,7 +332,7 @@ test('通关：三级全过才解锁下一关，跳过只放行，做过的成�
   assert.equal(step({ a: lv(9, 9, 9) }, 0), 'b1');
   assert.equal(look({ a: { ...lv(90), pass: true } }), 'skipped,open,far');
   assert.equal(step({ a: { ...lv(90), pass: true } }, 0), 'a2', '回来补跳过的关，接着升级');
-  assert.equal(step({ a: lv(90), b: lv(90) }, 1), 'a2', '旧进度：前面没通关，先回到前面');
+  assert.equal(step({ a: lv(90), b: lv(90) }, 1), 'a2', '前面没通关，先回到前面');
   assert.equal(step({ a: lv(9, 9, 9), b: lv(9, 9, 9), x: lv(9, 9, 9) }, 2), null);
   const both = merge(p({ a: { state: 'skipped' } }), p({ a: lv(70) }));
   assert.deepEqual([both.marks.c.a.pass, both.marks.c.a.levels], [true, [70]]);
@@ -360,7 +440,7 @@ test('记忆间隔：按日历隔天算，快忘时答得出就拉长，当天�
   assert.equal(practiced({ at: night, h: 1 }, false, night + DAY).h, 1);
 });
 
-test('复习：当天学的不催，隔天才到期，最容易忘的在前；复习不动等级；旧进度也会安排', () => {
+test('复习：当天学的不催，隔天才到期，最容易忘的在前；复习不动等级；合并取最近一次', () => {
   const c: Course = Course.parse(JSON.parse(readFileSync('examples/quantum-101.json', 'utf8')));
   c.id = 'rev';
   const [a, b, d] = allConcepts(c);
@@ -384,29 +464,8 @@ test('复习：当天学的不催，隔天才到期，最容易忘的在前；�
   assert.equal(p.memory.rev[d.id].h, 1.5);
   assert.equal(JSON.stringify(p.marks.rev), before);
 
-  const old = { marks: { rev: { [a.id]: { state: 'done', levels: [90] }, [b.id]: { state: 'skipped' } } }, xp: 0, days: ['2026-1-2', '2026-1-10'] } as any;
-  let q: any;
-  connect(old, s => { q = s; });
-  const past = merge({ marks: {}, xp: 0, days: [] }, { ...old, memory: { rev: { [a.id]: { at: 5, h: 9 } } } });
+  const past = { marks: {}, xp: 0, days: [], memory: { rev: { [a.id]: { at: 5, h: 9 } } } };
   assert.deepEqual(merge(past, { ...past, memory: { rev: { [a.id]: { at: 6, h: 1 } } } }).memory?.rev[a.id], { at: 6, h: 1 });
-  assert.ok(q.memory.rev[a.id].h >= 1 && !q.memory.rev[b.id]);
-});
-
-test('旧进度：打开网页时能读出来，并补上复习时间', async () => {
-  const saved = JSON.stringify({ marks: { c: { a: { state: 'done', levels: [90, 80] }, b: { state: 'skipped' } } }, xp: 7, days: ['2026-1-2', '2026-1-10'] });
-  const g = globalThis as any;
-  const had = Object.getOwnPropertyDescriptor(g, 'localStorage');
-  Object.defineProperty(g, 'localStorage', { value: { getItem: () => saved, setItem: () => {} }, configurable: true });
-  try {
-    const fresh = await import(`../src/progress.ts?${'old'}`);
-    let p: any;
-    fresh.connect({}, (s: any) => { p = s; });
-    assert.equal(p.xp, 7);
-    assert.deepEqual(p.marks.c.a.levels, [90, 80]);
-    assert.deepEqual(p.memory.c, { a: { at: new Date(2026, 0, 10).getTime(), h: 1 } });
-  } finally {
-    if (had) Object.defineProperty(g, 'localStorage', had); else delete g.localStorage;
-  }
 });
 
 test('复习出题：按学到的等级、打散混着出，考过的题下次避开，不影响其他级的题', async () => {
@@ -440,7 +499,7 @@ test('插件：大纲能建议，选了才告诉模型用，云端版不建议',
       return { title: 't', subtitle: '', modules: [{ name: 'm', objective: '', concepts: [concept('a')] }], plugins: ['numpy', '别的'] } as never;
     },
     load: async () => structuredClone(stored), save: async (c: Course) => { stored = structuredClone(c); },
-    loadChat: async () => [], appendChat: async () => {}, concurrency: 1, ...(!cloud && { installedPlugins: () => installed }),
+    loadChat: async () => [], appendChat: async () => {}, loadLevels: async () => null, concurrency: 1, ...(!cloud && { installedPlugins: () => installed }),
   } as unknown as Parameters<typeof createTutor>[0]);
   const draw = async (t: ReturnType<typeof host>) => { t.startTurn('c', { role: 'user', text: 'x' }); while (t.thinking('c')) await new Promise(r => setTimeout(r, 2)); };
 
@@ -480,11 +539,102 @@ test('分享：只带创建提示词和大纲，导入后等着出题', () => {
   assert.deepEqual(allConcepts(copy).map(k => [k.id, k.name, k.prereqs]), allConcepts(course).map(k => [k.id, k.name, k.prereqs]));
   assert.match(importNote(copy)!.text, /我想学量子/);
   assert.equal(promptOf(copy, [importNote(copy)!]), '我想学量子', '再分享时提示词还在');
+});
 
-  // 以前导出的带题目的文件
-  const full = importCopy(course);
-  assert.equal(full.build.phase, 'ready');
-  assert.equal(importNote(full), null);
+test('母本：三级全过才算学完，跳过的不算；带上三级题目，收到的人不用再出题，改动后成为子本', async () => {
+  const q = (s: string) => [1, 2, 3].map(n => ({ kind: 'judge' as const, statement: `${s}${n}`, answer: true, explain }));
+  const mine = { ...course([{ id: 'm', name: '', objective: '', concepts: [{ ...concept('a'), lesson: q('甲'), basis: { 1: q('原课') } }, { ...concept('b'), lesson: q('乙') }] }]), id: 'abc', title: '量子', topic: '原话', audience: '个人情况' };
+  const ok = { state: 'done', levels: [80, 80, 80] };
+  assert.deepEqual([{ a: ok, b: ok }, { a: ok }, { a: ok, b: { state: 'skipped' } }, { a: ok, b: { state: 'done', levels: [80, 80] } }, { a: ok, b: { state: 'done' } }, undefined].map(m => finished(mine, m as Parameters<typeof finished>[1])), [true, false, false, false, false, false]);
+  assert.equal(finished(course([]), {}), false);
+
+  const docs: Record<string, any> = { a: { of: 'a|', steps: { 2: q('甲二'), 3: q('甲三'), '2.1': q('重考') } }, b: { of: '旧名字|', steps: { 2: q('过时') } } };
+  const host = (stored: Course, generate: any = async () => assert.fail('不该出题')) => {
+    const all = new Map([[stored.id, stored]]), chats: any[] = [];
+    return { all, chats, t: createTutor({ generate, load: async (id: string) => structuredClone(all.get(id) ?? null), save: async (c: Course) => { all.set(c.id, structuredClone(c)); },
+      loadChat: async () => chats, appendChat: async (_: string, m: any) => { chats.push(m); }, loadLevels: async (id: string, k: string) => (id === 'abc' ? docs[k] ?? null : null), saveLevels: async () => {}, concurrency: 1 } as any) };
+  };
+  const { t } = host(mine);
+  assert.ok(!JSON.stringify(await t.forOthers(mine, { a: ok })).includes('statement'));
+  const full = await t.forOthers(mine, { a: ok, b: ok }, '学量子');
+  assert.ok(!/原话|个人情况|重考|过时|原课/.test(JSON.stringify(full)));
+  assert.deepEqual([full.master, full.prompt, allConcepts(full).map(k => Object.keys(k.more ?? {}))], [true, '学量子', [['2', '3'], []]]);
+  assert.ok(!('master' in outlineOf(full, 'x')) || !outlineOf(full, 'x').master);
+  assert.throws(() => importCopy({ ...full, modules: full.modules.map(m => ({ ...m, concepts: m.concepts.map(k => ({ ...k, more: { 2: [{ ...q('')[0], statement: '' }] } })) })) }), /无效题目/);
+
+  // 收到的人：第 2、3 级直接用母本的
+  const copy = importCopy(JSON.parse(JSON.stringify(full)));
+  assert.equal(copy.build.phase, 'ready');
+  const got = host(copy, async ({ instructions }: any) => instructions.includes('决定 action')
+    ? { action: 'outline', reply: '', topic: '', audience: '' }
+    : { title: '量子新', subtitle: '', modules: [{ name: 'm', objective: '', concepts: [concept('a'), { ...concept('b'), name: '改过' }] }] });
+  assert.deepEqual(await got.t.level(copy, 'a', 3), q('甲三'));
+  // 改了大纲：没动的知识点保留题目，不再是母本，记下来源
+  got.t.startTurn(copy.id, { role: 'user', text: '改一下' });
+  while (got.t.thinking(copy.id)) await new Promise(r => setTimeout(r, 2));
+  const changed = got.all.get(copy.id)!;
+  assert.deepEqual([changed.master, changed.from, allConcepts(changed).map(k => [!!k.lesson, !!k.more])], [undefined, '量子', [[true, true], [false, false]]]);
+});
+
+test('改编：另存为子本，原课不动；先出大纲，再参考原课按新要求重新出题', async () => {
+  const q = (s: string) => [1, 2, 3].map(n => ({ kind: 'judge' as const, statement: `${s}${n}`, answer: true, explain }));
+  const base = course([{ id: 'm', name: '', objective: '', concepts: [{ ...concept('a'), lesson: q('程序员版'), more: { 2: q('程序员二') } }, { ...concept('b'), lesson: q('去掉的') }] }]);
+  const mother: Course = { ...base, id: 's-abcdefgh', title: '量子', master: true, prompt: '写给程序员', plugins: [{ id: 'numpy', use: true }] };
+  const before = JSON.stringify(mother);
+  const all = new Map<string, Course>(), chat: any[] = [], asked: any[] = [], docs = new Map<string, any>();
+  let broken = true;
+  const t = createTutor({
+    generate: async (o: any) => {
+      asked.push(o);
+      if (broken) throw new Error('断了');
+      if (o.prompt.includes('本节知识点')) return { steps: q('美术版') };
+      return { title: '写给美术生的量子', subtitle: '', modules: [{ name: 'm', objective: '', concepts: [{ ...concept('a'), name: '颜色叠加' }, concept('新')] }] };
+    },
+    load: async (id: string) => structuredClone(all.get(id) ?? null), save: async (c: Course) => { all.set(c.id, structuredClone(c)); },
+    loadChat: async () => chat, appendChat: async (_: string, m: any) => { chat.push(m); }, loadLevels: async (i: string, k: string) => docs.get(i + k) ?? null, saveLevels: async (i: string, k: string, v: any) => { docs.set(i + k, v); }, concurrency: 1,
+  } as any);
+  const run = async () => { const { child: { id }, done } = await t.adapt(mother, '面向美术生，不用代码'); await done; return all.get(id)!; };
+
+  const half = await run();
+  assert.deepEqual([half.build.phase, allConcepts(half).some(k => k.lesson), chat.at(-1).text.includes('操作失败')], ['draft', false, true]);
+  broken = false;
+  chat.length = 0;
+  const child = await run();
+  assert.equal(JSON.stringify(mother), before);
+  assert.ok(child.id !== mother.id && !child.master && !child.prompt);
+  assert.deepEqual([child.from, child.title, child.audience, child.build.phase], ['量子', '写给美术生的量子', '面向美术生，不用代码', 'draft']);
+  assert.equal(promptOf(child, chat), '把「量子」改编为：面向美术生，不用代码');
+  assert.deepEqual(allConcepts(child).map(k => [k.id, !!k.lesson, Object.keys(k.basis ?? {})]), [['a', false, ['1', '2']], ['新', false, []]]);
+  assert.ok(asked.at(-1).instructions.includes('改编给新的学习者'));
+
+  assert.deepEqual(await t.level(child, 'a', 1), q('美术版'));
+  assert.ok(asked.at(-1).prompt.includes('程序员版1') && !asked.at(-1).prompt.includes('程序员二1') && asked.at(-1).prompt.includes('面向美术生'));
+  await t.level(all.get(child.id)!, 'a', 2);
+  assert.ok(asked.at(-1).prompt.includes('程序员二1'));
+  await t.level(all.get(child.id)!, '新', 1);
+  assert.ok(!asked.at(-1).prompt.includes('原课这一节'));
+  assert.ok(!JSON.stringify(masterOf(all.get(child.id)!, {})).includes('程序员版'), '学完再分享时不带原课的题');
+  assert.ok(!JSON.stringify(outlineOf(all.get(child.id)!, '')).includes('程序员版'));
+});
+
+test('改编：在课程对话里说不适合就直接改；原课只多一条带子本的回复，刚改出的子本接着改', async () => {
+  const q = (s: string) => [1, 2, 3].map(n => ({ kind: 'judge' as const, statement: `${s}${n}`, answer: true, explain }));
+  const mother: Course = { ...course([{ id: 'm', name: '', objective: '', concepts: [{ ...concept('a'), lesson: q('原') }] }]), id: 'mum', title: '量子', build: { phase: 'ready', message: '' } };
+  const all = new Map([['mum', mother]]), chats = new Map<string, any[]>();
+  const t = createTutor({
+    generate: async ({ instructions }: any) => (instructions.includes('决定 action') ? { action: 'remake', wish: '面向美术生', reply: '改用颜色来讲', topic: '', audience: '' }
+      : { title: '美术版', subtitle: '', changes: '用颜色讲叠加', modules: [{ name: 'm', objective: '', concepts: [{ ...concept('a'), name: '颜色' }] }] }),
+    load: async (id: string) => structuredClone(all.get(id) ?? null), save: async (c: Course) => { all.set(c.id, structuredClone(c)); },
+    loadChat: async (id: string) => chats.get(id) ?? [], appendChat: async (id: string, m: any) => { chats.set(id, [...(chats.get(id) ?? []), m]); }, loadLevels: async () => null, concurrency: 1,
+  } as any);
+  const tell = async (id: string) => { t.startTurn(id, { role: 'user', text: '我不会编程' }); while ([...all.keys()].some(k => t.thinking(k))) await new Promise(r => setTimeout(r, 2)); };
+  await tell('mum');
+  const last = chats.get('mum')!.at(-1);
+  assert.deepEqual(chats.get('mum')!.map(m => m.role), ['user', 'agent', 'agent']);
+  assert.ok(last.text.includes('用颜色讲叠加') && chats.get(last.course)!.at(-1).text.includes('用颜色讲叠加'));
+  assert.deepEqual([all.get('mum'), all.size, all.get(last.course)!.from, all.get(last.course)!.audience], [mother, 2, '量子', '面向美术生']);
+  await tell(last.course);
+  assert.deepEqual([all.size, all.get(last.course)!.title, all.get(last.course)!.from], [2, '美术版', '量子']);
 });
 
 test('填空：空挖在代码或强调中间时，两边各自成段，不影响后面的标记', () => {

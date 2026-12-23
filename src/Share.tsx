@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { outlineOf, promptOf, type Session } from '../shared/course.ts';
+import { finished, promptOf, type Session } from '../shared/course.ts';
 import { codeOf, showCode } from '../shared/share.ts';
-import { getShare, openCode, publish, saveFile, share, stopShare, type ShareState, type Status } from './api.ts';
+import { counts, useProgress } from './progress.ts';
+import { exportCourse, getShare, openCode, publish, saveFile, share, stopShare, type ShareState, type Status } from './api.ts';
 import { Button } from './ui/button.tsx';
 import { Dialog } from './ui/dialog.tsx';
 import { Input, Textarea } from './ui/surface.tsx';
@@ -10,16 +11,18 @@ export function Share({ session: { course, mine, published, chat }, status, onCh
   const [said, setSaid] = useState('');
   const act = (job: Promise<unknown>, done: string) => job.then(() => setSaid(done), e => setSaid(e.message));
   const [prompt, setPrompt] = useState(() => (mine ? promptOf(course, chat) : ''));
-  // 分享码和课程库带题目，要等题目齐了
-  const ready = course.build.phase === 'ready';
-  const online = ready && !!(status?.codes || (mine && status?.canPublish));
+  const online = !!(status?.codes || (mine && status?.canPublish));
+  const progress = useProgress();
+  const full = finished(course, progress.marks[course.id]);
+  const { done, total } = counts(progress, course);
   const theirs = codeOf(course.id);
   return (
     <Dialog title="分享课程" onClose={onClose}>
-        {online && <p>在线分享包含知识图和题目，不含对话和学习进度。</p>}
-        {ready && status?.codes && mine && <MyCode id={course.id} act={act} say={setSaid} />}
+        <p>{full ? '已学完全部内容，将分享完整课程和各级题目，可作为母本供他人改编。' : '当前仅分享大纲，对方使用自己的模型生成题目。全部通关后可分享完整课程。'}</p>
+        <p className="note">{full ? '' : `已通关 ${done} / ${total}，跳过的不计入。`}不含对话和学习进度。</p>
+        {status?.codes && mine && <MyCode id={course.id} act={act} say={setSaid} />}
         {status?.codes && !mine && theirs && <Code code={theirs} act={act} />}
-        {ready && mine && status?.canPublish && (published
+        {mine && status?.canPublish && (published
           ? <>
               <p>已发布到课程库，所有可访问本页面的用户均可学习。</p>
               <Button autoFocus onClick={() => act(publish(course.id, true).then(onChanged), '已更新')}>更新课程库版本</Button>
@@ -29,12 +32,11 @@ export function Share({ session: { course, mine, published, chat }, status, onCh
               <p>发布后，可访问本页面的用户均可学习。页面默认仅自己可见，需在 Claude 的分享菜单中开放访问权限。</p>
               <Button autoFocus onClick={() => act(publish(course.id, true).then(onChanged), '已发布到课程库')}>发布到课程库</Button>
             </>)}
-        <p>课程文件仅含{mine ? '创建提示词和大纲' : '大纲'}，对方导入后使用自己的模型生成题目。</p>
         {mine && <label className="field"><b>创建提示词</b>
           <Textarea className="rounded-xl border-2 border-border bg-card px-3.5 py-2.5 focus:border-primary" rows={3} maxLength={4000} value={prompt} onChange={e => { setSaid(''); setPrompt(e.target.value); }} />
           <small className="note">可修改，仅影响导出的文件</small>
         </label>}
-        <Button autoFocus={!online} variant={online ? 'secondary' : undefined} onClick={() => act(saveFile(`${course.title}.shixue.json`, JSON.stringify(outlineOf(course, prompt), null, 2)), '已保存，可通过「导入课程」打开')}>导出课程文件</Button>
+        <Button autoFocus={!online} variant={online ? 'secondary' : undefined} onClick={() => act(exportCourse(course.id, prompt).then(c => saveFile(`${course.title}.shixue.json`, JSON.stringify(c, null, 2))), '已保存，可通过「导入课程」打开')}>导出课程文件</Button>
         <p role="status" className="note">{said}</p>
     </Dialog>
   );
@@ -70,7 +72,7 @@ function MyCode({ id, act, say }: { id: string; act: Act; say: (text: string) =>
     <>
       <Code code={now.code} act={act} />
       {now.stale && <>
-        <p className="note">课程有未同步的修改。</p>
+        <p className="note">分享内容有更新。</p>
         <Button variant="secondary" disabled={busy} onClick={() => run(share(id), '已更新，分享码不变')}>同步更新</Button>
       </>}
       {stopping

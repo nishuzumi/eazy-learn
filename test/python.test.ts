@@ -38,7 +38,7 @@ test('逐行运行：能用前面代码的变量，出错不影响下一步，�
   assert.ok(runAll('"x" * 10**6').out[0].values[0][1].length < 5000);
 });
 
-test('认 Python：旧课程没写语言也认得出，别的语言不给运行', () => {
+test('认 Python：没写语言也认得出，别的语言不给运行', () => {
   for (const f of readdirSync('examples').filter(f => f.endsWith('.json'))) {
     for (const c of allConcepts(Course.parse(JSON.parse(readFileSync(`examples/${f}`, 'utf8'))))) {
       for (const s of c.lesson!) if ('code' in s && s.code) assert.ok(isPython(s.code), s.code);

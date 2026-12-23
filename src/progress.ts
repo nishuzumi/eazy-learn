@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { allConcepts, LEVELS, PASS, type Again, type Concept, type Course } from '../shared/course.ts';
 
 /** 学习进度和课程文件分开，所以分享课程不会带上进度。浏览器里留一份，再同步到本机文件（本地版）或学习者自己的私有数据（云端版）。 */
-/** levels：每一级最好的首次答对率，学到第几级就有几项；accuracy 是它们的平均。没有 levels 的旧记录算学完第 1 级。
+/** levels：每一级最好的首次答对率，学到第几级就有几项；accuracy 是它们的平均。
  * done 只表示做过题；三级全过才算通关。没通关但主动跳过的，pass 为真。 */
 type Mark = { state: 'done' | 'skipped'; accuracy?: number; levels?: number[]; pass?: boolean };
 /** 记得有多牢：at 是上次练的时间，h 是大约过几天会快忘。 */
@@ -15,7 +15,7 @@ const EMPTY: Store = { marks: {}, xp: 0, days: [] };
 
 function read(): Store {
   try {
-    return recallOld({ ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') });
+    return { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
   } catch {
     return EMPTY;
   }
@@ -47,7 +47,7 @@ export function memoryOnly() {
 
 // 要用 function：文件一加载就会读进度，那时 const 还没有值
 export function levelsOf(m?: Mark): number[] {
-  return m?.state === 'done' ? m.levels ?? [m.accuracy ?? 0] : [];
+  return m?.levels ?? [];
 }
 /** 主动跳过了：不用通关也放行。 */
 const released = (m?: Mark) => m?.state === 'skipped' || !!m?.pass;
@@ -91,11 +91,11 @@ export function merge(a: Store, b: Store): Store {
 /** 接上远端：先合并已有进度，之后每次变化都推过去。 */
 export function connect(remote: Partial<Store> | undefined, send: (s: Store) => void) {
   push = send;
-  update(recallOld(merge(store, { ...EMPTY, ...remote })));
+  update(merge(store, { ...EMPTY, ...remote }));
 }
 
 /** 并进另一份进度，比如别的设备刚存的，或导入的备份。 */
-export const absorb = (other: Partial<Store>) => update(recallOld(merge(store, { ...EMPTY, ...other })));
+export const absorb = (other: Partial<Store>) => update(merge(store, { ...EMPTY, ...other }));
 
 /** 网站版：这个浏览器里的进度属于谁。换了人就清空，免得并进别人的账号；传 null 是退出登录。 */
 export function belongTo(uid: string | null) {
@@ -116,6 +116,8 @@ const subscribe = (f: () => void) => {
   listeners.add(f);
   return () => void listeners.delete(f);
 };
+/** 一门课的成绩。 */
+export const marksOf = (courseId: string) => store.marks[courseId] ?? {};
 export const useProgress = () => useSyncExternalStore(subscribe, () => store);
 
 function setMarks(courseId: string, change: (m: Record<string, Mark>) => void, extra: Partial<Store> = {}) {
@@ -143,17 +145,6 @@ const remember = (courseId: string, items: { id: string; good: boolean }[], firs
   for (const { id, good } of items) mine[id] = practiced(mine[id], good, Date.now(), first);
   return { ...store.memory, [courseId]: mine };
 };
-
-/** 有这个功能之前学过的，没有时间记录：当成最后一个学习日学的。 */
-function recallOld(s: Store): Store {
-  const last = Math.max(...s.days.map(d => { const [y, m, n] = d.split('-').map(Number); return new Date(y, m - 1, n).getTime(); }));
-  const at = Number.isFinite(last) ? last : Date.now();
-  const memory = { ...s.memory };
-  for (const [course, marks] of Object.entries(s.marks))
-    for (const [id, m] of Object.entries(marks))
-      if (levelsOf(m).length && !memory[course]?.[id]) memory[course] = { ...memory[course], [id]: { at, h: 1 } };
-  return { ...s, memory };
-}
 
 /** 还有几天该复习；0 或负数就是该复习了。没学过的是 null。 */
 export function daysLeft(p: Store, courseId: string, conceptId: string, now = Date.now()): number | null {

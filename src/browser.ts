@@ -10,12 +10,12 @@
  */
 import example from '../examples/quantum-101.json';
 import { Backup } from '../shared/backup.ts';
-import { allConcepts, Course, type Again, type Listed, type Message, type MoreLevels, type Session } from '../shared/course.ts';
-import { coach, type Ask } from '../shared/coach.ts';
+import { allConcepts, levelId, Course, type Again, type Listed, type Message, type MoreLevels, type Session } from '../shared/course.ts';
+import { coach, type Ask, type Hurdle } from '../shared/coach.ts';
 import { codeOf, readCode, sharedId } from '../shared/share.ts';
 import { createTutor, importCopy, importNote, newCourse, type Host } from '../shared/tutor.ts';
 import type { Example, Status } from './api.ts';
-import { absorb, connect, type Store } from './progress.ts';
+import { absorb, connect, marksOf, type Store } from './progress.ts';
 import { z } from 'zod';
 
 export type Snap = { id: string; exists: boolean; data(): Record<string, unknown> | undefined; metadata: { fromCache: boolean } };
@@ -48,8 +48,6 @@ const mine = new Map<string, Course>();
 const chats = new Map<string, Message[]>();
 const library = new Map<string, Course>();
 const levels = new Map<string, MoreLevels>();
-/** 数据库的 id 只用字母、数字、连字符和下划线。 */
-const levelId = (id: string, concept: string) => `${id}--${concept.replace(/[^A-Za-z0-9-]/g, c => `_${c.charCodeAt(0).toString(16)}`)}`;
 
 /** 同一份文档一次只写一个版本；排队时只留最新的。 */
 const queue = new Map<string, { next: object | null; done: Promise<void> }>();
@@ -148,7 +146,7 @@ const host: Host = {
   concurrency: 2,
   installedPlugins: platform.installedPlugins,
 };
-const { thinking, isBuilding, startTurn, startBuild, choosePlugins: choose, view, level, exam, levelProgress } = createTutor(host);
+const { thinking, isBuilding, startTurn, startBuild, choosePlugins: choose, view, level, exam, levelProgress, adjust: note, lead, adapt: remake, forOthers } = createTutor(host);
 
 const quantum = Course.parse(example);
 const Shared = z.object({ course: Course });
@@ -231,12 +229,22 @@ async function ask(id: string, q: Ask) {
   return coach(host.generate, course, q, q.level > 1 || q.again ? await level(course, q.concept, q.level, q.again ? { n: q.again, missed: [] } : undefined) : undefined);
 }
 
-async function getLevel(id: string, concept: string, n: number, again?: Again) {
+async function getLead(id: string, q: Hurdle) {
+  await ready();
+  return lead(mine.get(id) ?? await others(id), q);
+}
+async function adjust(id: string, q: Hurdle) {
+  await ready();
+  await note(mine.get(id) ?? await others(id), q);
+  return { id };
+}
+
+async function getLevel(id: string, concept: string, n: number, again?: Again, renew?: boolean) {
   await ready();
   const course = mine.get(id) ?? await others(id);
   // 别人课程里缺的第 1 级，这里没有地方存
   if (n === 1 && !mine.has(id) && !allConcepts(course).find(c => c.id === concept)?.lesson) throw new Error('本关题目未生成，请先保存为副本');
-  return level(course, concept, n, again);
+  return level(course, concept, n, again, renew);
 }
 
 async function getExam(id: string, concepts: string[], review?: number[]) {
@@ -305,10 +313,22 @@ async function importCourse(raw: unknown) {
   return { id: copy.id };
 }
 
+/** 导出的课程文件：学完了是完整的，否则只有大纲。 */
+async function exportCourse(id: string, prompt: string) {
+  await ready();
+  return forOthers(mine.get(id) ?? await others(id), marksOf(id), prompt);
+}
+
+/** 改编成自己的新课。别人分享的课也可以。 */
+async function adapt(id: string, wish: string) {
+  await ready();
+  return { id: (await remake(mine.get(id) ?? await others(id), wish)).child.id };
+}
+
 async function publish(id: string, on: boolean) {
   const { db } = await home();
   if (on) {
-    const course = own(id);
+    const course = await forOthers(own(id), marksOf(id));
     await write(db, `library/${id}`, { course });
     library.set(id, structuredClone(course));
   } else {
@@ -343,5 +363,5 @@ async function restore(raw: unknown) {
 /** 等还没写完的都写完。 */
 const flush = async () => { await Promise.all([...queue.values()].map(q => q.done)); };
 
-return { getStatus, listCourses, listExamples, getSession, startSession, say, ask, getLevel, getExam, getMaking, choosePlugins, build, removeCourse, openExample, importCourse, publish, restore, flush, openCode };
+return { getStatus, listCourses, listExamples, getSession, startSession, say, ask, getLead, adjust, getLevel, getExam, getMaking, choosePlugins, build, removeCourse, openExample, importCourse, exportCourse, adapt, publish, restore, flush, openCode };
 }

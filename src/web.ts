@@ -158,7 +158,7 @@ export async function getStatus(): Promise<Status> {
   plugins = await call<typeof plugins>('GET', '/plugins').catch(() => plugins);
   return core.getStatus();
 }
-export const { listCourses, listExamples, getSession, startSession, say, ask, getLevel, getExam, getMaking, choosePlugins, build, openExample, publish, openCode } = core;
+export const { listCourses, listExamples, getSession, startSession, say, ask, getLead, adjust, getLevel, getExam, getMaking, choosePlugins, build, openExample, exportCourse, adapt, publish, openCode } = core;
 
 /* 分享码 */
 export const getShare = (id: string) => call<ShareState>('GET', `/share/${id}`);

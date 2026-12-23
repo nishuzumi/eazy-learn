@@ -6,7 +6,7 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { allConcepts, EXAM_MAX, type Course, type Session } from '../shared/course.ts';
-import { Ask, coach } from '../shared/coach.ts';
+import { Ask, coach, Hurdle } from '../shared/coach.ts';
 import { createTutor, importCopy, importNote, newCourse } from '../shared/tutor.ts';
 import { detect, tidyUrl } from '../shared/detect.ts';
 import { Endpoint, ENGINES, SettingsInput, settingsProblem, urlProblem } from '../shared/settings.ts';
@@ -17,7 +17,7 @@ import { PLUGINS } from '../shared/plugins.ts';
 import { deeptutorConfigured, draftOutline } from './deeptutor.ts';
 import { allLevels, appendChat, list, listExamples, load, loadChat, loadLevels, loadProgress, remove, save, saveLevels, saveProgress } from './store.ts';
 
-const { thinking, isBuilding, startTurn, startBuild, choosePlugins, view, level, exam, levelProgress } = createTutor({
+const { thinking, isBuilding, startTurn, startBuild, choosePlugins, view, level, exam, levelProgress, adjust, lead, adapt, forOthers } = createTutor({
   generate: generateObject,
   load,
   save,
@@ -51,8 +51,12 @@ app.use('/api/*', async (c, next) => {
   await next();
 });
 
+/** 访客看到的和分享出去的一样：主人全部学完之前只有大纲。 */
+const marks = async () => ((await loadProgress()) as { marks?: Record<string, Parameters<typeof forOthers>[1]> }).marks ?? {};
+const seen = async (c: Context, course: Course) => (isOwner(c) ? view(course) : forOthers(course, (await marks())[course.id]));
+
 const session = async (c: Context, course: Course): Promise<Session> => ({
-  course: view(course),
+  course: await seen(c, course),
   mine: isOwner(c),
   chat: isOwner(c) ? await loadChat(course.id) : [],
   thinking: thinking(course.id),
@@ -152,7 +156,7 @@ app.get('/api/backup', async c => {
   return c.json({ shixue: 'backup', courses, chats: await each(loadChat), levels: await each(allLevels), progress: await loadProgress() });
 });
 
-app.get('/api/courses', async c => c.json((await list()).map(k => ({ ...view(k), mine: isOwner(c) }))));
+app.get('/api/courses', async c => c.json(await Promise.all((await list()).map(async k => ({ ...(await seen(c, k)), mine: isOwner(c) })))));
 
 app.get('/api/courses/:id', async c => {
   const course = await load(c.req.param('id'));
@@ -186,10 +190,10 @@ app.get('/api/courses/:id/making', c => c.json({ making: levelProgress(c.req.par
 app.post('/api/courses/:id/levels', async c => {
   const course = await load(c.req.param('id'));
   if (!course) return c.json(MISSING, 404);
-  const q = z.object({ concept: z.string().max(80), level: z.number().int().min(1).max(3), again: z.object({ n: z.number().int().min(1).max(99), missed: z.array(z.number().int().min(0)).max(30) }).optional() }).safeParse(await c.req.json().catch(() => null));
+  const q = z.object({ concept: z.string().max(80), level: z.number().int().min(1).max(3), again: z.object({ n: z.number().int().min(1).max(99), missed: z.array(z.number().int().min(0)).max(30) }).optional(), renew: z.boolean().optional() }).safeParse(await c.req.json().catch(() => null));
   if (!q.success) return c.json({ error: '等级不存在' }, 400);
   try {
-    return c.json({ steps: await level(course, q.data.concept, q.data.level, q.data.again) });
+    return c.json({ steps: await level(course, q.data.concept, q.data.level, q.data.again, q.data.renew) });
   } catch (e) {
     console.error(e);
     return c.json({ error: e instanceof Error ? e.message : String(e) }, 502);
@@ -217,7 +221,41 @@ app.post('/api/courses/:id/ask', async c => {
   const q = Ask.safeParse(await c.req.json().catch(() => null));
   if (!q.success) return c.json({ error: '请输入内容，最多 4000 字' }, 400);
   try {
-    return c.json({ reply: await coach(generateObject, course, q.data, q.data.level > 1 || q.data.again ? await level(course, q.data.concept, q.data.level, q.data.again ? { n: q.data.again, missed: [] } : undefined) : undefined) });
+    return c.json(await coach(generateObject, course, q.data, q.data.level > 1 || q.data.again ? await level(course, q.data.concept, q.data.level, q.data.again ? { n: q.data.again, missed: [] } : undefined) : undefined));
+  } catch (e) {
+    console.error(e);
+    return c.json({ error: e instanceof Error ? e.message : String(e) }, 502);
+  }
+});
+
+app.post('/api/courses/:id/export', async c => {
+  const course = await load(c.req.param('id'));
+  if (!course) return c.json(MISSING, 404);
+  const q = z.object({ prompt: z.string().max(4000) }).safeParse(await c.req.json().catch(() => null));
+  if (!q.success) return c.json({ error: '创建提示词最多 4000 字' }, 400);
+  return c.json(await forOthers(course, (await marks())[course.id], q.data.prompt));
+});
+
+/** 改编成新课，原课不动。 */
+app.post('/api/courses/:id/adapt', async c => {
+  const course = await load(c.req.param('id'));
+  if (!course) return c.json(MISSING, 404);
+  const q = z.object({ text: z.string().trim().min(1).max(1000) }).safeParse(await c.req.json().catch(() => null));
+  if (!q.success) return c.json({ error: '请输入改编要求，最多 1000 字' }, 400);
+  if (!allConcepts(course).length) return c.json({ error: '知识图未生成' }, 409);
+  return c.json({ id: (await adapt(course, q.data.text)).child.id }, 201);
+});
+
+/** 学习者觉得太难：lead 给这道题出铺垫题，adjust 调整后面的题。 */
+app.post('/api/courses/:id/:act{lead|adjust}', async c => {
+  const course = await load(c.req.param('id'));
+  if (!course) return c.json(MISSING, 404);
+  const q = Hurdle.safeParse(await c.req.json().catch(() => null));
+  if (!q.success) return c.json({ error: '难点格式错误' }, 400);
+  try {
+    if (c.req.param('act') === 'lead') return c.json({ steps: await lead(course, q.data) });
+    await adjust(course, q.data);
+    return c.json({ id: course.id });
   } catch (e) {
     console.error(e);
     return c.json({ error: e instanceof Error ? e.message : String(e) }, 502);

@@ -1,9 +1,9 @@
-import type { Ask } from '../shared/coach.ts';
+import type { Ask, Coached, Hurdle } from '../shared/coach.ts';
 import type { Making } from '../shared/tutor.ts';
 import type { Found } from '../shared/detect.ts';
 import type { Endpoint, SettingsInput, SettingsView } from '../shared/settings.ts';
 import { connect, type Store } from './progress.ts';
-import type { Again, Exam, Step, Course, Listed, Session } from '../shared/course.ts';
+import type { Again, Exam, Exercise, Step, Course, Listed, Session } from '../shared/course.ts';
 
 export type Status = { canCreate: boolean; canAsk: boolean; canPublish: boolean; planner?: string; /** 现在用谁来生成；没有就是不能在这里改。 */ engine?: string; /** 网站版没登录：只能看和学，不能生成，进度不保存。 */ guest?: boolean; /** 能用分享码。 */ codes?: boolean; /** 已安装的插件。 */ plugins?: string[]; /** 能安装和卸载插件：本地版是主人，网站版是管理员。 */ canInstall?: boolean };
 /** 我的课有没有分享码；stale 表示分享之后课程又改过。 */
@@ -33,17 +33,25 @@ export const say = (id: string, text: string, focus?: string) => call<Ref>('POST
 export const build = (id: string) => call<Ref>('POST', `/courses/${id}/build`);
 /** 记下这门课用不用建议的插件。 */
 export const choosePlugins = (id: string, picks: Record<string, boolean>) => call<Ref>('POST', `/courses/${id}/plugins`, picks);
-/** 取第 n 级的题；第 2、3 级没出过的话现出。带上 again 就是重考，取换过的那套。 */
-export const getLevel = (id: string, concept: string, level: number, again?: Again) => call<{ steps: Step[] }>('POST', `/courses/${id}/levels`, { concept, level, again }).then(r => r.steps);
+/** 取第 n 级的题；第 2、3 级没出过的话现出。带上 again 就是重考，取换过的那套。renew：还没开始做，学习者又提过难点的话换一套。 */
+export const getLevel = (id: string, concept: string, level: number, again?: Again, renew?: boolean) => call<{ steps: Step[] }>('POST', `/courses/${id}/levels`, { concept, level, again, renew }).then(r => r.steps);
 /** 某一级的题出到哪了；没在出就是 null。 */
 export const getMaking = (id: string, concept: string, level: number, again = 0) => call<{ making: Making | null }>('GET', `/courses/${id}/making?concept=${encodeURIComponent(concept)}&level=${level}&again=${again}`).then(r => r.making);
 /** 跳关测试，每次都是新题。给了 review（各知识点学到第几级）就是复习。 */
 export const getExam = (id: string, concepts: string[], review?: number[]) => call<Exam>('POST', `/courses/${id}/exam`, { concepts, review });
 /** 上课时问助教。 */
-export const ask = (id: string, q: Ask) => call<{ reply: string }>('POST', `/courses/${id}/ask`, q).then(r => r.reply);
+export const ask = (id: string, q: Ask) => call<Coached>('POST', `/courses/${id}/ask`, q);
+/** 给正在做的题出 1-2 道铺垫题。 */
+export const getLead = (id: string, q: Hurdle) => call<{ steps: Exercise[] }>('POST', `/courses/${id}/lead`, q).then(r => r.steps);
+/** 记下难点，之后出的题都照顾到。 */
+export const adjust = (id: string, q: Hurdle) => call<Ref>('POST', `/courses/${id}/adjust`, q);
 export const removeCourse = (id: string) => call<Ref>('DELETE', `/courses/${id}`);
 export const openExample = (id: string) => call<Ref>('POST', `/examples/${id}`);
 export const importCourse = (course: unknown) => call<Ref>('POST', '/import', course);
+/** 导出的课程文件：全部学完了是完整的，否则只有大纲。 */
+export const exportCourse = (id: string, prompt: string) => call<Course>('POST', `/courses/${id}/export`, { prompt });
+/** 按要求改编，另存为新课。 */
+export const adapt = (id: string, text: string) => call<Ref>('POST', `/courses/${id}/adapt`, { text });
 
 /** 安装或卸载插件，返回现在装着的。 */
 export const setPlugin = (id: string, on: boolean) => call<{ installed: string[] }>('PUT', `/settings/plugins/${id}`, { on }).then(r => r.installed);

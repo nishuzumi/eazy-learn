@@ -80,6 +80,10 @@ export const Concept = z.object({
   prereqs: z.array(z.string()),
   keywords: z.array(Keyword),
   lesson: z.array(Step).optional(),
+  /** 母本带来的第 2、3 级的题，按级。自己出的不放这里。 */
+  more: z.record(z.string(), z.array(Step)).optional(),
+  /** 改编时留下的原课各级内容，出题时参考；不分享出去。 */
+  basis: z.record(z.string(), z.array(Step)).optional(),
 });
 
 export const Module = z.object({
@@ -109,6 +113,10 @@ export const Course = z.object({
   plugins: z.array(z.object({ id: z.string(), use: z.boolean().optional() })).optional(),
   /** 导入的课：对方当初创建它时说的话。自己建的课不存在这里，要用时从对话里取，免得访客看到。 */
   prompt: z.string().max(4000).optional(),
+  /** 母本：作者全部学完后分享的完整课程。收到的人改动后就不再是母本。 */
+  master: z.boolean().optional(),
+  /** 子本：改编自哪门课（课程名）。 */
+  from: z.string().max(200).optional(),
   build: Build,
 });
 
@@ -119,7 +127,7 @@ export type Concept = z.infer<typeof Concept>;
 export type Module = z.infer<typeof Module>;
 export type Course = z.infer<typeof Course>;
 
-export type Message = { role: 'user' | 'agent'; text: string; focus?: string };
+export type Message = { role: 'user' | 'agent'; text: string; focus?: string; /** 这条消息改编出的子本的 id。 */ course?: string };
 /** 界面打开的一次学习。mine 为假时是别人的课：能学，不能改，也看不到对话。thinking 非空表示 agent 正在忙什么。 */
 export type Session = { course: Course; mine: boolean; published?: boolean; chat: Message[]; thinking: string | null };
 export type Listed = Course & { mine: boolean; /** 凭分享码打开的。 */ joined?: boolean };
@@ -133,15 +141,36 @@ export const codeBefore = (steps: Step[], step: Step) => steps.slice(0, Math.max
 export const promptOf = (c: Course, chat: Message[]) => c.prompt ?? chat.find(m => m.role === 'user')?.text ?? c.topic;
 
 /** 分享出去的样子：只有创建提示词和大纲，不带题目。topic 和 audience 是从对话里总结的，也不带。 */
-export const outlineOf = (c: Course, prompt: string): Course => ({
+export const outlineOf = ({ master: _, ...c }: Course, prompt: string): Course => ({
   ...c,
   topic: prompt.trim().slice(0, 120) || c.title,
   audience: '',
   prompt: prompt.trim() || undefined,
   // 用不用插件由对方自己选
   ...(c.plugins && { plugins: c.plugins.map(({ id }) => ({ id })) }),
-  modules: c.modules.map(m => ({ ...m, concepts: m.concepts.map(({ lesson: _, ...k }) => k) })),
+  modules: c.modules.map(m => ({ ...m, concepts: m.concepts.map(bare) })),
   build: { phase: 'draft', message: '' },
+});
+/** 知识点本身，不带任何题目。 */
+export const bare = ({ lesson: _, more: __, basis: ___, ...c }: Concept): Concept => c;
+
+/** 彻底学完了：每个知识点三级都过，跳过的不算。 */
+export const finished = (c: Course, marks: Record<string, { state: string; levels?: number[] }> = {}) => {
+  const all = allConcepts(c);
+  return all.length > 0 && all.every(k => k.lesson && marks[k.id]?.state === 'done' && (marks[k.id].levels?.length ?? 0) >= LEVELS.length);
+};
+/** 题是给知识点的哪个样子出的；知识点改过就对不上了。 */
+export const stampOf = (c: Concept) => `${c.name}|${c.summary}`;
+/** 母本：学完后分享的完整内容，三级题目都带上。重考的题、难点和从对话里总结的内容不带。 */
+export const masterOf = (c: Course, levels: Record<string, MoreLevels | null | undefined>, prompt = ''): Course => ({
+  ...outlineOf(c, prompt),
+  master: true,
+  modules: c.modules.map(m => ({ ...m, concepts: m.concepts.map(k => {
+    const saved = levels[k.id]?.of === stampOf(k) ? levels[k.id]!.steps : {};
+    const more = Object.fromEntries(['2', '3'].flatMap(n => { const s = saved[n] ?? k.more?.[n]; return s ? [[n, s]] : []; }));
+    return { ...bare(k), lesson: k.lesson, ...(Object.keys(more).length && { more }) };
+  }) })),
+  build: { phase: 'ready', message: '' },
 });
 
 /** 按空切开。空挖在 `代码` 或 **强调** 中间时，每段各自补全标记，不然反引号会跨段配错。 */
@@ -229,5 +258,9 @@ export const REVIEW_MAX = 4;
 export const examName = (ids: string[], review = false) => `${review ? '!' : '?'}${ids.join(',')}`;
 /** 一套题的名字：「2」是第 2 级原来的题，「2.1」是它第一次重考的题。 */
 export const setName = (level: number, again = 0) => (again ? `${level}.${again}` : `${level}`);
-/** 一个知识点后两级和各次重考的题，按 setName 存；asked 是跳关测试和复习最近考过的，只用来避免重复。of 记着出题时知识点的样子，知识点改了就作废重出。 */
-export type MoreLevels = { of: string; steps: Record<string, Step[]> };
+/** 一个知识点后两级和各次重考的题，按 setName 存；asked 是跳关测试和复习最近考过的，只用来避免重复。of 记着出题时知识点的样子，知识点改了就作废重出。
+ * needs 和 made 只在名为 NEEDS 的那一份里：学习者确认过的难点，以及各套题（「知识点/setName」）出题时已知几条难点，少了就是旧的。 */
+export type MoreLevels = { of: string; steps: Record<string, Step[]>; needs?: string[]; made?: Record<string, number> };
+export const NEEDS = '~needs';
+/** 这一份在数据库里的 id，只用字母、数字、连字符和下划线。 */
+export const levelId = (id: string, concept: string) => `${id}--${concept.replace(/[^A-Za-z0-9-]/g, c => `_${c.charCodeAt(0).toString(16)}`)}`;

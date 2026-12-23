@@ -4,7 +4,7 @@ import { magicLink } from 'better-auth/plugins';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { sql, Kysely, type Dialect } from 'kysely';
-import { Course } from '../shared/course.ts';
+import { allConcepts, Course, finished, levelId, masterOf, outlineOf, type MoreLevels } from '../shared/course.ts';
 import { PLUGINS } from '../shared/plugins.ts';
 import { newCode, readCode } from '../shared/share.ts';
 
@@ -128,7 +128,7 @@ export function createSite({ dialect, url, secret, github, sendLink, ipHeader = 
     if (recent && recent.n >= MISS_MAX) return c.json({ error: '操作过于频繁，请 1 分钟后再试' }, 429);
     const code = readCode(c.req.param('code'));
     const row = code && await db.selectFrom('shares').where('code', '=', code).select('data').executeTakeFirst();
-    if (row) return c.json({ course: JSON.parse(row.data) });
+    if (row) return c.json({ course: JSON.parse(row.data) as Course });
     await sql`delete from misses where at < now() - interval '1 hour'`.execute(db);
     await sql`insert into misses (who, at, n) values (${who}, now(), 1) on conflict (who) do update set
       n = case when misses.at < now() - interval '1 minute' then 1 else misses.n + 1 end,
@@ -152,12 +152,18 @@ export function createSite({ dialect, url, secret, github, sendLink, ipHeader = 
     await next();
   });
 
-  /** 能给别人看的那一份：只有课程内容，去掉从对话里总结出来的学习者情况。没出完题就没有。 */
+  /** 能给别人看的那一份：去掉从对话里总结出来的学习者情况。全部学完才带题目，成为母本；否则只有大纲。学没学完以存着的进度为准。没有大纲就没有。 */
   async function forOthers(uid: string, id: string) {
     const row = await db.selectFrom('docs').where('user_id', '=', uid).where('kind', '=', 'courses').where('id', '=', id).select('data').executeTakeFirst();
     const course = Course.safeParse(row && JSON.parse(row.data).course);
-    if (!course.success || course.data.build.phase !== 'ready') return null;
-    return JSON.stringify({ ...course.data, topic: course.data.title, audience: '' });
+    if (!course.success || !allConcepts(course.data).length) return null;
+    const mine = db.selectFrom('docs').where('user_id', '=', uid);
+    const saved = await mine.where('kind', '=', 'progress').where('id', '=', 'mine').select('data').executeTakeFirst();
+    if (!finished(course.data, saved && JSON.parse(saved.data).marks?.[id])) return JSON.stringify(outlineOf(course.data, ''));
+    const ids = allConcepts(course.data).map(k => [levelId(id, k.id), k.id] as const);
+    const rows = await mine.where('kind', '=', 'levels').where('id', 'in', ids.map(([key]) => key)).select(['id', 'data']).execute();
+    const byKey = new Map(rows.map(r => [r.id, JSON.parse(r.data) as MoreLevels]));
+    return JSON.stringify(masterOf(course.data, Object.fromEntries(ids.map(([key, k]) => [k, byKey.get(key)]))));
   }
   const shareOf = (uid: string, id: string) => db.selectFrom('shares').where('user_id', '=', uid).where('course_id', '=', id);
 
@@ -174,7 +180,7 @@ export function createSite({ dialect, url, secret, github, sendLink, ipHeader = 
   app.post('/api/share/:id', async c => {
     const id = c.req.param('id');
     const data = await forOthers(c.var.uid, id);
-    if (!data) return c.json({ error: '题目全部生成后可分享' }, 409);
+    if (!data) return c.json({ error: '知识图生成后可分享' }, 409);
     for (let i = 0; ; i++) {
       try {
         const { code } = await db.insertInto('shares').values({ code: newCode(), user_id: c.var.uid, course_id: id, data })

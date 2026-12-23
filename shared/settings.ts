@@ -20,7 +20,7 @@ export type Effort = keyof typeof EFFORTS;
 /** 自定义接口只有前三级通用，再高的多半不认。 */
 export const effortsOf = (engine: Engine): Effort[] => (Object.keys(EFFORTS) as Effort[]).filter(e => engine !== 'custom' || !['xhigh', 'max'].includes(e));
 const effort = z.enum(['default', 'low', 'medium', 'high', 'xhigh', 'max']);
-/** 以前没有这个设置，四个 agent 固定用低，自定义接口不指定。 */
+/** 默认：四个 agent 用低，自定义接口不指定。 */
 export const EFFORT_DEFAULTS = { claude: 'low', codex: 'low', opencode: 'low', pi: 'low', custom: 'default' } as const satisfies Record<Engine, Effort>;
 
 /** Claude 4.6 起用 adaptive 加 effort，更早的和别家的兼容接口用思考预算。 */
@@ -35,7 +35,7 @@ export const Settings = z.object({
   engine: z.enum(['claude', 'codex', 'opencode', 'pi', 'custom']),
   /** 每个 agent 各记各的模型；空的就用它自己的默认模型。 */
   models: z.object({ claude: line, codex: line, opencode: line, pi: line, custom: line }),
-  efforts: z.object({ claude: effort, codex: effort, opencode: effort, pi: effort, custom: z.enum(['default', 'low', 'medium', 'high']) }).default(EFFORT_DEFAULTS),
+  efforts: z.object({ claude: effort, codex: effort, opencode: effort, pi: effort, custom: z.enum(['default', 'low', 'medium', 'high']) }),
   custom: z.object({ protocol: z.enum(['openai-completions', 'anthropic-messages']), baseUrl: line }),
 });
 export type Settings = z.infer<typeof Settings>;

@@ -70,7 +70,7 @@ const core = createBrowser({
     return parsed.data;
   },
 });
-export const { getStatus, listCourses, listExamples, getSession, startSession, say, ask, getLevel, getExam, getMaking, choosePlugins, build, removeCourse, openExample, importCourse, publish } = core;
+export const { getStatus, listCourses, listExamples, getSession, startSession, say, ask, getLead, adjust, getLevel, getExam, getMaking, choosePlugins, build, removeCourse, openExample, importCourse, exportCourse, adapt, publish } = core;
 
 export async function saveFile(filename: string, data: string) {
   const downloads = await use<Downloads>('downloads');

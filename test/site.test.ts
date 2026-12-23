@@ -7,6 +7,7 @@ import { PGliteDialect, sql } from 'kysely';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import sample from '../examples/quantum-101.json' with { type: 'json' };
+import { allConcepts, Course, levelId, stampOf } from '../shared/course.ts';
 import { codeOf, newCode, readCode, sharedId } from '../shared/share.ts';
 import { createSite } from '../site/app.ts';
 import { readConfig } from '../site/config.ts';
@@ -199,13 +200,13 @@ test('网站：没登录时能学示例课，不能生成，进度只在内存�
   await assert.rejects(web.getExam(first.id, ['vector']), /登录后/);
 });
 
-test('分享码：不登录就能取，更新不换码，停用就失效，别人动不了，不带出对话里的个人情况', async () => {
+test('分享码：不登录就能取，没学完只有大纲，学完才带题目；更新不换码，停用就失效，别人动不了，不带出对话里的个人情况', async () => {
   const [a, b] = [await login('s1@test.dev'), await login('s2@test.dev')];
   const anyone = async (code: string, from = '10.2.0.1') => { const r = await send('GET', `/shared/${code}`, undefined, { 'x-forwarded-for': from }); return [r.status, await r.json()] as const; };
   const body = async (r: Response | Promise<Response>) => (await r).json();
   const course = { ...sample, id: 'mine1', topic: '我是张三，想转行', audience: '张三，30 岁' };
-  await a('PUT', '/docs/courses/mine1', { data: { course: { ...course, build: { phase: 'draft', message: '' } } } });
-  assert.equal((await a('POST', '/share/mine1', {})).status, 409, '没出完题不能分享');
+  await a('PUT', '/docs/courses/mine1', { data: { course: { ...course, modules: [] } } });
+  assert.equal((await a('POST', '/share/mine1', {})).status, 409, '没有大纲不能分享');
   await a('PUT', '/docs/courses/mine1', { data: { course } });
   assert.deepEqual(await body(a('GET', '/share/mine1')), { code: null, stale: false });
   const { code } = await body(a('POST', '/share/mine1', {}));
@@ -214,12 +215,28 @@ test('分享码：不登录就能取，更新不换码，停用就失效，别�
   assert.equal(status, 200);
   assert.equal(got.course.title, course.title);
   assert.ok(!JSON.stringify(got).includes('张三'));
+  assert.ok(!/"(lesson|explain)"/.test(JSON.stringify(got)) && !got.course.master, '没学完只有大纲');
 
   await a('PUT', '/docs/courses/mine1', { data: { course: { ...course, title: '新名字' } } });
   assert.deepEqual(await body(a('GET', '/share/mine1')), { code, stale: true });
   assert.notEqual((await anyone(code))[1].course.title, '新名字', '没点更新就还是旧的');
   assert.deepEqual(await body(a('POST', '/share/mine1', {})), { code, stale: false });
   assert.equal((await anyone(code))[1].course.title, '新名字');
+
+  // 学没学完看存着的进度：跳过一关不算，全过了才带上三级题目
+  const all = allConcepts(Course.parse(course));
+  const done = Object.fromEntries(all.map(k => [k.id, { state: 'done', levels: [90, 90, 90] }]));
+  const learn = (marks: object) => a('PUT', '/docs/progress/mine', { data: { marks: { mine1: marks }, xp: 0, days: [] } });
+  await learn({ ...done, [all[3].id]: { state: 'skipped' } });
+  assert.equal((await body(a('GET', '/share/mine1'))).stale, false);
+  await a('PUT', `/docs/levels/${levelId('mine1', all[0].id)}`, { data: { of: stampOf(all[0]), steps: { 2: all[1].lesson, '2.1': all[2].lesson, asked: [] } } });
+  await learn(done);
+  assert.equal((await body(a('GET', '/share/mine1'))).stale, true, '学完了可以换成完整的');
+  await a('POST', '/share/mine1', {});
+  const { course: whole } = (await anyone(code))[1];
+  assert.equal(whole.master, true);
+  assert.deepEqual([whole.modules[0].concepts[0].lesson, whole.modules[0].concepts[0].more], [all[0].lesson, { 2: all[1].lesson }]);
+  assert.ok(!JSON.stringify(whole).includes('张三'));
 
   assert.deepEqual(await body(b('GET', '/share/mine1')), { code: null, stale: false });
   assert.equal((await b('POST', '/share/mine1', {})).status, 409);

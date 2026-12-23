@@ -1,23 +1,33 @@
 import { useState } from 'react';
-import type { Message } from '../shared/course.ts';
-import { ask } from './api.ts';
+import type { Exercise, Message } from '../shared/course.ts';
+import { adapt, ask, getSession, say } from './api.ts';
 import { Composer, Messages } from './Chat.tsx';
+import type { Coached } from '../shared/coach.ts';
+import { Rich } from './Rich.tsx';
 import { X } from 'lucide-react';
 import { Button } from './ui/button.tsx';
 
-type Scene = { course: string; concept: string; level: number; again: number; step: number; order?: number[]; card: boolean; state: 'open' | 'right' | 'wrong' };
+type Scene = { course: string; concept: string; level: number; again: number; step: number; order?: number[]; /** 正在做的铺垫题。 */ lead?: Exercise; card: boolean; state: 'open' | 'right' | 'wrong' };
+
+const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 const QUICK = {
-  card: ['换种方式解释', '举例说明'],
-  open: ['给出提示', '解释题意'],
+  card: ['换种方式解释', '举例说明', '内容太难'],
+  open: ['给出提示', '解释题意', '题目太难'],
   right: ['解析答案', '常见错误'],
-  wrong: ['分析错误', '解析答案'],
+  wrong: ['分析错误', '解析答案', '题目太难'],
 };
 
-/** 上课时旁边的助教。对话只在这一节里，退出就没了。 */
-export function Tutor({ scene, onClose }: { scene: Scene; onClose: () => void }) {
+/** 上课时旁边的助教。对话只在这一节里，退出就没了。
+ * 学习者觉得太难时，助教说出难点，由他决定要不要加铺垫题（onLead，返回是否加上了）、调整后面的题（onAdjust）；助教判断整门课不适合他时，自己定方案改成子本。 */
+export function Tutor({ scene, onAdapted, canLead, onLead, onAdjust, onClose }: { scene: Scene; /** 改出子本后告诉外面；不给就是不能另存。 */ onAdapted?: () => void; canLead: boolean; onLead: (hard: string) => Promise<boolean>; onAdjust: (hard: string) => Promise<void>; onClose: () => void }) {
   const [chat, setChat] = useState<Message[]>([]);
   const [waiting, setWaiting] = useState(false);
+  const [reworking, setReworking] = useState(false);
+  const [hard, setHard] = useState<{ text: string; step: number; adjusted?: boolean } | null>(null);
+  const [version, setVersion] = useState(''); // 这次对话改出的子本，再提意见就接着改它
+  const [busy, setBusy] = useState<'lead' | 'adjust' | null>(null);
+  const leadable = canLead && hard?.step === scene.step;
   const holding = !scene.card && scene.state === 'open';
 
   const send = async (text: string) => {
@@ -28,8 +38,50 @@ export function Tutor({ scene, onClose }: { scene: Scene; onClose: () => void })
     const { course, card: _, ...where } = scene;
     // 不等结果：让输入框马上清空，回复到了再补上
     void ask(course, { ...where, chat: next.slice(-12).map(({ role, text }) => ({ role, text })) })
-      .catch(e => `回复失败：${e instanceof Error ? e.message : String(e)}`)
-      .then(reply => { setChat([...next, { role: 'agent', text: reply }]); setWaiting(false); });
+      .catch((e): Coached => ({ reply: `回复失败：${why(e)}` }))
+      .then(({ reply, hard, remake }) => {
+        tell(reply);
+        // 整门课都要改了，就不再问要不要调整题目
+        setHard(h => (remake ? null : hard ? { text: hard, step: scene.step } : h));
+        if (remake) return rework(remake);
+      })
+      .finally(() => setWaiting(false));
+  };
+  const tell = (text: string, course?: string) => setChat(c => [...c, { role: 'agent', text, ...(course && { course }) }]);
+  /** 助教判断这门课不适合他：照它的方案改，另存为子本，改完说明改了什么。 */
+  const rework = async (wish: string) => {
+    if (!onAdapted) return tell('当前账号无法保存改编后的课程。');
+    setReworking(true);
+    try {
+      const { id } = await (version ? say(version, wish) : adapt(scene.course, wish));
+      setVersion(id);
+      onAdapted();
+      let s = await getSession(id);
+      while (s.thinking) {
+        await new Promise(r => setTimeout(r, 1000));
+        s = await getSession(id);
+      }
+      tell(`${version ? '子本已更新。' : '已另存为子本，原课程不变。'}\n${s.chat.at(-1)?.text ?? ''}`, id);
+      onAdapted();
+    } catch (e) {
+      tell(`改编失败：${why(e)}`);
+    }
+    setReworking(false);
+  };
+  const act = async (what: 'lead' | 'adjust') => {
+    const { text } = hard!;
+    setBusy(what);
+    try {
+      if (what === 'lead') tell(await onLead(text) ? '已加入铺垫题，完成后返回原题。' : '本题已作答，未加入铺垫题。');
+      else {
+        await onAdjust(text);
+        setHard(h => h?.text === text ? { ...h, adjusted: true } : h);
+        tell('已记录难点，后续题目将据此调整。等级标准不变。');
+      }
+    } catch (e) {
+      tell(`操作失败：${why(e)}`);
+    }
+    setBusy(null);
   };
 
   return (
@@ -38,7 +90,15 @@ export function Tutor({ scene, onClose }: { scene: Scene; onClose: () => void })
         <div><h2>助教</h2><p>{holding ? '作答前仅提供提示' : '解答本节疑问'}</p></div>
         <Button variant="ghost" size="icon" aria-label="收起助教" onClick={onClose}><X /></Button>
       </header>
-      <Messages chat={chat} thinking={waiting ? '思考中' : null} nameOf={() => undefined} empty="可针对本节内容提问。退出后对话将清空。" />
+      <Messages chat={chat} thinking={reworking ? '正在改编课程' : waiting ? '思考中' : null} nameOf={() => undefined} empty="可针对本节内容提问。退出后对话将清空。">
+        {hard && (leadable || !hard.adjusted) && (
+          <div className="hard" role="group" aria-label="调整题目">
+            <p>难点：<Rich text={hard.text} /></p>
+            {leadable && <Button size="sm" disabled={!!busy} onClick={() => void act('lead')}>{busy === 'lead' ? '生成中' : '先做铺垫题'}</Button>}
+            {!hard.adjusted && <Button variant="outline" size="sm" disabled={!!busy} onClick={() => void act('adjust')}>{busy === 'adjust' ? '保存中' : '调整后续题目'}</Button>}
+          </div>
+        )}
+      </Messages>
       <div className="quick">{QUICK[scene.card ? 'card' : scene.state].map(q => <Button key={q} variant="outline" size="sm" className="rounded-full" disabled={waiting} onClick={() => void send(q)}>{q}</Button>)}</div>
       <Composer temporary disabled={waiting} placeholder={scene.card ? '针对讲解提问' : '针对本题提问'} onSend={send} />
     </aside>
