@@ -126,13 +126,20 @@ test('浏览器直连模型：两种协议都能流式读，错误说人话', as
   const o = { schema: z.object({ ok: z.boolean(), say: z.string() }), instructions: '规则', prompt: '问题' };
   const texts: string[] = [];
   try {
-    const openai = { protocol: 'openai-completions' as const, baseUrl: `${baseUrl}/v1/`, model: 'm', apiKey: 'k' };
+    const openai = { protocol: 'openai-completions' as const, baseUrl: `${baseUrl}/v1/`, model: 'm', apiKey: 'k', effort: 'default' as const };
     assert.deepEqual(await generateWith(openai)({ ...o, onText: t => texts.push(t) }), { ok: true, say: '中文' });
     assert.equal(texts.length, 2);
     assert.deepEqual([seen[0].url, seen[0].headers.authorization, seen[0].body.stream], ['/v1/chat/completions', 'Bearer k', true]);
     await generateWith({ ...openai, protocol: 'anthropic-messages', apiKey: '' })(o);
     assert.equal(seen[1].url, '/v1/messages');
     assert.ok(!('x-api-key' in seen[1].headers) && !('authorization' in seen[1].headers));
+    assert.ok(!('reasoning_effort' in seen[0].body) && !('thinking' in seen[1].body));
+    await generateWith({ ...openai, effort: 'high' })(o);
+    assert.equal(seen[2].body.reasoning_effort, 'high');
+    await generateWith({ ...openai, protocol: 'anthropic-messages', model: 'claude-opus-5-6', effort: 'low' })(o);
+    assert.deepEqual([seen[3].body.thinking, seen[3].body.output_config], [{ type: 'adaptive' }, { effort: 'low' }]);
+    await generateWith({ ...openai, protocol: 'anthropic-messages', effort: 'high' })(o);
+    assert.ok(seen[4].body.thinking.budget_tokens < seen[4].body.max_tokens);
     end = 'length';
     await assert.rejects(generateWith(openai)(o), /没写完/);
     status = 401;

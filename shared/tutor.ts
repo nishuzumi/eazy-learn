@@ -414,6 +414,11 @@ export function importCopy(raw: unknown): Course {
   };
 }
 
+/** 导入大纲后 agent 说的第一句。带题目的课直接能学，不用说。 */
+export const importNote = (course: Course): Message | null => course.build.phase === 'draft'
+  ? { role: 'agent', text: `大纲已导入。${course.prompt ? `\n\n创建提示词：${course.prompt}\n\n` : ''}可以直接开始出题，也可以先告诉我怎么改。` }
+  : null;
+
 /** 换上新的树。内容没变的知识点保留已经出好的题。 */
 export function applyOutline(course: Course, outline: Outline) {
   const concepts = outline.modules.flatMap(m => m.concepts);
@@ -447,6 +452,7 @@ function describe(course: Course, chat: Message[], focus?: string) {
     concepts: m.concepts.map(({ lesson: _, ...c }) => c),
   }));
   return [
+    course.prompt && `这门课是导入的，原作者的创建提示词：${course.prompt}`,
     `当前知识图：${tree.length ? JSON.stringify(tree) : '还没有'}`,
     at && `用户正在看的知识点：${at.name}（${at.summary}）`,
     `对话：\n${chat.slice(-16).map(m => `${m.role === 'user' ? '用户' : '你'}：${m.text}`).join('\n')}`,

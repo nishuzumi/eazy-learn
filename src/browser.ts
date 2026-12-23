@@ -12,7 +12,7 @@ import example from '../examples/quantum-101.json';
 import { Backup } from '../shared/backup.ts';
 import { allConcepts, Course, type Again, type Listed, type Message, type MoreLevels, type Session } from '../shared/course.ts';
 import { coach, type Ask } from '../shared/coach.ts';
-import { createTutor, importCopy, newCourse, type Host } from '../shared/tutor.ts';
+import { createTutor, importCopy, importNote, newCourse, type Host } from '../shared/tutor.ts';
 import type { Example, Status } from './api.ts';
 import { absorb, connect, type Store } from './progress.ts';
 
@@ -246,6 +246,8 @@ async function openExample(id: string) {
 async function importCourse(raw: unknown) {
   const copy = importCopy(raw);
   await host.save(copy);
+  const note = importNote(copy);
+  if (note) await host.appendChat(copy.id, note);
   return { id: copy.id };
 }
 

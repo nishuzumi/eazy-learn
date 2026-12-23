@@ -1,11 +1,12 @@
 /** 网站版：和 api.ts 导出同样的函数。不登录能学现成的课；登录后数据存在网站的数据库，出题由浏览器直接连用户自己的模型。 */
 import { isBackup } from '../shared/backup.ts';
-import { ENGINES, settingsProblem, type SettingsInput, type SettingsView } from '../shared/settings.ts';
+import { detect, tidyUrl, type Found } from '../shared/detect.ts';
+import { EFFORT_DEFAULTS, ENGINES, settingsProblem, urlProblem, type Endpoint, type SettingsInput, type SettingsView } from '../shared/settings.ts';
 import { StopError } from '../shared/tutor.ts';
 import { z } from 'zod';
 import type { Status } from './api.ts';
 import { createBrowser, type Db, type Doc, type Snap } from './browser.ts';
-import { generateWith, type Model } from './model.ts';
+import { generateWith, whyUnreachable, type Model } from './model.ts';
 import { absorb, belongTo, memoryOnly, merge, type Store } from './progress.ts';
 
 export { saveFile } from './save.ts';
@@ -75,7 +76,7 @@ const db: Db = {
 
 /* 模型设置只留在这个浏览器里。 */
 const MODEL = 'shixue:model';
-const SavedModel = z.object({ protocol: z.enum(['openai-completions', 'anthropic-messages']), baseUrl: z.string(), model: z.string(), apiKey: z.string() });
+const SavedModel = z.object({ protocol: z.enum(['openai-completions', 'anthropic-messages']), baseUrl: z.string(), model: z.string(), apiKey: z.string(), effort: z.enum(['default', 'low', 'medium', 'high']).default('default') });
 function loadModel(): Model | null {
   try { return SavedModel.parse(JSON.parse(localStorage.getItem(MODEL) ?? 'null')); } catch { return null; }
 }
@@ -83,14 +84,17 @@ const origin = (url: string) => (URL.canParse(url) ? new URL(url).origin : '');
 function toModel(s: SettingsInput): Model {
   const problem = settingsProblem(s);
   if (problem) throw new Error(problem);
+  return { ...s.custom, model: s.models.custom, effort: s.efforts.custom, apiKey: keyFor({ baseUrl: s.custom.baseUrl, apiKey: s.apiKey }) };
+}
+/** 换了服务器就不带上原来的密钥，免得发错地方。 */
+function keyFor({ baseUrl, apiKey }: Endpoint): string {
   const old = loadModel();
-  // 换了服务器就不带上原来的密钥，免得发错地方
-  const kept = old && origin(old.baseUrl) === origin(s.custom.baseUrl) ? old.apiKey : '';
-  return { ...s.custom, model: s.models.custom, apiKey: s.apiKey ?? kept };
+  return apiKey ?? (old && origin(old.baseUrl) === origin(baseUrl) ? old.apiKey : '');
 }
 const view = (m: Model | null): SettingsView => ({
   engine: 'custom',
   models: { claude: '', codex: '', opencode: '', pi: '', custom: m?.model ?? '' },
+  efforts: { ...EFFORT_DEFAULTS, custom: m?.effort ?? 'default' },
   custom: { protocol: m?.protocol ?? 'openai-completions', baseUrl: m?.baseUrl ?? '' },
   hasKey: !!m?.apiKey,
   web: { email: user?.email ?? '' },
@@ -100,6 +104,12 @@ export async function saveSettings(s: SettingsInput): Promise<SettingsView> {
   const m = toModel(s);
   try { localStorage.setItem(MODEL, JSON.stringify(m)); } catch { throw new Error('浏览器不让保存，检查是不是无痕模式'); }
   return view(m);
+}
+export async function detectModels(q: Endpoint): Promise<Found> {
+  const baseUrl = tidyUrl(q.baseUrl);
+  const problem = urlProblem(baseUrl);
+  if (problem) throw new Error(problem);
+  return detect(baseUrl, keyFor({ ...q, baseUrl }), url => whyUnreachable(url, location));
 }
 export async function testSettings(s: SettingsInput): Promise<{ ms: number }> {
   const since = Date.now();

@@ -9,7 +9,10 @@ export function Dialog({ title, onClose, children, picture }: { title: string; o
     <D.Root open onOpenChange={open => { if (!open) onClose(); }}>
       <D.Portal>
         <D.Overlay className="fixed inset-0 z-50 bg-black/55" />
-        <D.Content aria-describedby={undefined} className="fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100%-2rem)] w-[min(440px,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 gap-3.5 overflow-y-auto rounded-3xl bg-popover p-7 text-popover-foreground shadow-xl">
+        <D.Content aria-describedby={undefined}
+          // 里面的下拉列表开着时，Esc 只收起列表
+          onEscapeKeyDown={e => { if (document.activeElement?.matches('[role=combobox][aria-expanded=true]')) e.preventDefault(); }}
+          className="fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100%-2rem)] w-[min(440px,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 gap-3.5 overflow-y-auto rounded-3xl bg-popover p-7 text-popover-foreground shadow-xl">
           {picture && <div className="grid justify-items-center">{picture}</div>}
           <D.Title className="pr-8 text-2xl">{title}</D.Title>
           {children}

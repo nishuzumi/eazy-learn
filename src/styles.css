@@ -93,10 +93,13 @@ li:hover .del, .del:focus-visible { opacity: 1; }
 .side .score { justify-content: space-around; padding: 12px 6px 4px; }
 
 /* 设置 */
-.settings { display: grid; gap: 16px; } .settings fieldset { margin: 0; padding: 0; display: grid; gap: 8px; } .settings legend { padding: 0 0 8px; font-weight: 800; }
-.settings small { font-size: 14px; color: var(--soft); line-height: 1.45; } .settings-end { position: sticky; bottom: -28px; display: grid; gap: 10px; margin: 0 -28px -28px; padding: 14px 28px 24px; background: var(--paper); border-top: 1px solid var(--line); } .settings .acts { margin: 0; }
-.engine { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 14px; cursor: pointer; } .engine:hover { background: var(--field); } .engine:has(:checked) { border-color: var(--act); }
-.engine input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--act); } .engine span, .field { display: grid; gap: 2px; } .field { gap: 6px; } .fine { color: var(--leaf); font-weight: 700; }
+.settings { display: grid; gap: 16px; }
+.settings small { font-size: 14px; color: var(--soft); line-height: 1.45; } .settings small.error { color: var(--plum); } .settings-end { position: sticky; bottom: -28px; display: grid; gap: 10px; margin: 0 -28px -28px; padding: 14px 28px 24px; background: var(--paper); border-top: 1px solid var(--line); } .settings .acts { margin: 0; }
+.field { display: grid; gap: 6px; } .fine { color: var(--leaf); font-weight: 700; }
+.field-head { display: flex; align-items: center; justify-content: space-between; } .field-head button { padding: 0 4px; font-size: 14px; }
+.picker { display: grid; gap: 6px; } .picker-box { position: relative; } .picker-box input { padding-right: 40px; } .picker-box svg { position: absolute; top: 12px; right: 12px; width: 20px; height: 20px; color: var(--soft); pointer-events: none; }
+.picker ul { scroll-margin-bottom: 160px; max-height: 220px; overflow-y: auto; margin: 0; padding: 4px; list-style: none; border: 2px solid var(--line); border-radius: 12px; }
+.picker li { padding: 8px 10px; border-radius: 8px; cursor: pointer; overflow-wrap: anywhere; } .picker li:hover, .picker li[data-active] { background: var(--field); } .picker li[aria-selected=true] { font-weight: 800; color: var(--act); }
 
 /* 空白起点 */
 .settings-more { justify-content: space-between; align-items: center; }

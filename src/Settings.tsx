@@ -1,10 +1,12 @@
-import { useEffect, useState, type ComponentProps } from 'react';
-import { ENGINES, PROTOCOLS, settingsProblem, type Engine, type Protocol, type SettingsInput, type SettingsView } from '../shared/settings.ts';
-import { backup, getSettings, saveFile, saveSettings, signOut, testSettings } from './api.ts';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { tidyUrl, type Found } from '../shared/detect.ts';
+import { EFFORTS, effortsOf, ENGINES, PROTOCOLS, settingsProblem, urlProblem, type Engine, type SettingsInput, type SettingsView } from '../shared/settings.ts';
+import { ModelPicker } from './ModelPicker.tsx';
+import { backup, detectModels, getSettings, saveFile, saveSettings, signOut, testSettings } from './api.ts';
 import { Button } from './ui/button.tsx';
 import { Dialog } from './ui/dialog.tsx';
+import { Select } from './ui/select.tsx';
 import { Input } from './ui/surface.tsx';
-import { Tabs, TabsList, TabsTrigger } from './ui/tabs.tsx';
 
 const Field = ({ label, note, ...props }: { label: string; note?: string } & ComponentProps<'input'>) => (
   <label className="field"><b>{label}</b><Input spellCheck={false} autoCapitalize="off" autoComplete="off" {...props} />{note && <small>{note}</small>}</label>
@@ -16,17 +18,66 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
   const [key, setKey] = useState<string>();
   const [busy, setBusy] = useState<'test' | 'save' | null>(null);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
-  useEffect(() => { getSettings().then(setS, e => setSaid({ ok: false, text: e.message })); }, []);
+  /** 眼前这个地址和密钥的识别结果。 */
+  const [found, setFound] = useState<Found | null>(null);
+  const [finding, setFinding] = useState(false);
+  const [trouble, setTrouble] = useState('');
+  /** 正在进行或已完成的那次识别；同样的地址和密钥不重复请求。 */
+  const last = useRef<{ id: string; result: Promise<Found> } | null>(null);
+  /** 协议已知的地址：存过的，或识别过的。 */
+  const known = useRef('');
+  useEffect(() => {
+    getSettings().then(v => {
+      setS(v);
+      known.current = v.custom.baseUrl;
+      if (v.engine === 'custom' && v.custom.baseUrl) find(v.custom.baseUrl, undefined).catch(() => {});
+    }, e => setSaid({ ok: false, text: e.message }));
+  }, []);
+
+  /** 识别协议并取回模型。地址会换成整理好的，比如补上 /v1。 */
+  function find(typed: string, apiKey: string | undefined, again = false): Promise<Found> {
+    const baseUrl = tidyUrl(typed);
+    const problem = urlProblem(baseUrl);
+    if (problem) { setTrouble(problem); return Promise.reject(new Error(problem)); }
+    const idOf = (url: string) => JSON.stringify([url, apiKey]);
+    if (!again && last.current?.id === idOf(baseUrl)) return last.current.result;
+    setFinding(true);
+    setFound(null);
+    setTrouble('');
+    const mine = { id: idOf(baseUrl), result: detectModels({ baseUrl, apiKey }) };
+    last.current = mine;
+    mine.result.then(f => {
+      if (last.current !== mine) return;
+      mine.id = idOf(f.baseUrl);
+      known.current = f.baseUrl;
+      setFound(f);
+      setFinding(false);
+      setS(old => old && { ...old, custom: { protocol: f.protocol, baseUrl: f.baseUrl }, models: { ...old.models, custom: old.models.custom || (f.models.length === 1 ? f.models[0] : '') } });
+    }, e => {
+      if (last.current !== mine) return;
+      last.current = null;
+      setFinding(false);
+      setTrouble(e.message);
+    });
+    return mine.result;
+  }
+  /** 地址或密钥改了，之前的结果作废。 */
+  const forget = () => { last.current = null; setFound(null); setFinding(false); setTrouble(''); };
 
   const change = (value: Partial<SettingsView>) => { setSaid(null); setS(old => old && { ...old, ...value }); };
   const run = async (what: 'test' | 'save') => {
     const { hasKey: _, web: __, ...rest } = s!;
     const input: SettingsInput = { ...rest, apiKey: key };
-    const problem = settingsProblem(input);
-    if (problem) return setSaid({ ok: false, text: problem });
     setBusy(what);
     setSaid(null);
     try {
+      if (input.engine === 'custom' && (finding || tidyUrl(input.custom.baseUrl) !== known.current)) {
+        const f = await find(input.custom.baseUrl, key);
+        input.custom = { protocol: f.protocol, baseUrl: f.baseUrl };
+        if (!input.models.custom && f.models.length === 1) input.models = { ...input.models, custom: f.models[0] };
+      }
+      const problem = settingsProblem(input);
+      if (problem) throw new Error(problem);
       if (what === 'save') {
         await saveSettings(input);
         onSaved();
@@ -44,27 +95,42 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
     <Dialog title="设置" onClose={onClose}>
       {s && (
         <form className="settings" onSubmit={e => { e.preventDefault(); void run('save'); }}>
-          {!s.web && <fieldset>
-            <legend>用谁来对话和出题</legend>
-            {(Object.keys(ENGINES) as Engine[]).map(k => (
-              <label key={k} className="engine">
-                <input type="radio" name="engine" checked={s.engine === k} onChange={() => change({ engine: k })} />
-                <span><b>{ENGINES[k].name}</b><small>{ENGINES[k].hint}</small></span>
-              </label>
-            ))}
-          </fieldset>}
+          <div className="field">
+            <b>用谁来对话和出题</b>
+            <Select label="用谁来对话和出题" value={s.engine} onChange={v => change({ engine: v as Engine })}
+              options={(Object.keys(ENGINES) as Engine[]).map(k => {
+                // 网站版在浏览器里运行，调不动电脑上的命令行
+                const localOnly = !!s.web && k !== 'custom';
+                return { value: k, name: ENGINES[k].name, hint: localOnly ? '仅本地版可用' : ENGINES[k].hint, disabled: localOnly };
+              })} />
+            <small>{ENGINES[s.engine].hint}</small>
+          </div>
 
           {s.engine === 'custom' && <>
-            <Tabs value={s.custom.protocol} onValueChange={v => change({ custom: { ...s.custom, protocol: v as Protocol } })}>
-              <TabsList aria-label="接口协议">{Object.entries(PROTOCOLS).map(([k, name]) => <TabsTrigger key={k} value={k}>{name} 协议</TabsTrigger>)}</TabsList>
-            </Tabs>
-            <Field label="接口地址" type="url" value={s.custom.baseUrl} onChange={e => change({ custom: { ...s.custom, baseUrl: e.target.value } })}
-              placeholder={s.custom.protocol === 'anthropic-messages' ? 'https://api.anthropic.com' : 'https://api.deepseek.com/v1'}
-              note={s.custom.protocol === 'anthropic-messages' ? '和 ANTHROPIC_BASE_URL 填法一样' : `填到 /v1 为止，不带 /chat/completions${s.web ? '。电脑上的模型也能填，比如 http://localhost:11434/v1，要允许这个网站访问' : ''}`} />
-            <Field label="密钥" type="password" value={key ?? ''} onChange={e => { setSaid(null); setKey(e.target.value); }} placeholder={s.hasKey ? '已保存，不改就留空' : '没有就留空'} note={s.web ? '只存在这个浏览器里，由浏览器直接发给你填的接口，不经过我们的服务器' : '只存在本机 data/settings.json；换了接口地址要重新填'} />
+            <Field label="接口地址" inputMode="url" value={s.custom.baseUrl} placeholder="https://api.deepseek.com"
+              onChange={e => { forget(); change({ custom: { ...s.custom, baseUrl: e.target.value } }); }}
+              onBlur={e => { if (e.target.value.trim()) find(e.target.value, key).catch(() => {}); }}
+              note={found ? `已识别：${PROTOCOLS[found.protocol]} 协议` : `自动识别 OpenAI 或 Anthropic 协议${s.web ? '，支持本机模型' : ''}`} />
+            <Field label="API Key（可选）" type="password" value={key ?? ''} placeholder={s.hasKey ? '已保存，留空则不变' : '无需密钥可留空'}
+              onChange={e => { forget(); setSaid(null); setKey(e.target.value); }}
+              onBlur={() => { if (s.custom.baseUrl.trim()) find(s.custom.baseUrl, key).catch(() => {}); }}
+              note={s.web ? '仅保存在此浏览器，直接发送至所填接口' : '仅保存在本机，更换接口地址后需重新填写'} />
+            <div className="field">
+              <div className="field-head"><b>模型</b><Button type="button" variant="link" disabled={finding || !!busy} onClick={() => find(s.custom.baseUrl, key, true).catch(() => {})}>{finding ? '正在获取…' : found ? '刷新列表' : '获取模型'}</Button></div>
+              <ModelPicker value={s.models.custom} models={found?.models ?? []} onChange={m => change({ models: { ...s.models, custom: m } })} />
+              <small role="status" className={trouble || found?.denied ? 'error' : undefined}>{
+                trouble || (found?.denied ? (key || (key === undefined && s.hasKey) ? 'API Key 无效或无权限' : '此接口需要 API Key')
+                  : found ? (found.models.length ? `共 ${found.models.length} 个模型` : '未获取到模型列表，请手动填写') : '')
+              }</small>
+            </div>
           </>}
-          <Field label="模型" value={s.models[s.engine]} onChange={e => change({ models: { ...s.models, [s.engine]: e.target.value } })}
-            placeholder={s.engine === 'custom' ? '模型名' : '留空就用它的默认模型'} />
+          {s.engine !== 'custom' && <Field label="模型" value={s.models[s.engine]} onChange={e => change({ models: { ...s.models, [s.engine]: e.target.value } })} placeholder="留空则使用默认模型" />}
+          <div className="field">
+            <b>思考等级</b>
+            <Select label="思考等级" value={s.efforts[s.engine]} onChange={v => change({ efforts: { ...s.efforts, [s.engine]: v } })}
+              options={effortsOf(s.engine).map(e => ({ value: e, name: EFFORTS[e] }))} />
+            <small>等级越高，生成越慢，用量越多{s.engine === 'custom' ? '；需模型支持' : ''}</small>
+          </div>
 
           <div className="acts settings-more">
             {s.web

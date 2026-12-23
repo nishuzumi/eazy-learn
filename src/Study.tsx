@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { allConcepts, EXAM_MAX, LEVELS, PASS, REVIEW_MAX, type Concept, type Course, type Session, type Again } from '../shared/course.ts';
+import { allConcepts, EXAM_MAX, LEVELS, outlineOf, PASS, promptOf, REVIEW_MAX, type Concept, type Course, type Session, type Again } from '../shared/course.ts';
 import { build, getSession, importCourse, publish, saveFile, say, type Status } from './api.ts';
 import { Canvas } from './Canvas.tsx';
 import { Composer, Messages } from './Chat.tsx';
@@ -13,7 +13,7 @@ import { Lock, MessageCircle, Network, Route, Share2, X } from 'lucide-react';
 import { Score } from './Score.tsx';
 import { Button } from './ui/button.tsx';
 import { Dialog } from './ui/dialog.tsx';
-import { Card } from './ui/surface.tsx';
+import { Card, Textarea } from './ui/surface.tsx';
 import { Tabs, TabsList, TabsTrigger } from './ui/tabs.tsx';
 
 /** 够宽时对话和地图并排，不需要「对话」标签。跟 styles.css 里的 1080px 是同一个断点。 */
@@ -98,7 +98,7 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
             </TabsList>
           </Tabs>
           {!owner && status?.canCreate && <Button variant="secondary" onClick={() => importCourse(course).then(r => { location.hash = `c-${r.id}`; }, e => setError(e.message))}>存为我的副本</Button>}
-          {phase === 'ready' && <Button variant="secondary" onClick={() => setSharing(true)}><Share2 />分享</Button>}
+          {(owner ? !thinking : status?.canPublish && phase === 'ready') && <Button variant="secondary" onClick={() => setSharing(true)}><Share2 />分享</Button>}
         </header>
       )}
 
@@ -203,13 +203,18 @@ function ModuleDetail({ course, module: m, onSelect, onSkip }: { course: Course;
   );
 }
 
-function Share({ session: { course, mine, published }, status, onChanged, onClose }: { session: Session; status: Status | null; onChanged: () => void; onClose: () => void }) {
+function Share({ session: { course, mine, published, chat }, status, onChanged, onClose }: { session: Session; status: Status | null; onChanged: () => void; onClose: () => void }) {
   const [said, setSaid] = useState('');
+  const [prompt, setPrompt] = useState(() => promptOf(course, chat));
   const act = (job: Promise<unknown>, done: string) => job.then(() => setSaid(done), e => setSaid(e.message));
-  const lan = !status?.canPublish && location.port !== '' && !['localhost', '127.0.0.1'].includes(location.hostname);
   return (
     <Dialog title="分享这门课" onClose={onClose}>
-        <p>分享的是知识图和题目，不含你的对话和学习进度。</p>
+        <p>文件包含创建提示词和大纲，不含题目、对话和学习进度。对方导入后，用自己的模型出题。</p>
+        <label className="field"><b>创建提示词</b>
+          <Textarea className="rounded-xl border-2 border-border bg-card px-3.5 py-2.5 focus:border-primary" rows={3} maxLength={4000} value={prompt} onChange={e => { setSaid(''); setPrompt(e.target.value); }} />
+          <small className="note">可修改，仅影响分享的文件</small>
+        </label>
+        <Button autoFocus={!status?.canPublish} onClick={() => act(saveFile(`${course.title}.shixue.json`, JSON.stringify(outlineOf(course, prompt), null, 2)), '已保存，对方可通过「导入课程」打开')}>保存课程文件</Button>
         {mine && status?.canPublish && (published
           ? <>
               <p>已经放进课程库。能打开这个网页的人，都能在侧栏看到它。</p>
@@ -217,11 +222,9 @@ function Share({ session: { course, mine, published }, status, onChanged, onClos
               <Button variant="secondary" onClick={() => act(publish(course.id, false).then(onChanged), '已从课程库撤下')}>从课程库撤下</Button>
             </>
           : <>
-              <p>放进课程库后，能打开这个网页的人都能学。网页本身默认只有你能打开，要在 Claude 的分享菜单里开放给对方。</p>
+              <p>放进课程库后，能打开这个网页的人都能学，包括题目。网页本身默认只有你能打开，要在 Claude 的分享菜单里开放给对方。</p>
               <Button autoFocus onClick={() => act(publish(course.id, true).then(onChanged), '已放进课程库')}>放进课程库</Button>
             </>)}
-        <Button variant="secondary" onClick={() => act(saveFile(`${course.title}.shixue.json`, JSON.stringify(course, null, 2)), '已保存，对方点侧栏的「导入课程」就能学')}>保存课程文件</Button>
-        {lan && <Button variant="secondary" onClick={() => act(navigator.clipboard.writeText(location.href), '链接已复制')}>复制链接</Button>}
         <p role="status" className="note">{said}</p>
     </Dialog>
   );

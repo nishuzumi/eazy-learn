@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import { readJson } from '../shared/json.ts';
-import type { Protocol } from '../shared/settings.ts';
+import { isAdaptive, type Protocol, type Settings } from '../shared/settings.ts';
 import { StopError, type Host } from '../shared/tutor.ts';
 import { mendTex } from './math.ts';
 
 /** 网站版：浏览器直接连用户自己的模型接口，密钥不经过我们的服务器，localhost 也能连。 */
-export type Model = { protocol: Protocol; baseUrl: string; model: string; apiKey: string };
+export type Model = { protocol: Protocol; baseUrl: string; model: string; apiKey: string; effort: Settings['efforts']['custom'] };
 
 /** 这么久一个字都没来就算断了。本地模型第一次加载会很慢。 */
 const SILENT_MS = 3 * 60_000;
@@ -45,6 +45,19 @@ async function* events(body: ReadableStream<Uint8Array>, alive: () => void) {
   }
 }
 
+/** 思考等级怎么传，各家不一样。没选就什么都不传。 */
+function thinking({ protocol, baseUrl, model, effort }: Model): object {
+  if (effort === 'default') return {};
+  if (protocol === 'anthropic-messages') {
+    return isAdaptive(model)
+      ? { thinking: { type: 'adaptive' }, output_config: { effort } }
+      : { thinking: { type: 'enabled', budget_tokens: { low: 2048, medium: 8192, high: 16384 }[effort] } };
+  }
+  const host = new URL(baseUrl).hostname;
+  if (/(^|\.)(bigmodel\.cn|z\.ai)$/.test(host)) return { thinking: { type: 'enabled' } };
+  return { reasoning_effort: effort, ...(/(^|\.)deepseek\.com$/.test(host) && { thinking: { type: 'enabled' } }) };
+}
+
 async function complete(m: Model, system: string, user: string, onText?: (soFar: string) => void): Promise<string> {
   const anthropic = m.protocol === 'anthropic-messages';
   const base = m.baseUrl.replace(/\/+$/, '');
@@ -62,9 +75,12 @@ async function complete(m: Model, system: string, user: string, onText?: (soFar:
         ...(anthropic && { 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }),
         ...(m.apiKey && (anthropic ? { 'x-api-key': m.apiKey } : { authorization: `Bearer ${m.apiKey}` })),
       },
-      body: JSON.stringify(anthropic
-        ? { model: m.model, max_tokens: 32000, stream: true, system, messages: [{ role: 'user', content: user }] }
-        : { model: m.model, stream: true, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
+      body: JSON.stringify({
+        model: m.model, stream: true, ...thinking(m),
+        ...(anthropic
+          ? { max_tokens: 32000, system, messages: [{ role: 'user', content: user }] }
+          : { messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
+      }),
     }).catch(e => {
       if (stop.signal.aborted) throw e;
       throw new StopError(whyUnreachable(m.baseUrl, location));

@@ -4,7 +4,8 @@
  */
 import { z } from 'zod';
 import { StopError } from '../shared/tutor.ts';
-import type { SettingsInput, SettingsView } from '../shared/settings.ts';
+import type { Found } from '../shared/detect.ts';
+import type { Endpoint, SettingsInput, SettingsView } from '../shared/settings.ts';
 import type { Status } from './api.ts';
 import { createBrowser, type Db } from './browser.ts';
 import { draft } from './Chat.tsx';
@@ -83,6 +84,7 @@ export async function saveFile(filename: string, data: string) {
 const fixed = async (): Promise<never> => { throw new Error('云端版不能换 agent'); };
 export const getSettings = (): Promise<SettingsView> => fixed();
 export const saveSettings = (_: SettingsInput): Promise<SettingsView> => fixed();
+export const detectModels = (_: Endpoint): Promise<Found> => fixed();
 export const testSettings = (_: SettingsInput): Promise<{ ms: number }> => fixed();
 
 export const signOut = async (): Promise<void> => {};

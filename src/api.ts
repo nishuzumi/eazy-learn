@@ -1,6 +1,7 @@
 import type { Ask } from '../shared/coach.ts';
 import type { Making } from '../shared/tutor.ts';
-import type { SettingsInput, SettingsView } from '../shared/settings.ts';
+import type { Found } from '../shared/detect.ts';
+import type { Endpoint, SettingsInput, SettingsView } from '../shared/settings.ts';
 import { connect, type Store } from './progress.ts';
 import type { Again, Exam, Step, Course, Listed, Session } from '../shared/course.ts';
 
@@ -42,6 +43,8 @@ export const importCourse = (course: unknown) => call<Ref>('POST', '/import', co
 
 export const getSettings = () => call<SettingsView>('GET', '/settings');
 export const saveSettings = (s: SettingsInput) => call<SettingsView>('PUT', '/settings', s);
+/** 认出接口的协议，取回模型列表。 */
+export const detectModels = (q: Endpoint) => call<Found>('POST', '/settings/detect', q);
 /** 用还没保存的设置真问一句。 */
 export const testSettings = (s: SettingsInput) => call<{ ms: number }>('POST', '/settings/test', s);
 

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { allConcepts, cleanPrereqs, Course, stepProblem, Step, type Module, type Exercise } from '../shared/course.ts';
+import { allConcepts, cleanPrereqs, Course, outlineOf, promptOf, stepProblem, Step, type Module, type Exercise } from '../shared/course.ts';
 import { coach, leaks } from '../shared/coach.ts';
-import { applyOutline, createTutor } from '../shared/tutor.ts';
+import { applyOutline, createTutor, importCopy, importNote } from '../shared/tutor.ts';
 import { draw, moduleDeps, place } from '../src/layout.ts';
 import { findMath, mendTex, renderTex } from '../src/math.ts';
 import { againOf, connect, courseGrade, daysLeft, due, finish, gradeOf, fruitState, levelsOf, merge, nextStep, nextUpgrade, passExam, practiced, reviewed, streak } from '../src/progress.ts';
@@ -426,4 +426,26 @@ test('复习出题：按学到的等级、打散混着出，考过的题下次�
   assert.deepEqual(Object.keys(saved[a.id].steps).sort(), ['2', 'asked']);
   await t.exam(c, [a.id], [1]);
   assert.ok(prompts[1].includes(`${a.id}-1-1`) && !prompts[1].includes(`${b.id}-1-1`));
+});
+
+test('分享：只带创建提示词和大纲，导入后等着出题', () => {
+  const course = Course.parse(JSON.parse(readFileSync('examples/quantum-101.json', 'utf8')));
+  assert.equal(promptOf(course, []), course.topic);
+  assert.equal(promptOf(course, [{ role: 'user', text: '我想学量子' }, { role: 'user', text: '再加一章' }]), '我想学量子');
+  const file = JSON.stringify(outlineOf(course, ' 我想学量子 '));
+  assert.ok(!file.includes('"lesson"') && !file.includes('"explain"'));
+  assert.ok(allConcepts(course).every(k => k.lesson), '自己的课不受影响');
+
+  const copy = importCopy(JSON.parse(file));
+  assert.notEqual(copy.id, course.id);
+  assert.equal(copy.build.phase, 'draft');
+  assert.equal(copy.prompt, '我想学量子');
+  assert.deepEqual(allConcepts(copy).map(k => [k.id, k.name, k.prereqs]), allConcepts(course).map(k => [k.id, k.name, k.prereqs]));
+  assert.match(importNote(copy)!.text, /我想学量子/);
+  assert.equal(promptOf(copy, [importNote(copy)!]), '我想学量子', '再分享时提示词还在');
+
+  // 以前导出的带题目的文件
+  const full = importCopy(course);
+  assert.equal(full.build.phase, 'ready');
+  assert.equal(importNote(full), null);
 });

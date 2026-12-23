@@ -7,7 +7,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { z } from 'zod';
 import { readJson } from '../shared/json.ts';
-import { settingsProblem } from '../shared/settings.ts';
+import { detect, tidyUrl } from '../shared/detect.ts';
+import { EFFORT_DEFAULTS, isAdaptive, settingsProblem } from '../shared/settings.ts';
 import { createRelay } from '../server/relay.ts';
 import type { Saved } from '../server/settings.ts';
 
@@ -43,6 +44,7 @@ test('设置：密钥不给界面，不填沿用，换了服务器就不带过�
 
 const base: Saved = {
   engine: 'custom', apiKey: 'k', custom: { protocol: 'openai-completions', baseUrl: '' },
+  efforts: { ...EFFORT_DEFAULTS },
   // 故意和官方模型同名：不能因此发去官方地址
   models: { claude: '', codex: '', opencode: '', pi: '', custom: 'claude-opus-5-5' },
 };
@@ -97,6 +99,12 @@ test('自定义接口：两种协议都走 harness，发到填的地址，不带
   assert.ok(seen.every(r => !r.body.tools?.length), '不该给模型任何工具');
   assert.ok(seen.every(r => JSON.stringify(r.body).includes('规则')));
 
+  // 没填密钥就什么密钥都不带
+  seen.length = 0;
+  for (const s of [openai, anthropic]) assert.deepEqual(await generateWith({ ...s, apiKey: '' }, ask), { ok: true, say: 'hi' });
+  assert.equal(seen.length, 2);
+  assert.ok(seen.every(r => !('authorization' in r.headers) && !('x-api-key' in r.headers)));
+
   fail(401);
   await assert.rejects(generateWith(openai, ask), /接口不认这个密钥/);
 }));
@@ -135,4 +143,89 @@ test('本机转发：只认占位密钥，只转到规则里的地址', () => fa
   assert.match(await got.text(), /message_stop/);
   assert.deepEqual([seen[0].url, seen[0].headers.authorization, seen[0].headers['x-account']], ['/api/messages?a=1', 'Bearer real', 'me']);
   relay.close();
+}));
+
+test('整理接口地址', () => {
+  assert.equal(tidyUrl(' api.a.com/v1/chat/completions '), 'https://api.a.com/v1');
+  assert.equal(tidyUrl('localhost:11434/'), 'http://localhost:11434');
+  assert.equal(tidyUrl('192.168.1.5:8000/v1/models?x=1'), 'http://192.168.1.5:8000/v1');
+  assert.equal(tidyUrl('https://a.com/anthropic/v1/messages'), 'https://a.com/anthropic/v1');
+  assert.equal(tidyUrl(''), '');
+});
+
+/** 按「方法 路径」回答的假接口；没列出的都是 404。 */
+async function fakeApi(routes: Record<string, (h: Record<string, unknown>) => [number, unknown]>, run: (url: string) => Promise<void>) {
+  const server = createServer((req, res) => {
+    const [status, body] = routes[`${req.method} ${req.url!.split('?')[0]}`]?.(req.headers) ?? [404, { error: 'not found' }];
+    res.writeHead(status, status === 302 ? { location: String(body) } : { 'content-type': 'application/json' }).end(JSON.stringify(body));
+  });
+  await new Promise<void>(ok => server.listen(0, '127.0.0.1', ok));
+  try { await run(`http://127.0.0.1:${(server.address() as AddressInfo).port}`); } finally { server.close(); server.closeAllConnections(); }
+}
+const find = (url: string, key = '') => detect(url, key, () => '连不上');
+const openaiList = { object: 'list', data: [{ id: 'b', object: 'model' }, { id: 'a', object: 'model' }] };
+const claudeList = { data: [{ type: 'model', id: 'claude' }], has_more: false };
+const claudeError = { type: 'error', error: { type: 'invalid_request_error', message: 'x' } };
+const bad = (): [number, unknown] => [400, { error: { message: 'model is required' } }];
+
+test('识别接口：OpenAI，无密钥，自动补 /v1', () => fakeApi({ 'GET /v1/models': () => [200, openaiList], 'POST /v1/chat/completions': bad, 'POST /v1/messages': bad }, async url => {
+  const want = { protocol: 'openai-completions', baseUrl: `${url}/v1`, models: ['a', 'b'], denied: false };
+  assert.deepEqual(await find(url), want);
+  assert.deepEqual(await find(`${url}/v1/`), want);
+}));
+
+test('识别接口：版本号不是 v1、没有版本号', async () => {
+  await fakeApi({ 'GET /api/v4/models': () => [200, openaiList], 'POST /api/v4/chat/completions': bad }, async url => assert.equal((await find(`${url}/api/v4`)).baseUrl, `${url}/api/v4`));
+  await fakeApi({ 'GET /models': () => [200, openaiList], 'POST /chat/completions': bad }, async url => assert.equal((await find(url)).baseUrl, url));
+});
+
+test('识别接口：Anthropic，密钥对错都能认出来', () => fakeApi({
+  'GET /v1/models': h => (h['x-api-key'] === 'k' ? [200, claudeList] : [401, claudeError]),
+  'POST /v1/messages': h => (h['x-api-key'] === 'k' ? [400, claudeError] : [401, claudeError]),
+  'POST /v1/chat/completions': () => [401, claudeError],
+}, async url => {
+  assert.deepEqual(await find(`${url}/v1`, 'k'), { protocol: 'anthropic-messages', baseUrl: url, models: ['claude'], denied: false });
+  assert.deepEqual(await find(url), { protocol: 'anthropic-messages', baseUrl: url, models: [], denied: true });
+}));
+
+test('识别接口：没有模型列表的 Anthropic 兼容接口；空的 Ollama', async () => {
+  await fakeApi({ 'POST /anthropic/v1/messages': bad }, async url => assert.deepEqual(await find(`${url}/anthropic`), { protocol: 'anthropic-messages', baseUrl: `${url}/anthropic`, models: [], denied: false }));
+  await fakeApi({ 'GET /v1/models': () => [200, { object: 'list', data: null }], 'POST /v1/chat/completions': bad, 'POST /v1/messages': bad }, async url => assert.deepEqual(await find(url), { protocol: 'openai-completions', baseUrl: `${url}/v1`, models: [], denied: false }));
+});
+
+test('识别接口：普通网站认不出来，连不上要说，不跟着跳转', async () => {
+  await fakeApi({ 'GET /v1/models': () => [200, { hello: 1 }], 'POST /v1/chat/completions': () => [200, {}] }, url => assert.rejects(find(url), /未识别/));
+  await assert.rejects(find('http://127.0.0.1:1'), /连不上/);
+  let leaked = 0;
+  await fakeApi({ 'GET /v1/models': () => { leaked++; return [200, openaiList]; } }, other => fakeApi({ 'GET /v1/models': () => [302, `${other}/v1/models`] }, url => assert.rejects(find(url, 'k'), /未识别/)));
+  assert.equal(leaked, 0);
+});
+
+test('思考等级：旧设置文件没有这一项也能读', async () => {
+  const { efforts: _, apiKey: __, ...old } = base;
+  await writeFile(join(dir, 'settings.json'), JSON.stringify(old));
+  assert.deepEqual((await loadSettings()).efforts, EFFORT_DEFAULTS);
+});
+
+test('思考等级：哪些 Claude 用 adaptive', () => {
+  for (const m of ['claude-opus-5-6', 'claude-sonnet-5', 'claude-opus-4-6', 'claude-sonnet-4-6', 'claude-opus-4-8', 'claude-haiku-5-5', 'claude-fable-5-2', 'anthropic/claude-opus-4.7']) assert.ok(isAdaptive(m), m);
+  for (const m of ['claude-3-5-sonnet-20241022', 'claude-3-haiku', 'claude-opus-4-20250514', 'claude-sonnet-4', 'claude-haiku-4-5', 'claude-haiku-4-5-20251001', 'claude-opus-4-1-20250805', 'claude-opus-4-5@20251101', 'anthropic/claude-sonnet-4.5', 'deepseek-chat', 'glm-5']) assert.ok(!isAdaptive(m), m);
+});
+
+test('思考等级：自定义接口按协议传，没选就不传', () => fakeModel(async (url, seen) => {
+  const send = async (protocol: Saved['custom']['protocol'], model: string, effort: Saved['efforts']['custom']) => {
+    seen.length = 0;
+    await generateWith({ ...base, custom: { protocol, baseUrl: `${url}/v1` }, models: { ...base.models, custom: model }, efforts: { ...base.efforts, custom: effort } }, ask);
+    return seen[0].body;
+  };
+  for (const p of ['openai-completions', 'anthropic-messages'] as const) {
+    const b = await send(p, 'm', 'default');
+    assert.ok(!('reasoning_effort' in b) && !('thinking' in b) && !('output_config' in b), p);
+  }
+  for (const e of ['low', 'medium', 'high'] as const) assert.equal((await send('openai-completions', 'm', e)).reasoning_effort, e);
+  const now = await send('anthropic-messages', 'claude-opus-5-6', 'medium');
+  assert.deepEqual([now.thinking.type, now.output_config.effort], ['adaptive', 'medium']);
+  const old = await send('anthropic-messages', 'glm-5', 'high');
+  assert.equal(old.thinking.type, 'enabled');
+  assert.ok(old.max_tokens - old.thinking.budget_tokens >= 8000, '要给回答留够长度');
 }));

@@ -7,10 +7,11 @@ import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { allConcepts, EXAM_MAX, type Course, type Session } from '../shared/course.ts';
 import { Ask, coach } from '../shared/coach.ts';
-import { createTutor, importCopy, newCourse } from '../shared/tutor.ts';
-import { ENGINES, SettingsInput, settingsProblem } from '../shared/settings.ts';
+import { createTutor, importCopy, importNote, newCourse } from '../shared/tutor.ts';
+import { detect, tidyUrl } from '../shared/detect.ts';
+import { Endpoint, ENGINES, SettingsInput, settingsProblem, urlProblem } from '../shared/settings.ts';
 import { generateObject, generateWith } from './agent.ts';
-import { loadSettings, saveSettings, viewSettings, withKey } from './settings.ts';
+import { keyFor, loadSettings, saveSettings, viewSettings, withKey } from './settings.ts';
 import { deeptutorConfigured, draftOutline } from './deeptutor.ts';
 import { allLevels, appendChat, list, listExamples, load, loadChat, loadLevels, loadProgress, remove, save, saveLevels, saveProgress } from './store.ts';
 
@@ -82,6 +83,20 @@ app.put('/api/settings', async c => {
   if (!settings) return c.json({ error }, 400);
   await saveSettings(settings);
   return c.json(viewSettings(settings));
+});
+
+/** 认出接口的协议，取回模型列表。 */
+app.post('/api/settings/detect', async c => {
+  const q = Endpoint.safeParse(await c.req.json().catch(() => null));
+  if (!q.success) return c.json({ error: '设置的格式不对' }, 400);
+  const baseUrl = tidyUrl(q.data.baseUrl);
+  const error = urlProblem(baseUrl);
+  if (error) return c.json({ error }, 400);
+  try {
+    return c.json(await detect(baseUrl, await keyFor({ ...q.data, baseUrl }), url => `无法连接 ${new URL(url).host}，请检查地址和服务状态`));
+  } catch (e) {
+    return c.json({ error: e instanceof Error ? e.message : String(e) }, 502);
+  }
 });
 
 /** 用还没保存的设置真问一句，看能不能用。 */
@@ -231,6 +246,8 @@ app.post('/api/import', async c => {
   try {
     const copy = importCopy(raw);
     await save(copy);
+    const note = importNote(copy);
+    if (note) await appendChat(copy.id, note);
     return c.json({ id: copy.id }, 201);
   } catch (e) {
     return c.json({ error: e instanceof Error ? e.message : String(e) }, 400);

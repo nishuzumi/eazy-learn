@@ -102,6 +102,8 @@ export const Course = z.object({
   createdAt: z.string(),
   outlineBy: z.enum(['deeptutor', 'agent', 'human']),
   modules: z.array(Module),
+  /** 导入的课：对方当初创建它时说的话。自己建的课不存在这里，要用时从对话里取，免得访客看到。 */
+  prompt: z.string().max(4000).optional(),
   build: Build,
 });
 
@@ -118,6 +120,17 @@ export type Session = { course: Course; mine: boolean; published?: boolean; chat
 export type Listed = Course & { mine: boolean };
 
 export const allConcepts = (c: Course) => c.modules.flatMap(m => m.concepts);
+
+/** 创建这门课时说的话；没有就用主题代替。 */
+export const promptOf = (c: Course, chat: Message[]) => c.prompt ?? chat.find(m => m.role === 'user')?.text ?? c.topic;
+
+/** 分享出去的样子：只有创建提示词和大纲，不带题目。对方导入后用自己的模型出题。 */
+export const outlineOf = (c: Course, prompt: string): Course => ({
+  ...c,
+  prompt: prompt.trim() || undefined,
+  modules: c.modules.map(m => ({ ...m, concepts: m.concepts.map(({ lesson: _, ...k }) => k) })),
+  build: { phase: 'draft', message: '' },
+});
 
 export const blanks = (text: string) => text.split('___').length - 1;
 

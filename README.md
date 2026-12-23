@@ -20,7 +20,7 @@
 | 谁来生成 | 打开网页的人自己的 Claude 额度 | 本机的 agent（Vercel AI SDK harness） |
 | DeepTutor | 不支持 | 可选，负责排大纲 |
 | 数据 | 网页自带的数据库，课程、对话、进度只有本人能读 | 本机 `data/` |
-| 分享 | 放进课程库，或导出文件 | 导出文件，或局域网链接 |
+| 分享 | 放进课程库，或导出文件 | 导出文件（创建提示词和大纲） |
 
 云端版：`npm run build:cloud` 打包出 `dist-cloud/index.html`，更新到 claude.ai 的 artifact。它需要声明 `sample`、`db`、`user`、`downloads` 四项能力，其中 `library` 路径只允许编辑者写。生成时要保持网页打开；中途关掉，下次点「继续出题」会接着做。
 
@@ -48,7 +48,9 @@ npm start
 | Codex | 用 `codex login` 的登录，或 `OPENAI_API_KEY` |
 | OpenCode | 用 `opencode auth login` 的登录，或各家的 API Key 环境变量 |
 | Pi | 用 `pi` 里 `/login` 的登录，或各家的 API Key 环境变量 |
-| 自定义 | 填地址、密钥和模型，兼容 OpenAI 或 Anthropic 协议。DeepSeek、Kimi、GLM、Ollama 等都走这里 |
+| 自定义 | 填接口地址，自动识别 OpenAI 或 Anthropic 协议并列出模型；不需要密钥的接口可以不填。DeepSeek、Kimi、GLM、Ollama 等都走这里 |
+
+每一项都能单独选思考等级，默认是低；自定义接口默认不指定。
 
 全部通过 Vercel AI SDK 的 `HarnessAgent` 驱动，都不给工具。第一次用 Claude Code 或 Codex 时，harness 会把它们各自的程序下载到 `~/.ai-sdk-harness`。
 
@@ -100,8 +102,9 @@ DeepTutor 连不上时会自动退回本机 agent，课程文件的 `outlineBy` 
 
 ## 分享课程
 
-- **发文件**：出完题后点「分享」保存 `.shixue.json`，对方点侧栏的「导入课程」。文件不含你的对话和进度。
-- **发链接**：用 `HOST=0.0.0.0 npm start` 启动，同一网络的人就能打开 `http://你的IP:8787`。访客只能学习，不能对话、生成或导入课程，也看不到你的对话。不要在它前面加反向代理，否则所有访客都会被当成本机。
+点「分享」保存 `.shixue.json`，对方点侧栏的「导入课程」。文件只有创建提示词和大纲，不含题目、对话和进度；对方看过大纲后，用自己的模型出题。创建提示词保存前可以改。以前导出的带题目的文件仍能导入。
+
+同一网络的人也可以直接学你电脑上的课：用 `HOST=0.0.0.0 npm start` 启动，同一网络的人就能打开 `http://你的IP:8787`。访客只能学习，不能对话、生成或导入课程，也看不到你的对话。不要在它前面加反向代理，否则所有访客都会被当成本机。
 
 ## 环境变量
 
