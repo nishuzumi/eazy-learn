@@ -104,6 +104,7 @@ li:hover .del, .del:focus-visible { opacity: 1; }
 /* 空白起点 */
 .settings-more { justify-content: space-between; align-items: center; }
 .login, .login form { display: grid; gap: 14px; }
+.code { font-size: 34px; font-weight: 900; letter-spacing: .06em; text-align: center; font-variant-numeric: tabular-nums; user-select: all; }
 .guest { display: grid; gap: 10px; padding: 0 12px 8px; }
 .center { height: 100%; display: grid; align-content: center; justify-items: center; gap: 24px; padding: 24px; }
 .start { align-content: start; padding-top: clamp(80px, 24vh, 240px); } .start .composer { border-width: 2px; border-radius: 20px; padding: 16px 62px 16px 20px; }
@@ -243,15 +244,13 @@ summary { cursor: pointer; font-weight: 700; } .station > details { border-top: 
 .combo { font-weight: 850; color: var(--act); white-space: nowrap; }
 .lesson > main { flex: 1; overflow-y: auto; padding: 12px 18px 32px; display: grid; }
 .stage { width: 100%; max-width: 660px; margin: auto; animation: enter .28s ease-out; }
-@keyframes enter { from { opacity: 0; transform: translateX(26px); } }
+@keyframes enter { from { opacity: 0; transform: translateX(calc(26px * var(--m))); } }
 .again { font-weight: 850; color: var(--plum); margin-bottom: 6px; }
 .card, .exercise { display: grid; gap: 18px; }
 .lesson h1 { font-size: clamp(24px, 4vw, 32px); }
 .exercise h1 { font-size: clamp(21px, 3.4vw, 26px); line-height: 1.4; }
 .card > p { font-size: 18px; line-height: 1.85; }
 .term { padding: 0 3px; font-weight: 850; color: var(--act); border-bottom: 3px dotted currentColor; line-height: 1.4; }
-.gloss { padding: 12px 16px; border-radius: 14px; background: #ffc24a; color: #2b1d18; }
-.gloss b { margin-right: 6px; } .gloss em { font-style: normal; font-size: 14px; margin-left: 8px; }
 .card aside { display: flex; align-items: center; gap: 14px; }
 .card aside p { padding: 12px 18px; border-radius: 18px; background: var(--field); }
 .ask { font-weight: 850; color: var(--soft); margin-bottom: -10px; }
@@ -268,7 +267,7 @@ blockquote { font-size: clamp(20px, 3.4vw, 25px); font-weight: 750; line-height:
 .match { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .match .tile { height: 72px; line-height: 1.3; }
 .shake { animation: shake .3s; }
-@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@keyframes shake { 25% { transform: translateX(calc(-6px * var(--m))); } 75% { transform: translateX(calc(6px * var(--m))); } }
 .cloze { font-size: 20px; font-weight: 700; line-height: 2.5; }
 .slot { min-width: 76px; min-height: 42px; margin: 0 6px; padding: 0 12px; border-bottom: 4px solid var(--line); vertical-align: middle; line-height: 1.3; font-weight: 800; }
 .slot.full { border-radius: 12px; border: 2px solid var(--act); background: light-dark(#fff1e6, #4a2f2c); }
@@ -302,7 +301,7 @@ input[type='range']::-moz-range-thumb { width: 24px; height: 24px; border-radius
 .marks { list-style: none; width: min(440px, 100%); margin: 0; padding: 0; text-align: left; } .marks li { display: flex; align-items: center; gap: 10px; padding: 12px 4px; border-bottom: 1px solid var(--line); } .marks li:last-child { border: 0; } .marks b { flex: 1; } .marks .good { color: var(--l1); } .marks .bad { color: var(--plum); }
 .stale { color: var(--act) !important; font-weight: 800; }
 .finish h1 { font-size: clamp(30px, 5vw, 44px); }
-.ripe { animation: drop .7s cubic-bezier(.3, 1.5, .5, 1); } @keyframes drop { from { transform: translateY(-120px) scale(.6); opacity: 0; } }
+.ripe { animation: drop .7s cubic-bezier(.3, 1.5, .5, 1); } @keyframes drop { from { transform: translateY(calc(-120px * var(--m))) scale(calc(1 - .4 * var(--m))); opacity: 0; } }
 .finish dl { display: flex; gap: 40px; } .finish dl dd { font-size: 40px; font-weight: 900; line-height: 1.1; }
 .recap { text-align: left; background: var(--paper); border-radius: 20px; padding: 16px 22px; display: grid; gap: 8px; max-width: 520px; } .recap b { margin-right: 6px; }
 
@@ -328,7 +327,65 @@ input[type='range']::-moz-range-thumb { width: 24px; height: 24px; border-radius
   .cta { bottom: 18px; } .cta:has(span) { width: calc(100% - 24px); left: 12px; transform: none; justify-content: space-between; }
 }
 @media (max-width: 560px) { .foot:has(.feedback) { display: grid; } .foot:has(.feedback) [data-variant=default] { width: 100%; } }
-@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+
+/* 动效。都在这里：进场减速，弹出带一点回弹，退场更快。只动透明度和变形，不影响排版 */
+:root { --out: cubic-bezier(.2, .8, .2, 1); --bounce: cubic-bezier(.34, 1.5, .64, 1); interpolate-size: allow-keywords; --m: 1; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(calc(14px * var(--m))); } }
+@keyframes pop { from { opacity: 0; transform: scale(calc(1 - .3 * var(--m))); } }
+@keyframes grow { from { opacity: 0; transform: scale(calc(1 - .08 * var(--m))) translateY(calc(6px * var(--m))); } }
+@keyframes shrink { to { opacity: 0; transform: scale(calc(1 - .05 * var(--m))); } }
+@keyframes vanish { to { opacity: 0; } }
+@keyframes bump { 40% { transform: scale(calc(1 + .04 * var(--m))); } }
+
+/* 关键词弹窗 */
+.term { border-radius: 6px 6px 0 0; transition: background .2s, color .2s; } .term:hover, .term[data-state=open] { background: light-dark(#fff1e6, #4a2f2c); } .term[data-state=open] { border-bottom-style: solid; }
+.pop { z-index: 40; width: max-content; min-width: 220px; max-width: min(340px, calc(100vw - 32px)); padding: 18px 22px 20px; border-radius: 20px; --face: light-dark(#ffffff, #2d2927); background: var(--face); border: 1px solid var(--line); box-shadow: 0 2px 6px #2b1d1814, 0 18px 48px #2b1d1833; outline: none; transform-origin: var(--radix-popover-content-transform-origin); animation: pop .32s var(--bounce); }
+.pop[data-state=closed] { animation: shrink .14s ease-in forwards; }
+.pop b { display: block; margin-bottom: 4px; font-size: 21px; color: var(--act); }
+.pop p { font-size: 16px; line-height: 1.7; } .pop small { display: block; margin-top: 10px; font-size: 14px; color: var(--soft); } .pop .tip { fill: var(--face); filter: drop-shadow(0 1px 0 var(--line)); }
+.pop p, .pop small { animation: rise .35s .06s var(--out) backwards; }
+
+/* 弹窗 */
+.veil { animation: fade .2s; } .veil[data-state=closed] { animation: vanish .16s forwards; }
+.sheet { animation: grow .3s var(--bounce); } .sheet[data-state=closed] { animation: shrink .16s ease-in forwards; }
+
+/* 换页 */
+.shelf, .start { animation: rise .35s var(--out); } .study, .journey, .canvas > .react-flow { animation: fade .3s; } .lesson { animation: fade .25s; }
+.cards > * { animation: rise .45s calc(var(--n, 0) * 60ms) var(--out) backwards; } .cards > :nth-child(2) { --n: 1; } .cards > :nth-child(3) { --n: 2; } .cards > :nth-child(4) { --n: 3; } .cards > :nth-child(n + 5) { --n: 4; }
+.course { transition: transform .25s var(--out), box-shadow .25s var(--out); } .course:hover { box-shadow: 0 14px 34px #2b1d181f; } .course:active { transform: scale(.985); }
+.detail { animation: rise .3s var(--out); } .cta > * { animation: fade .3s; } .msg { animation: rise .3s var(--out); }
+.aside .tutor { animation: aside .32s var(--out); } @keyframes aside { from { opacity: 0; transform: translateX(calc(28px * var(--m))); } }
+
+/* 地图 */
+.stop { animation: pop .45s calc(var(--i, 0) * 45ms) var(--bounce) backwards; } .plate { animation: fade .4s calc(var(--i, 0) * 45ms + 120ms) backwards; }
+.stop > span { transition: transform .18s var(--bounce), box-shadow .18s var(--bounce); } .stop:active > span { transition-duration: .05s; }
+.road.walked path { stroke-dasharray: 1; animation: draw .7s .15s var(--out) backwards; } @keyframes draw { from { stroke-dashoffset: 1; } }
+.fold { display: grid; width: 100%; justify-items: center; grid-template-rows: 1fr; animation: unfold .34s var(--out); } .fold > .station { min-height: 0; overflow: clip; }
+.fold.shut { animation: refold .22s ease-in forwards; } @keyframes unfold { from { grid-template-rows: 0fr; opacity: 0; } } @keyframes refold { to { grid-template-rows: 0fr; opacity: 0; } }
+.fold > .station { animation: unpad .34s var(--out); } .fold.shut > .station { animation: repad .22s ease-in forwards; } @keyframes unpad { from { padding-block: 0; margin-block: 0; } } @keyframes repad { to { padding-block: 0; margin-block: 0; } }
+.levels button { transition: transform .18s var(--bounce), box-shadow .18s var(--bounce); }
+details::details-content { height: 0; opacity: 0; overflow: clip; transition: height .3s var(--out), opacity .3s, content-visibility .3s allow-discrete; } details[open]::details-content { height: auto; opacity: 1; }
+
+/* 做题 */
+.stage { animation: enter .32s var(--out); }
+.card > *, .exercise > * { animation: rise .4s calc(var(--n, 0) * 55ms) var(--out) backwards; } .stage :is(.card, .exercise) > :nth-child(2) { --n: 1; } .stage :is(.card, .exercise) > :nth-child(3) { --n: 2; } .stage :is(.card, .exercise) > :nth-child(n + 4) { --n: 3; }
+.tile { transition: background .15s, border-color .15s, color .15s, opacity .2s; } .tile kbd { transition: background .15s, color .15s, border-color .15s; } .tile[aria-checked=true]:not(.right, .wrong) kbd { background: var(--act); border-color: var(--act); color: var(--act-ink); }
+.tile[aria-checked=true]:not(.right, .wrong), .tile[aria-pressed=true] { animation: bump .22s var(--out); }
+.tile.right { animation: bump .32s var(--out); } .tile.wrong { animation: shake .32s; }
+.slot.full, .sequence .tile { animation: pop .25s var(--bounce); } .slot.right, .slot.wrong, .sequence .tile:is(.right, .wrong) { animation: none; } .bank .chip { animation: fade .2s; }
+.track i { animation: pop .35s var(--bounce); }
+.combo.hot { animation: pop .4s var(--bounce); }
+.lesson > footer { transition: background .25s, border-color .25s; } .feedback { animation: rise .32s var(--out); } .mark { animation: pop .45s .05s var(--bounce) backwards; }
+
+/* 结算 */
+.finish > main > * { animation: rise .5s calc(var(--n, 0) * 90ms + 150ms) var(--out) backwards; } .finish > main > .leave { animation: fade .3s; } .finish > main > .ripe { animation: drop .7s cubic-bezier(.3, 1.5, .5, 1); position: relative; } .finish > main > h1 { --n: 2; } .finish > main > p { --n: 3; } .finish > main > dl, .finish > main > .marks { --n: 4; }
+.confetti { position: absolute; left: 50%; top: 50%; pointer-events: none; } .confetti i { position: absolute; width: 11px; height: 11px; opacity: 0; animation: burst 1.5s calc(var(--wait) + 380ms) cubic-bezier(.15, .8, .4, 1); }
+@keyframes burst { from { opacity: 1; transform: none; } 55% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)); } to { opacity: 0; transform: translate(var(--x), calc(var(--y) + 170px)) rotate(calc(var(--r) * 1.6)); } }
+
+/* 简化：--m 归零后，所有位移和缩放都变成淡入淡出；循环的和彩纸去掉。见 motion.ts */
+[data-motion=less] { --m: 0; }
+[data-motion=less] :is(.busy .fruit, .making .badge, .flow), [data-motion=less] :is(.dot.open .pin, .levels .now button, .stop.now)::before { animation: none; } [data-motion=less] .confetti { display: none; }
 }
 
 /* 覆盖 React Flow 和 KaTeX 自带样式，不能放进层里 */

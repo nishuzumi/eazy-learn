@@ -137,7 +137,7 @@ function Flow({ course, selected, onSelect }: { course: Course; selected: string
       <Panel position="top-left" className="legend">
         <Button variant="outline" size="sm" aria-pressed={keywords} onClick={() => setKeywords(!keywords)}>关键词</Button>
         {Object.keys(moved).length > 0 && <Button variant="outline" size="sm" onClick={() => { setMoved({}); keep(spot, {}); }}>恢复排列</Button>}
-        <span>箭头从先学的指向后学的，节点可以拖动</span>
+        <span>箭头表示学习顺序，可拖动节点</span>
       </Panel>
     </ReactFlow>
   );

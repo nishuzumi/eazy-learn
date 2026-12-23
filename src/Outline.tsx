@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { allConcepts, LEVELS, readable, type Concept, type Course, type Exercise, type Module } from '../shared/course.ts';
+import { allConcepts, LEVELS, readable, type Concept, type Course, type Exercise, type Listed, type Module } from '../shared/course.ts';
 import { Fruit } from './Fruit.tsx';
 import { Levels, Stop } from './Levels.tsx';
 import { counts, courseGrade, fruitState, gradeOf, levelsOf, nextConcept, unskip, useProgress } from './progress.ts';
@@ -13,7 +13,7 @@ export function Cells({ course }: { course: Course }) {
   const progress = useProgress();
   const n = counts(progress, course);
   return (
-    <div className="cells" role="img" aria-label={`${n.total} 个知识点，学会 ${n.done} 个，跳过 ${n.skipped} 个`}>
+    <div className="cells" role="img" aria-label={`${n.total} 个知识点，已掌握 ${n.done} 个，已跳过 ${n.skipped} 个`}>
       {course.modules.map(m => <span key={m.id} style={{ flex: m.concepts.length }}>{m.concepts.map(c => <i key={c.id} className={`${fruitState(progress, course, c)} l${levelsOf(progress.marks[course.id]?.[c.id]).length}`} />)}</span>)}
     </div>
   );
@@ -23,8 +23,8 @@ export function Grade({ course }: { course: Course }) {
   const progress = useProgress();
   const g = courseGrade(progress, course);
   return g
-    ? <div className={`grade g${g.letter}`}><b>{g.letter}</b><small>{g.complete ? '掌握评级' : '暂评'}，答对 {g.accuracy}%</small></div>
-    : <div className="grade none"><b>–</b><small>学完一节就有评级</small></div>;
+    ? <div className={`grade g${g.letter}`}><b>{g.letter}</b><small>{g.complete ? '掌握评级' : '暂评'}，正确率 {g.accuracy}%</small></div>
+    : <div className="grade none"><b>–</b><small>完成一关后显示评级</small></div>;
 }
 
 /** 章节的颜色，跟 styles.css 的 .k0 到 .k6 对应。 */
@@ -38,14 +38,22 @@ const swayAt = (i: number) => SWAY[i % SWAY.length];
 export function Trail({ course, canMore, canMake, from, onStart, onSkip, onFocus }: { course: Course; onSkip: (ids: string[]) => void; canMore: boolean; canMake: boolean; from: string | null; onStart: (id: string, level: number) => void; onFocus: (id: string | null) => void }) {
   const progress = useProgress();
   const [open, setOpen] = useState<string | null>(null);
+  const [closing, setClosing] = useState<string | null>(null); // 正在收起的那一关
   const n = counts(progress, course);
   const all = allConcepts(course);
   const now = nextConcept(progress, course)?.id;
   const here = useRef<HTMLLIElement>(null);
   const target = from ?? (n.done || n.skipped ? now : null);
+  const first = Math.max(0, all.findIndex(c => c.id === target)); // 从看得见的那关开始依次出现
   // 打开时直接走到上次学到的地方。花括号不能省，见 Chat.tsx。
   useEffect(() => { here.current?.scrollIntoView({ block: 'center' }); }, []);
-  const toggle = (id: string) => { setOpen(open === id ? null : id); onFocus(open === id ? null : id); };
+  // 比 styles.css 里的收起动画（.22s）略长。不听动画结束事件：点得快时会和展开的混在一起
+  useEffect(() => {
+    if (!closing) return;
+    const t = setTimeout(() => setClosing(null), 240);
+    return () => clearTimeout(t);
+  }, [closing]);
+  const toggle = (id: string) => { setClosing(open); setOpen(open === id ? null : id); onFocus(open === id ? null : id); };
 
   return (
     <div className="journey">
@@ -55,7 +63,7 @@ export function Trail({ course, canMore, canMake, from, onStart, onSkip, onFocus
           <section key={m.id} className={`unit ${colorOf(k)}`}>
             <header className="chapter">
               <div><h2>{m.name}</h2><p><Rich text={m.objective} /></p></div>
-              {left.length > 0 && <Button variant="clear" size="md" onClick={() => onSkip(left)}>跳过这章</Button>}
+              {left.length > 0 && <Button variant="clear" size="md" onClick={() => onSkip(left)}>跳过本章</Button>}
             </header>
             <ol className="trail">
               {m.concepts.map(c => {
@@ -68,14 +76,20 @@ export function Trail({ course, canMore, canMake, from, onStart, onSkip, onFocus
                 const ahead = state === 'far' ? all.slice(0, i).filter(p => ['open', 'far'].includes(fruitState(progress, course, p))) : [];
                 return (
                   <li key={c.id} ref={c.id === target ? here : undefined}>
-                    <div className={`spot ${x < 0 ? 'flip' : ''}`} style={{ '--x': `${x}px` } as CSSProperties}>
+                    <div className={`spot ${x < 0 ? 'flip' : ''}`} style={{ '--x': `${x}px`, '--i': Math.min(9, Math.abs(i - first)) } as CSSProperties}>
                       <Stop level={level} state={state} now={c.id === now} open={open === c.id} name={c.name} onClick={() => toggle(c.id)} />
                       <div className="plate" onClick={() => toggle(c.id)}>
                         <b>{c.name}</b>
-                        <small>{c.id === now ? (level ? `接着闯：${LEVELS[level].name}` : '从这里开始') : level ? `${LEVELS[level - 1].name}，评级 ${gradeOf(mark!.accuracy)}` : state === 'skipped' ? '跳过了，等级 0' : ''}</small>
+                        <small>{c.id === now ? (level ? `继续：${LEVELS[level].name}` : '从这里开始') : level ? `${LEVELS[level - 1].name}，评级 ${gradeOf(mark!.accuracy)}` : state === 'skipped' ? '已跳过' : ''}</small>
                       </div>
                     </div>
-                    {open === c.id && <Station course={course} concept={c} canMore={canMore} canMake={canMake} ahead={ahead} onGo={toggle} onStart={level => onStart(c.id, level)} onSkip={onSkip} />}
+                    {(open === c.id || closing === c.id) && (
+                      <div className={`fold ${open === c.id ? '' : 'shut'}`} inert={open !== c.id} onAnimationEnd={e => {
+                        if (e.target === e.currentTarget && open === c.id) e.currentTarget.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                      }}>
+                        <Station course={course} concept={c} canMore={canMore} canMake={canMake} ahead={ahead} onGo={toggle} onStart={level => onStart(c.id, level)} onSkip={onSkip} />
+                      </div>
+                    )}
                     {!end && c !== m.concepts.at(-1) && <Road from={x} to={swayAt(i + 1)} walked={state === 'done' || state === 'skipped'} />}
                   </li>
                 );
@@ -86,7 +100,7 @@ export function Trail({ course, canMore, canMake, from, onStart, onSkip, onFocus
       })}
       <footer className={"goal"}>
         <Fruit state={n.done === n.total ? 'done' : 'far'} size={64} />
-        <p><b>{n.done === n.total ? '这条路走完了' : '终点'}</b>{n.done < n.total && <><br />还有 {n.total - n.done} 关等你做题点亮</>}</p>
+        <p><b>{n.done === n.total ? '已完成' : '终点'}</b>{n.done < n.total && <><br />剩余 {n.total - n.done} 关</>}</p>
       </footer>
     </div>
   );
@@ -98,7 +112,7 @@ function Road({ from, to, walked }: { from: number; to: number; walked: boolean 
   const d = `M${from},-6 C${from},${h / 2} ${to},${h / 2} ${to},${h + 6}`;
   return (
     <svg className={`road ${walked ? 'walked' : ''}`} style={{ height: h }} viewBox={`-100 0 200 ${h}`} aria-hidden="true">
-      <path d={d} />
+      <path d={d} pathLength={1} />
     </svg>
   );
 }
@@ -107,32 +121,29 @@ function Road({ from, to, walked }: { from: number; to: number; walked: boolean 
 function Station({ course, concept: c, canMore, canMake, ahead, onGo, onStart, onSkip }: { course: Course; onSkip: (ids: string[]) => void; concept: Concept; canMore: boolean; canMake: boolean; ahead: Concept[]; onGo: (id: string) => void; onStart: (level: number) => void }) {
   const state = fruitState(useProgress(), course, c);
   const [answers, setAnswers] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  // 上面一关收起时页面会变短，把刚点开的这一关带回视野。
-  useEffect(() => { box.current?.scrollIntoView({ block: 'nearest' }); }, []);
   const cards = c.lesson?.filter(s => s.kind === 'card') ?? [];
   const asks = c.lesson?.filter((s): s is Exercise => s.kind !== 'card') ?? [];
   const needs = allConcepts(course).filter(x => c.prereqs.includes(x.id));
   return (
-    <Card className="station" ref={box}>
+    <Card className="station">
       <p><Rich text={c.summary} /></p>
       {needs.length > 0 && <p className="note">前置知识：{needs.map(x => x.name).join('、')}</p>}
-      {ahead.length > 0 && <p className="lockd"><Lock />先通关「{ahead[0].name}」，这一关才会解锁</p>}
+      {ahead.length > 0 && <p className="lockd"><Lock />通关「{ahead[0].name}」后解锁</p>}
       <Levels course={course.id} concept={c} canMore={canMore} canMake={canMake} locked={state === 'far'} onStart={onStart} />
       {state !== 'done' && (
         <div className="acts">
           {ahead.length > 0
             ? <>
-                <Button onClick={() => onGo(ahead[0].id)}>去闯「{ahead[0].name}」</Button>
-                <Button variant="secondary" onClick={() => onSkip(ahead.map(x => x.id))}>跳过前面 {ahead.length} 关</Button>
+                <Button onClick={() => onGo(ahead[0].id)}>前往「{ahead[0].name}」</Button>
+                <Button variant="secondary" onClick={() => onSkip(ahead.map(x => x.id))}>跳过前 {ahead.length} 关</Button>
               </>
             : state === 'skipped'
               ? <Button variant="secondary" onClick={() => unskip(course.id, [c.id])}>取消跳过</Button>
-              : <Button variant="secondary" onClick={() => onSkip([c.id])}>跳过这一关</Button>}
+              : <Button variant="secondary" onClick={() => onSkip([c.id])}>跳过本关</Button>}
         </div>
       )}
       {c.lesson && <details>
-        <summary>翻看讲解和题目</summary>
+        <summary>查看讲解和题目</summary>
         <div className="read">
           <dl>{c.keywords.map(k => <div key={k.term}><dt><Rich text={k.term} /></dt><dd><Rich text={k.def} /></dd></div>)}</dl>
           {cards.map((s, i) => (
@@ -145,7 +156,7 @@ function Station({ course, concept: c, canMore, canMake, ahead, onGo, onStart, o
           ))}
           {asks.length > 0 && (
             <div className="page">
-              <h3>第 1 级的 {asks.length} 道题<Button variant="link" aria-pressed={answers} onClick={() => setAnswers(!answers)}>{answers ? '收起答案' : '显示答案'}</Button></h3>
+              <h3>第 1 级题目（{asks.length}）<Button variant="link" aria-pressed={answers} onClick={() => setAnswers(!answers)}>{answers ? '隐藏答案' : '显示答案'}</Button></h3>
               <ol>{asks.map((s, i) => <li key={i}><Question step={s} answers={answers} /></li>)}</ol>
             </div>
           )}
@@ -168,23 +179,25 @@ function Question({ step: s, answers }: { step: Exercise; answers: boolean }) {
 }
 
 /** 全部课程：自己的和课程库里的，一眼看到进度和评级。 */
-export function Courses({ courses, guest, onOpen, children }: { /** 网站版没登录：只有示例课。 */ guest?: boolean; courses: (Course & { mine: boolean })[] | null; onOpen: (id: string) => void; children?: ReactNode }) {
+export function Courses({ courses, guest, onOpen, children }: { /** 网站版没登录：只有示例课。 */ guest?: boolean; courses: Listed[] | null; onOpen: (id: string) => void; children?: ReactNode }) {
   const built = (courses ?? []).filter(c => c.modules.length);
   const card = (c: Course) => <CourseCard key={c.id} course={c} onOpen={() => onOpen(c.id)} />;
   const mine = built.filter(c => c.mine);
-  const others = built.filter(c => !c.mine);
+  const joined = built.filter(c => c.joined);
+  const others = built.filter(c => !c.mine && !c.joined);
   return (
     <div className="shelf">
       <h1>全部课程</h1>
-      {!built.length && <p className="note">{courses ? '还没有建好的课程。点「新的学习」，说说想学什么。' : '正在读取…'}</p>}
+      {!built.length && <p className="note">{courses ? '暂无课程，点击「新建课程」开始。' : '加载中…'}</p>}
       {mine.length > 0 && <div className="cards">{mine.map(card)}</div>}
-      {others.length > 0 && <>{!guest && <><h2>课程库</h2><p className="note">别人放进来的课，可以直接学。</p></>}<div className="cards">{others.map(card)}</div></>}
+      {joined.length > 0 && <><h2>收到的课程</h2><div className="cards">{joined.map(card)}</div></>}
+      {others.length > 0 && <>{guest ? joined.length > 0 && <h2>示例课程</h2> : <><h2>课程库</h2><p className="note">来自其他用户的公开课程</p></>}<div className="cards">{others.map(card)}</div></>}
       {children}
     </div>
   );
 }
 
-const PHASE: Record<Course['build']['phase'], string> = { empty: '', draft: '还没出题', lessons: '正在出题', ready: '', paused: '出题没做完', error: '出题没做完' };
+const PHASE: Record<Course['build']['phase'], string> = { empty: '', draft: '待生成题目', lessons: '题目生成中', ready: '', paused: '题目未完成', error: '题目未完成' };
 
 function CourseCard({ course: c, onOpen }: { course: Course; onOpen: () => void }) {
   const n = counts(useProgress(), c);
@@ -193,7 +206,7 @@ function CourseCard({ course: c, onOpen }: { course: Course; onOpen: () => void 
       <span className={`cover ${colorOf([...c.id].reduce((a, x) => a + x.charCodeAt(0), 0))}`} />
       <span className="head"><span><b>{c.title}</b><small>{c.subtitle}</small></span><Grade course={c} /></span>
       <Cells course={c} />
-      <small>{n.done} / {n.total} 已学会{n.skipped > 0 && `，跳过 ${n.skipped}`}</small>
+      <small>{n.done} / {n.total} 已掌握{n.skipped > 0 && `，已跳过 ${n.skipped}`}</small>
       {PHASE[c.build.phase] && <Badge variant="secondary">{PHASE[c.build.phase]}</Badge>}
       <small>{c.modules.map((m: Module) => m.name).join('、')}</small>
     </button></Card>

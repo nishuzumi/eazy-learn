@@ -129,11 +129,11 @@ export function createTutor(host: Host) {
 
   /** 记下用户的话，并在后台让 agent 回应。调用前须确认 thinking(id) 为空。 */
   function startTurn(id: string, message: Message) {
-    busy.set(id, '正在想');
+    busy.set(id, '思考中');
     turn(id, message)
       .catch(async e => {
         console.error(`[${id}]`, e);
-        await host.appendChat(id, { role: 'agent', text: `这一步没有成功：${text(e)}。可以再发一次。` });
+        await host.appendChat(id, { role: 'agent', text: `操作失败：${text(e)}。请重新发送。` });
       })
       .catch(e => console.error(`[${id}] 对话没有存上:`, e))
       .finally(() => busy.delete(id));
@@ -146,7 +146,7 @@ export function createTutor(host: Host) {
 
     const decision = await host.generate({ schema: Turn, instructions: TURN_RULES, prompt: context });
     if (decision.action === 'reply') return host.appendChat(id, { role: 'agent', text: decision.reply });
-    if (isBuilding(id)) return host.appendChat(id, { role: 'agent', text: '正在出题，暂时不能改知识图。等出完题再告诉我怎么改。' });
+    if (isBuilding(id)) return host.appendChat(id, { role: 'agent', text: '题目生成中，暂时无法修改知识图，请在完成后重试。' });
 
     await host.appendChat(id, { role: 'agent', text: decision.reply });
     course.topic = decision.topic || course.topic;
@@ -159,7 +159,7 @@ export function createTutor(host: Host) {
     let prompt = `${context}\n\n主题：${course.topic}\n学习者：${course.audience}\n\n按用户最后的要求${first ? '设计' : '修改'}知识图，输出完整的知识图。`;
 
     if (first && host.draftOutline) {
-      busy.set(course.id, 'DeepTutor 正在规划教学大纲');
+      busy.set(course.id, 'DeepTutor 正在生成大纲');
       try {
         const draft = await host.draftOutline(course.topic, `主题：${course.topic}\n学习者：${course.audience}`);
         course.outlineBy = 'deeptutor';
@@ -169,7 +169,7 @@ export function createTutor(host: Host) {
       }
     }
 
-    busy.set(course.id, first ? '正在画知识图' : '正在修改知识图');
+    busy.set(course.id, first ? '正在生成知识图' : '正在修改知识图');
     applyOutline(course, await host.generate({ schema: Outline, instructions: OUTLINE_RULES, prompt }));
     await host.save(course);
   }
@@ -197,7 +197,7 @@ export function createTutor(host: Host) {
 
   function report(course: Course) {
     const all = allConcepts(course);
-    course.build = { phase: 'lessons', message: `正在出题：${all.filter(c => c.lesson).length}/${all.length}` };
+    course.build = { phase: 'lessons', message: `正在生成题目：${all.filter(c => c.lesson).length}/${all.length}` };
     return host.save(course);
   }
 
@@ -220,7 +220,7 @@ export function createTutor(host: Host) {
       ? { phase: 'ready', message: '' }
       : stopped
         ? { phase: 'paused', message: stopped }
-        : { phase: 'error', message: `${failed.length} 个知识点没有生成成功：${failed.join('、')}` };
+        : { phase: 'error', message: `${failed.length} 个知识点生成失败：${failed.join('、')}` };
     await host.save(course);
   }
 
@@ -287,7 +287,7 @@ export function createTutor(host: Host) {
   function level(course: Course, conceptId: string, n: number, again?: Omit<Again, 'level'>): Promise<Step[]> {
     const job = running.get(course.id);
     const c = allConcepts(job?.course ?? course).find(x => x.id === conceptId);
-    if (!c || !LEVELS[n - 1]) return Promise.reject(new Error('没有找到这一关'));
+    if (!c || !LEVELS[n - 1]) return Promise.reject(new Error('关卡不存在'));
     if (n > 1 || again) return once(`${course.id}/${conceptId}/${setName(n, again?.n)}`, () => makeLevel(job?.course ?? course, conceptId, n, again));
     if (c.lesson) return Promise.resolve(c.lesson);
     if (!job) return first(course, c);
@@ -306,7 +306,7 @@ export function createTutor(host: Host) {
   }
   async function makeLevel(course: Course, conceptId: string, n: number, again?: Omit<Again, 'level'>) {
     const c = allConcepts(course).find(x => x.id === conceptId);
-    if (!c?.lesson) throw new Error('先学完第 1 级');
+    if (!c?.lesson) throw new Error('请先完成第 1 级');
     const of = stamp(c);
     const load = () => stored(course, c);
     const name = setName(n, again?.n);
@@ -327,7 +327,7 @@ export function createTutor(host: Host) {
   function exam(course: Course, ids: string[], review?: number[]): Promise<Exam> {
     const all = allConcepts(course);
     const picked = ids.flatMap(id => all.find(c => c.id === id) ?? []).slice(0, review ? REVIEW_MAX : EXAM_MAX);
-    if (!picked.length) return Promise.reject(new Error('没有找到要考的知识点'));
+    if (!picked.length) return Promise.reject(new Error('知识点不存在'));
     const per = picked.length === 1 ? 5 : picked.length === 2 || (picked.length === 3 && !review) ? 3 : 2;
     const key = `${course.id}/${examName(picked.map(c => c.id), !!review)}/1`;
     return once(key, async () => {
@@ -375,7 +375,7 @@ ${picked.map((c, i) => [
   /** 进程重启或页面关掉后，没跑完的课程不会自己继续，如实告诉界面。 */
   const view = (course: Course): Course =>
     course.build.phase === 'lessons' && !isBuilding(course.id)
-      ? { ...course, build: { phase: 'paused', message: '出题中断了' } }
+      ? { ...course, build: { phase: 'paused', message: '题目生成已中断' } }
       : course;
 
   return { thinking, isBuilding, startTurn, startBuild, view, level, exam, levelProgress };
@@ -400,11 +400,11 @@ export const newCourse = (said: string): Course => ({
 /** 校验别人给的课程，并换上新 id，避免覆盖已有课程。不合格时抛出给用户看的原因。 */
 export function importCopy(raw: unknown): Course {
   const parsed = Course.safeParse(raw);
-  if (!parsed.success) throw new Error('这不是有效的课程文件');
+  if (!parsed.success) throw new Error('课程文件无效');
   const course = parsed.data;
   if (!allConcepts(course).length) throw new Error('课程文件里没有知识点');
   const bad = allConcepts(course).flatMap(k => k.lesson ?? []).find(stepProblem);
-  if (bad) throw new Error(`课程里有一道无法作答的题：${stepProblem(bad)}`);
+  if (bad) throw new Error(`课程包含无效题目：${stepProblem(bad)}`);
   return {
     ...course,
     id: newId(),
@@ -416,7 +416,7 @@ export function importCopy(raw: unknown): Course {
 
 /** 导入大纲后 agent 说的第一句。带题目的课直接能学，不用说。 */
 export const importNote = (course: Course): Message | null => course.build.phase === 'draft'
-  ? { role: 'agent', text: `大纲已导入。${course.prompt ? `\n\n创建提示词：${course.prompt}\n\n` : ''}可以直接开始出题，也可以先告诉我怎么改。` }
+  ? { role: 'agent', text: `大纲已导入。${course.prompt ? `\n\n创建提示词：${course.prompt}\n\n` : ''}可直接生成题目，也可先修改大纲。` }
   : null;
 
 /** 换上新的树。内容没变的知识点保留已经出好的题。 */

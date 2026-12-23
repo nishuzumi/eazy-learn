@@ -3,17 +3,20 @@ import { tidyUrl, type Found } from '../shared/detect.ts';
 import { EFFORTS, effortsOf, ENGINES, PROTOCOLS, settingsProblem, urlProblem, type Engine, type SettingsInput, type SettingsView } from '../shared/settings.ts';
 import { ModelPicker } from './ModelPicker.tsx';
 import { backup, detectModels, getSettings, saveFile, saveSettings, signOut, testSettings } from './api.ts';
+import { always, setAlways } from './motion.ts';
 import { Button } from './ui/button.tsx';
 import { Dialog } from './ui/dialog.tsx';
 import { Select } from './ui/select.tsx';
 import { Input } from './ui/surface.tsx';
+import { Tabs, TabsList, TabsTrigger } from './ui/tabs.tsx';
 
 const Field = ({ label, note, ...props }: { label: string; note?: string } & ComponentProps<'input'>) => (
   <label className="field"><b>{label}</b><Input spellCheck={false} autoCapitalize="off" autoComplete="off" {...props} />{note && <small>{note}</small>}</label>
 );
 
-/** 选用谁来对话和出题。「测试」用的是眼前填的内容，不用先保存。 */
+/** 选AI 引擎。「测试」用的是眼前填的内容，不用先保存。 */
 export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+  const [full, setFull] = useState(always);
   const [s, setS] = useState<SettingsView | null>(null);
   const [key, setKey] = useState<string>();
   const [busy, setBusy] = useState<'test' | 'save' | null>(null);
@@ -84,7 +87,7 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
         return onClose();
       }
       const { ms } = await testSettings(input);
-      setSaid({ ok: true, text: `可以用，${(ms / 1000).toFixed(1)} 秒回复` });
+      setSaid({ ok: true, text: `连接成功，响应时间 ${(ms / 1000).toFixed(1)} 秒` });
     } catch (e) {
       setSaid({ ok: false, text: e instanceof Error ? e.message : String(e) });
     }
@@ -96,8 +99,8 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
       {s && (
         <form className="settings" onSubmit={e => { e.preventDefault(); void run('save'); }}>
           <div className="field">
-            <b>用谁来对话和出题</b>
-            <Select label="用谁来对话和出题" value={s.engine} onChange={v => change({ engine: v as Engine })}
+            <b>AI 引擎</b>
+            <Select label="AI 引擎" value={s.engine} onChange={v => change({ engine: v as Engine })}
               options={(Object.keys(ENGINES) as Engine[]).map(k => {
                 // 网站版在浏览器里运行，调不动电脑上的命令行
                 const localOnly = !!s.web && k !== 'custom';
@@ -111,15 +114,15 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
               onChange={e => { forget(); change({ custom: { ...s.custom, baseUrl: e.target.value } }); }}
               onBlur={e => { if (e.target.value.trim()) find(e.target.value, key).catch(() => {}); }}
               note={found ? `已识别：${PROTOCOLS[found.protocol]} 协议` : `自动识别 OpenAI 或 Anthropic 协议${s.web ? '，支持本机模型' : ''}`} />
-            <Field label="API Key（可选）" type="password" value={key ?? ''} placeholder={s.hasKey ? '已保存，留空则不变' : '无需密钥可留空'}
+            <Field label="密钥（选填）" type="password" value={key ?? ''} placeholder={s.hasKey ? '已保存，留空则不修改' : ''}
               onChange={e => { forget(); setSaid(null); setKey(e.target.value); }}
               onBlur={() => { if (s.custom.baseUrl.trim()) find(s.custom.baseUrl, key).catch(() => {}); }}
-              note={s.web ? '仅保存在此浏览器，直接发送至所填接口' : '仅保存在本机，更换接口地址后需重新填写'} />
+              note={s.web ? '仅保存在当前浏览器，直接发送至上述接口，不经过本站服务器' : '仅保存在本机，更换接口地址后需重新填写'} />
             <div className="field">
               <div className="field-head"><b>模型</b><Button type="button" variant="link" disabled={finding || !!busy} onClick={() => find(s.custom.baseUrl, key, true).catch(() => {})}>{finding ? '正在获取…' : found ? '刷新列表' : '获取模型'}</Button></div>
               <ModelPicker value={s.models.custom} models={found?.models ?? []} onChange={m => change({ models: { ...s.models, custom: m } })} />
               <small role="status" className={trouble || found?.denied ? 'error' : undefined}>{
-                trouble || (found?.denied ? (key || (key === undefined && s.hasKey) ? 'API Key 无效或无权限' : '此接口需要 API Key')
+                trouble || (found?.denied ? (key || (key === undefined && s.hasKey) ? '密钥无效或无权限' : '此接口需要密钥')
                   : found ? (found.models.length ? `共 ${found.models.length} 个模型` : '未获取到模型列表，请手动填写') : '')
               }</small>
             </div>
@@ -132,21 +135,27 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
             <small>等级越高，生成越慢，用量越多{s.engine === 'custom' ? '；需模型支持' : ''}</small>
           </div>
 
+          <div className="field"><b>动效</b>
+            <Tabs value={full ? 'full' : 'system'} onValueChange={v => { setAlways(v === 'full'); setFull(v === 'full'); }}>
+              <TabsList aria-label="动效"><TabsTrigger value="system">跟随系统</TabsTrigger><TabsTrigger value="full">完整动效</TabsTrigger></TabsList>
+            </Tabs>
+          </div>
+
           <div className="acts settings-more">
             {s.web
               ? <><span>{s.web.email}</span><Button type="button" variant="link" disabled={!!busy} onClick={() => signOut().catch(e => setSaid({ ok: false, text: e.message }))}>退出登录</Button></>
-              : <Button type="button" variant="link" disabled={!!busy} onClick={() => backup().then(b => saveFile('柿学备份.json', b), e => setSaid({ ok: false, text: e.message }))}>导出全部课程和进度</Button>}
+              : <Button type="button" variant="link" disabled={!!busy} onClick={() => backup().then(b => saveFile('柿学备份.json', b), e => setSaid({ ok: false, text: e.message }))}>导出全部数据</Button>}
           </div>
           <div className="settings-end">
-            <p className={said ? (said.ok ? 'fine' : 'error') : 'note'} role="status">{said?.text ?? (busy === 'test' ? '正在问一句试试…' : '测试会真的问一句，用掉一点额度')}</p>
+            <p className={said ? (said.ok ? 'fine' : 'error') : 'note'} role="status">{said?.text ?? (busy === 'test' ? '正在测试…' : '测试会发送一次请求，消耗少量额度')}</p>
             <div className="acts">
               <Button type="submit" disabled={!!busy}>保存</Button>
-              <Button type="button" variant="secondary" className="h-12" disabled={!!busy} onClick={() => run('test')}>测试</Button>
+              <Button type="button" variant="secondary" className="h-12" disabled={!!busy} onClick={() => run('test')}>测试连接</Button>
             </div>
           </div>
         </form>
       )}
-      {!s && <p className={said ? 'error' : 'note'}>{said?.text ?? '正在读取…'}</p>}
+      {!s && <p className={said ? 'error' : 'note'}>{said?.text ?? '加载中…'}</p>}
     </Dialog>
   );
 }

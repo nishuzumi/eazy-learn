@@ -106,7 +106,7 @@ test('自定义接口：两种协议都走 harness，发到填的地址，不带
   assert.ok(seen.every(r => !('authorization' in r.headers) && !('x-api-key' in r.headers)));
 
   fail(401);
-  await assert.rejects(generateWith(openai, ask), /接口不认这个密钥/);
+  await assert.rejects(generateWith(openai, ask), /密钥无效/);
 }));
 
 test('OpenCode 和 Pi：在本机跑通，不给模型任何工具', () => fakeModel(async (url, seen) => {

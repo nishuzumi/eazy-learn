@@ -432,7 +432,9 @@ test('分享：只带创建提示词和大纲，导入后等着出题', () => {
   const course = Course.parse(JSON.parse(readFileSync('examples/quantum-101.json', 'utf8')));
   assert.equal(promptOf(course, []), course.topic);
   assert.equal(promptOf(course, [{ role: 'user', text: '我想学量子' }, { role: 'user', text: '再加一章' }]), '我想学量子');
-  const file = JSON.stringify(outlineOf(course, ' 我想学量子 '));
+  const mine = { ...course, topic: '原话里的主题', audience: '个人情况' };
+  const file = JSON.stringify(outlineOf(mine, ' 我想学量子 '));
+  assert.ok(!/原话里的主题|个人情况/.test(file), '不带从对话里总结的内容');
   assert.ok(!file.includes('"lesson"') && !file.includes('"explain"'));
   assert.ok(allConcepts(course).every(k => k.lesson), '自己的课不受影响');
 

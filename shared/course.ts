@@ -117,16 +117,18 @@ export type Course = z.infer<typeof Course>;
 export type Message = { role: 'user' | 'agent'; text: string; focus?: string };
 /** 界面打开的一次学习。mine 为假时是别人的课：能学，不能改，也看不到对话。thinking 非空表示 agent 正在忙什么。 */
 export type Session = { course: Course; mine: boolean; published?: boolean; chat: Message[]; thinking: string | null };
-export type Listed = Course & { mine: boolean };
+export type Listed = Course & { mine: boolean; /** 凭分享码打开的。 */ joined?: boolean };
 
 export const allConcepts = (c: Course) => c.modules.flatMap(m => m.concepts);
 
 /** 创建这门课时说的话；没有就用主题代替。 */
 export const promptOf = (c: Course, chat: Message[]) => c.prompt ?? chat.find(m => m.role === 'user')?.text ?? c.topic;
 
-/** 分享出去的样子：只有创建提示词和大纲，不带题目。对方导入后用自己的模型出题。 */
+/** 分享出去的样子：只有创建提示词和大纲，不带题目。topic 和 audience 是从对话里总结的，也不带。 */
 export const outlineOf = (c: Course, prompt: string): Course => ({
   ...c,
+  topic: prompt.trim().slice(0, 120) || c.title,
+  audience: '',
   prompt: prompt.trim() || undefined,
   modules: c.modules.map(m => ({ ...m, concepts: m.concepts.map(({ lesson: _, ...k }) => k) })),
   build: { phase: 'draft', message: '' },
@@ -193,9 +195,9 @@ export function readable(s: Exclude<Step, { kind: 'card' }>): { ask: string; opt
 
 /** 每个知识点分三级。第 1 级就是课程自带的 lesson；后两级在学习者点开时才出题，各存各的，不进课程文件。 */
 export const LEVELS = [
-  { name: '认识', hint: '先讲再练' },
-  { name: '会用', hint: '换个场景' },
-  { name: '精通', hint: '综合难题' },
+  { name: '认识', hint: '讲解与基础练习' },
+  { name: '会用', hint: '应用练习' },
+  { name: '精通', hint: '综合练习' },
 ] as const;
 /** 及格线：首次答对率到这个数才过级。 */
 export const PASS = 80;

@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "concurrently -k -n api,web -c yellow,green \"tsx watch --clear-screen=false --exclude 'data/**' server/index.ts\" \"vite\"",
     "build": "tsc --noEmit && vite build",
@@ -10,6 +13,7 @@
     "start": "vite build --logLevel error && tsx server/index.ts --open",
     "site": "vite build --mode site --logLevel error && tsx site/dev.ts",
     "build:site": "tsc --noEmit && vite build --mode site",
+    "start:site": "node --import tsx site/server.ts",
     "test": "node --import tsx --test 'test/*.test.ts'"
   },
   "dependencies": {

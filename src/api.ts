@@ -5,7 +5,9 @@ import type { Endpoint, SettingsInput, SettingsView } from '../shared/settings.t
 import { connect, type Store } from './progress.ts';
 import type { Again, Exam, Step, Course, Listed, Session } from '../shared/course.ts';
 
-export type Status = { canCreate: boolean; canAsk: boolean; canPublish: boolean; planner?: string; /** 现在用谁来生成；没有就是不能在这里改。 */ engine?: string; /** 网站版没登录：只能看和学，不能生成，进度不保存。 */ guest?: boolean };
+export type Status = { canCreate: boolean; canAsk: boolean; canPublish: boolean; planner?: string; /** 现在用谁来生成；没有就是不能在这里改。 */ engine?: string; /** 网站版没登录：只能看和学，不能生成，进度不保存。 */ guest?: boolean; /** 能用分享码。 */ codes?: boolean };
+/** 我的课有没有分享码；stale 表示分享之后课程又改过。 */
+export type ShareState = { code: string | null; stale: boolean };
 export type Example = Pick<Course, 'id' | 'title' | 'audience'>;
 type Ref = { id: string };
 
@@ -15,7 +17,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body ?? {}),
   }).catch(() => {
-    throw new Error('连不上本地服务，确认启动它的终端还开着');
+    throw new Error('无法连接本地服务，请确认服务正在运行');
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error ?? `请求失败（${res.status}）`);
@@ -81,7 +83,14 @@ export const backup = () => call<unknown>('GET', '/backup').then(b => JSON.strin
 export const signOut = async (): Promise<void> => {};
 export const login = () => {};
 
+/** 分享码只有网站版有。 */
+const webOnly = async (): Promise<never> => { throw new Error('仅网站版支持分享码'); };
+export const getShare = (_id: string): Promise<ShareState> => webOnly();
+export const share = (_id: string): Promise<ShareState> => webOnly();
+export const stopShare = (_id: string): Promise<ShareState> => webOnly();
+export const openCode = (_text: string): Promise<Ref> => webOnly();
+
 /** 只有云端版有课程库；本地版用文件或局域网链接分享。 */
 export const publish = async (_id: string, _on: boolean): Promise<void> => {
-  throw new Error('本地版没有课程库');
+  throw new Error('本地版不支持课程库');
 };

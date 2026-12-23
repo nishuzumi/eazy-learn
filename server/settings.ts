@@ -25,7 +25,7 @@ export async function loadSettings(): Promise<Saved> {
     const data = JSON.parse(raw);
     return { ...Settings.parse({ ...DEFAULTS, ...data }), apiKey: typeof data.apiKey === 'string' ? data.apiKey : '' };
   } catch {
-    throw new Error('设置文件 settings.json 读不出来，改好或删掉它再试');
+    throw new Error('设置文件 settings.json 无法读取，请修正或删除后重试');
   }
 }
 

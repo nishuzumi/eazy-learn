@@ -2,11 +2,11 @@ import { z } from 'zod';
 
 /** 用谁来对话和出题，都通过 Vercel AI SDK 的 harness 驱动。本地版专用，存在 data/settings.json。 */
 export const ENGINES = {
-  claude: { name: 'Claude Code', hint: '用命令行 claude 的登录', model: 'claude-sonnet-5-6' },
-  codex: { name: 'Codex', hint: '用 codex 的登录，或 OPENAI_API_KEY', model: '' },
-  opencode: { name: 'OpenCode', hint: '用 opencode 的登录，或各家的 API Key 环境变量', model: '' },
-  pi: { name: 'Pi', hint: '用 pi 的登录，或各家的 API Key 环境变量', model: '' },
-  custom: { name: '自定义', hint: '填接口地址，支持 DeepSeek、Kimi、GLM、Ollama 等', model: '' },
+  claude: { name: 'Claude Code', hint: '使用 claude 命令行的登录状态', model: 'claude-sonnet-5-6' },
+  codex: { name: 'Codex', hint: '使用 codex 的登录状态，或 OPENAI_API_KEY', model: '' },
+  opencode: { name: 'OpenCode', hint: '使用 opencode 的登录状态，或各服务商的 API Key 环境变量', model: '' },
+  pi: { name: 'Pi', hint: '使用 pi 的登录状态，或各服务商的 API Key 环境变量', model: '' },
+  custom: { name: '自定义', hint: '填写接口地址，支持 DeepSeek、Kimi、GLM、Ollama 等', model: '' },
 } as const;
 export type Engine = keyof typeof ENGINES;
 
