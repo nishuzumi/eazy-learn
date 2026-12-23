@@ -96,6 +96,27 @@ DeepTutor 连不上时会自动退回本机 agent，课程文件的 `outlineBy` 
 | `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET` | GitHub 登录。回调地址填 `<网站地址>/api/auth/callback/github` |
 | `RESEND_API_KEY`、`MAIL_FROM` | 用 Resend 发登录链接，`MAIL_FROM` 的域名要先在 Resend 验证 |
 
+### 部署到 Railway
+
+启动时自动建表。
+
+1. 新建项目，添加 Postgres，再从 GitHub 仓库添加一个服务。
+2. 在服务的 Settings 里填写构建和启动设置，并在 Networking 里生成域名。
+3. 填写下面的变量并部署。缺少或写错时服务不会启动，日志里会列出原因。
+
+| 设置 | 值 |
+|---|---|
+| Build Command | `npm run build:site` |
+| Start Command | `npm run start:site`。必填，否则会启动本地版 |
+| Healthcheck Path | `/api/health` |
+
+| 变量 | 值 |
+|---|---|
+| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
+| `AUTH_SECRET` | `openssl rand -base64 32` 的结果。更换后所有人需重新登录 |
+| `SITE_URL` | 网站地址，如 `https://example.com`。使用 Railway 域名时可不填 |
+| GitHub 或邮箱登录 | 见上表，至少配置一种 |
+
 本地版的数据搬过去：本地版「设置」里点「导出全部数据」，再到网站版点「导入课程」选这个文件。
 
 ## 分享课程

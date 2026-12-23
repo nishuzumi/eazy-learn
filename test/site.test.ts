@@ -8,6 +8,7 @@ import { z } from 'zod';
 import sample from '../examples/quantum-101.json' with { type: 'json' };
 import { codeOf, newCode, readCode, sharedId } from '../shared/share.ts';
 import { createSite } from '../site/app.ts';
+import { readConfig } from '../site/config.ts';
 import { generateWith, whyUnreachable } from '../src/model.ts';
 
 const links = new Map<string, string>();
@@ -243,4 +244,26 @@ test('分享码：手打的、整条链接都认；从哪门课去登录，链�
   const [, token] = /#login=([A-Za-z]{32})&open=read-s-k7qm4xrp$/.exec(links.get('o@test.dev')!)!;
   const res = await send('GET', `/auth/magic-link/verify?${new URLSearchParams({ token, callbackURL: '/?open=read-s-k7qm4xrp' })}`, undefined, from);
   assert.equal(res.headers.get('location'), `${url}/?open=read-s-k7qm4xrp`);
+});
+
+test('网站上线：配置缺了或写错就不启动，并说清楚缺什么', () => {
+  const good = { DATABASE_URL: 'postgres://x', AUTH_SECRET: 'x'.repeat(40), SITE_URL: 'https://a.dev/', GITHUB_CLIENT_ID: 'i', GITHUB_CLIENT_SECRET: 's' };
+  const c = readConfig(good);
+  assert.deepEqual([c.url, c.port, c.mail, c.github], ['https://a.dev', 8080, null, { clientId: 'i', clientSecret: 's' }]);
+  assert.equal(readConfig({ ...good, SITE_URL: undefined, RAILWAY_PUBLIC_DOMAIN: 'b.up.railway.app' }).url, 'https://b.up.railway.app');
+  for (const [bad, why] of [
+    [{ DATABASE_URL: '' }, /DATABASE_URL/], [{ AUTH_SECRET: 'short' }, /32/], [{ SITE_URL: undefined }, /SITE_URL/], [{ SITE_URL: 'http://a.dev' }, /https/],
+    [{ GITHUB_CLIENT_SECRET: undefined }, /GITHUB_CLIENT_SECRET/], [{ GITHUB_CLIENT_ID: undefined, GITHUB_CLIENT_SECRET: undefined }, /至少/], [{ RESEND_API_KEY: 'k' }, /MAIL_FROM/],
+  ] as const) assert.throws(() => readConfig({ ...good, ...bad }), why);
+});
+
+test('网站上线：按平台给的地址限制次数，访客自己写的不算', async () => {
+  const live = createSite({ dialect: new PGliteDialect({ pglite: new PGlite() }), url, secret: 'x'.repeat(40), sendLink: async () => {}, ipHeader: 'x-real-ip' });
+  await live.migrate();
+  const ask = async (n: number, real: string) => (await live.app.request(`${url}/api/auth/sign-in/magic-link`, {
+    method: 'POST', headers: { origin: url, 'content-type': 'application/json', 'x-real-ip': real, 'x-forwarded-for': `9.9.9.${n}` }, body: JSON.stringify({ email: `n${n}@test.dev` }),
+  })).status;
+  assert.deepEqual([await ask(1, '1.1.1.1'), await ask(2, '1.1.1.1'), await ask(3, '1.1.1.1'), await ask(4, '1.1.1.1'), await ask(5, '2.2.2.2')], [200, 200, 200, 429, 200]);
+  assert.equal((await live.app.request(`${url}/api/health`)).status, 200);
+  await live.db.destroy();
 });

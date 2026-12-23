@@ -16,6 +16,8 @@ export type SiteOptions = {
   github?: { clientId: string; clientSecret: string };
   /** 把登录链接发到邮箱；没有就不提供邮箱登录。 */
   sendLink?: (email: string, link: string) => Promise<void>;
+  /** 访客地址在哪个请求头里，限制次数时用。要选平台自己写的那个，访客改不了。 */
+  ipHeader?: string;
 };
 
 type Tables = {
@@ -29,10 +31,10 @@ const DOC_MAX = 2_000_000;
 const USER_MAX = 50_000_000;
 /** 同一个地址一分钟里最多输错几次分享码。 */
 const MISS_MAX = 20;
-/** 一次最多回这么多，再多就分页：Vercel 的响应有大小上限。 */
+/** 一次最多回这么多，再多就分页：有的平台限制响应大小。 */
 const PAGE_MAX = 2_500_000;
 
-export function createSite({ dialect, url, secret, github, sendLink }: SiteOptions) {
+export function createSite({ dialect, url, secret, github, sendLink, ipHeader = 'x-forwarded-for' }: SiteOptions) {
   const db = new Kysely<Tables>({ dialect });
   const options = {
     appName: '柿学',
@@ -40,6 +42,7 @@ export function createSite({ dialect, url, secret, github, sendLink }: SiteOptio
     secret,
     database: { db: db as Kysely<any>, type: 'postgres' as const },
     telemetry: { enabled: false },
+    advanced: { ipAddress: { ipAddressHeaders: [ipHeader] } },
     socialProviders: github ? { github: { ...github, scope: ['user:email'] } } : {},
     plugins: sendLink ? [magicLink({
       expiresIn: 15 * 60,
@@ -85,12 +88,14 @@ export function createSite({ dialect, url, secret, github, sendLink }: SiteOptio
 
   const app = new Hono<{ Variables: { uid: string } }>();
   app.on(['GET', 'POST'], '/api/auth/*', c => auth.handler(c.req.raw));
+  /** 平台用它判断新版本能不能接流量。 */
+  app.get('/api/health', async c => { await sql`select 1`.execute(db); return c.json({ ok: true }); });
   app.get('/api/login', c => c.json({ github: !!github, email: !!sendLink }));
 
   /* 凭分享码取课，不用登录。只有输错才计次数，正常打开多少门都行。 */
   app.get('/api/shared/:code', async c => {
     c.header('cache-control', 'no-store');
-    const who = c.req.header('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
+    const who = c.req.header(ipHeader)?.split(',')[0].trim() || 'unknown';
     const recent = await db.selectFrom('misses').where('who', '=', who).where('at', '>', sql`now() - interval '1 minute'`).select('n').executeTakeFirst();
     if (recent && recent.n >= MISS_MAX) return c.json({ error: '操作过于频繁，请 1 分钟后再试' }, 429);
     const code = readCode(c.req.param('code'));
