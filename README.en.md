@@ -65,7 +65,7 @@ npm start
 
 Your browser opens http://localhost:8787, or the next free port.
 
-Courses, chats and progress are stored in `data/`. Copy that folder to back up or move to another computer. `data/settings.json` contains API keys in plain text, so delete it before giving `data/` to anyone.
+Courses, chats and progress are stored in `data/`. To back up or move to another computer, stop the server and copy that folder. `data/settings.json` contains API keys in plain text, so delete it before giving `data/` to anyone.
 
 ### Models
 

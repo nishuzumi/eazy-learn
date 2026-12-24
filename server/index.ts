@@ -17,10 +17,9 @@ import { detect, tidyUrl } from '../shared/detect.ts';
 import { Endpoint, oneEach, ENGINES, PING, SettingsInput, settingsProblem, urlProblem } from '../shared/settings.ts';
 import { generateObject, generateWith } from './agent.ts';
 import { BadSettings, keyFor, loadSettings, saveSettings, viewSettings, withKey } from './settings.ts';
-import { installedPlugins, setPlugin } from './plugins.ts';
 import { PLUGINS } from '../shared/plugins.ts';
 import { deeptutorConfigured, draftOutline } from './deeptutor.ts';
-import { allLevels, appendChat, list, listExamples, load, loadChat, loadLevels, loadProgress, loadSource, remove, save, saveLevels, saveProgress, saveSource } from './store.ts';
+import { allLevels, appendChat, installedPlugins, list, listExamples, load, loadChat, loadLevels, loadProgress, loadSource, remove, save, saveLevels, saveProgress, saveSource, setPlugin } from './store.ts';
 
 const { originalOf, thinking, isBuilding, startTurn, startBuild, choosePlugins, unlearn, view, level, exam, levelProgress, adjust, lead, adapt, forOthers } = createTutor({
   generate: generateObject,
@@ -137,7 +136,7 @@ app.post('/api/settings/test', async c => {
   }
 });
 
-/** 主人的学习进度存在本机文件里；访客的只留在他们自己的浏览器。 */
+/** 主人的学习进度存在本机；访客的只留在他们自己的浏览器。 */
 app.get('/api/progress', async c => c.json({ progress: isOwner(c) ? await loadProgress() : null }));
 
 const Progress = z.object({
@@ -163,8 +162,8 @@ app.put('/api/progress', async c => {
 app.get('/api/backup', async c => {
   if (!isOwner(c)) return c.json({ error: t`无权导出` }, 403);
   const courses = await list();
-  const each = async <T>(get: (id: string) => Promise<T>) => Object.fromEntries(await Promise.all(courses.map(async k => [k.id, await get(k.id)] as const)));
-  return c.json({ shixue: 'backup', courses, chats: await each(loadChat), levels: await each(allLevels), progress: await loadProgress() });
+  const each = async <T>(get: (course: Course) => Promise<T>) => Object.fromEntries(await Promise.all(courses.map(async k => [k.id, await get(k)] as const)));
+  return c.json({ shixue: 'backup', courses, chats: await each(k => loadChat(k.id)), levels: await each(allLevels), progress: await loadProgress() });
 });
 
 app.get('/api/courses', async c => c.json(await Promise.all((await list()).map(async k => ({ ...(await seen(c, k)), mine: isOwner(c) })))));

@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
 import { mkdtemp } from 'node:fs/promises';
 import { createServer, type RequestListener } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -246,7 +245,7 @@ test('资料单独存，删课时一起删', async () => {
   assert.equal((await store.loadSource(c.id))!.parts.length, 1);
   assert.equal(await store.loadSource('none'), null);
   await store.remove(c.id);
-  assert.ok(!existsSync(join(process.env.DATA_DIR, 'sources', `${c.id}.json`)));
+  assert.equal(await store.loadSource(c.id), null);
 });
 
 test('认出文字里的网址', () => {

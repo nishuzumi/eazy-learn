@@ -9,7 +9,7 @@
 | 后端 | `server/`（Node） | `site/`（登录和存储） | 无 |
 | 谁来生成 | 本机 agent，见 [local-engines](modules/local-engines.md) | 浏览器直连用户自己的模型，见 [site](modules/site.md#模型直连) | 打开网页的人自己的 Claude 额度 |
 | 流程跑在哪 | Node | 浏览器 | 浏览器 |
-| 数据 | 本机 `data/` | Postgres | artifact 自带的数据库 |
+| 数据 | 本机 `data/`，SQLite | Postgres | artifact 自带的数据库 |
 | 构建 | `vite build` | `--mode site`，输出 `dist-site/` | `--mode cloud`，输出 `dist-cloud/` |
 
 - 以本地版为主，云端版仍可用，但不是重点。
@@ -45,7 +45,7 @@ flowchart LR
 |---|---|
 | `shared/` | 各版本共用，不依赖 Node 或浏览器界面 |
 | `src/` | 界面和三份数据层；`src/ui/` 是统一组件，`src/python/` 是代码运行 |
-| `server/` | 本地版服务：接口、文件存储、agent、抓网页 |
+| `server/` | 本地版服务：接口、存储、agent、抓网页；`docs.ts` 是和网站版共用的读写 |
 | `site/` | 网站版后端；`server.ts` 是线上入口，`dev.ts` 是本机试用 |
 | `public/` | 运行代码的隔离页 `python.html` |
 | `examples/` | 示例课 |
@@ -78,20 +78,30 @@ flowchart LR
 
 ### 存在哪里
 
-本地版的 `data/`（可用 `DATA_DIR` 改），不进 Git。备份或换电脑时复制整个文件夹：
+本地版的 `data/`（可用 `DATA_DIR` 改），不进 Git：
 
 | 路径 | 内容 |
 |---|---|
-| `courses/<id>.json` | 课程 |
-| `chats/<id>.json` | 对话，和课程分开，导出时不会带上 |
-| `levels/<id>/<知识点>.json` | 第 2、3 级和重考的题；`~needs` 是[难点](modules/learning.md#难点) |
-| `sources/<id>.json` | [资料](modules/sources.md)原文 |
-| `progress.json` | 进度 |
-| `settings.json` | 设置和密钥，明文，权限 0600。把 `data/` 给别人前先删掉 |
-| `plugins.json` | 已安装的插件 |
+| `learn.db` | SQLite 数据库：课程、对话、题目、资料、进度和已安装的插件 |
+| `settings.json` | 设置和密钥，明文，权限 0600。单独放，复制数据库时不会带出密钥；把 `data/` 给别人前先删掉 |
 | `site/` | 本机试用网站版的数据库和签名密钥 |
 
-写文件都是先写临时文件再改名。同一份对话排队写，避免上课提问和改图互相覆盖。`settings.json` 或 `progress.json` 损坏时直接报错，不当成空的，否则会被覆盖。
+备份或换电脑时，先停掉本地版，再复制整个文件夹。
+
+**本地版就是只有一个账户的网站版。** 两边都用 Kysely，共用 `server/docs.ts` 的读写和同样的 `docs`、`plugins` 表；本地版的 `user_id` 固定是 `local`。`docs` 按 `kind` 分类：
+
+| kind | id | 内容 |
+|---|---|---|
+| `courses` | 课程 id | `{ course }` |
+| `chats` | 课程 id | `{ messages }`，和课程分开，导出时不会带上 |
+| `levels` | `levelId(课程, 知识点)` | 第 2、3 级和重考的题；`~needs` 是[难点](modules/learning.md#难点) |
+| `progress` | `mine` | 进度 |
+| `sources` | 课程 id | [资料](modules/sources.md)原文，只有本地版有 |
+
+- `server/docs.ts` 只用两种数据库都认的写法，`test/docs.test.ts` 用同一组检查跑两边。建表和用到时间的语句各写各的（`server/sqlite.ts`、`site/app.ts`）。
+- 用 Node 自带的 SQLite（`node:sqlite`）。不用 PGlite：两个程序同时打开同一份数据时，它不报错但会丢数据，而同时开着 `npm run dev` 和 `npm start` 很常见。
+- 要先读再写的（如往对话里加一句）带上版本号，被别人写过就重读重写。
+- `settings.json` 或进度损坏时直接报错，不当成空的，否则会被覆盖。
 
 网站版的表见 [site](modules/site.md#存储)，云端版和网站版的路径见 `src/browser.ts` 开头。
 

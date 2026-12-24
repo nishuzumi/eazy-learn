@@ -1,3 +1,4 @@
+import { docsOf, pluginsOf, type DocTables } from '../server/docs.ts';
 import { withLang } from '../server/lang.ts';
 import { betterAuth } from 'better-auth';
 import { getMigrations } from 'better-auth/db/migration';
@@ -26,11 +27,9 @@ export type SiteOptions = {
   admins?: string[];
 };
 
-type Tables = {
-  docs: { user_id: string; kind: string; id: string; data: string; rev: number; bytes: number };
+type Tables = DocTables & {
   shares: { code: string; user_id: string; course_id: string; data: string };
   misses: { who: string; at: unknown; n: number };
-  plugins: { id: string };
   user: { id: string };
   verification: { value: string; expiresAt: unknown };
   session: { expiresAt: unknown };
@@ -118,7 +117,7 @@ export function createSite({ dialect, url, secret, github, google, sendLink, ipH
   app.get('/api/login', c => c.json({ google: !!google, github: !!github, email: !!sendLink }));
 
   /* 插件：装了哪些谁都能看，因为没登录也能运行课程代码；只有管理员能改。 */
-  const installed = async () => (await db.selectFrom('plugins').select('id').orderBy('id').execute()).map(p => p.id);
+  const plugins = pluginsOf(db);
   /** 邮箱要验证过才算，免得有人用别人的邮箱冒充。 */
   const isAdmin = async (c: Context) => {
     const user = (await auth.api.getSession({ headers: c.req.raw.headers }))?.user;
@@ -126,7 +125,7 @@ export function createSite({ dialect, url, secret, github, google, sendLink, ipH
   };
   app.get('/api/plugins', async c => {
     c.header('cache-control', 'no-store');
-    return c.json({ installed: await installed(), admin: await isAdmin(c) });
+    return c.json({ installed: await plugins.list(), admin: await isAdmin(c) });
   });
   app.put('/api/plugins/:id', async c => {
     // 强制 JSON 会触发跨域预检，挡住别的网站借管理员的登录状态来改
@@ -135,9 +134,7 @@ export function createSite({ dialect, url, secret, github, google, sendLink, ipH
     const id = c.req.param('id');
     const { on } = await c.req.json().catch(() => ({})) as { on?: unknown };
     if (typeof on !== 'boolean' || !PLUGINS.some(p => p.id === id)) return c.json({ error: t`插件不存在` }, 400);
-    if (on) await db.insertInto('plugins').values({ id }).onConflict(oc => oc.doNothing()).execute();
-    else await db.deleteFrom('plugins').where('id', '=', id).execute();
-    return c.json({ installed: await installed() });
+    return c.json({ installed: await plugins.set(id, on) });
   });
 
   /* 凭分享码取课，不用登录。只有输错才计次数，正常打开多少门都行。 */
@@ -184,14 +181,13 @@ export function createSite({ dialect, url, secret, github, google, sendLink, ipH
 
   /** 能给别人看的那一份：去掉从对话里总结出来的学习者情况。全部学完才带题目，成为母本；否则只有大纲。学没学完以存着的进度为准。没有大纲就没有。 */
   async function forOthers(uid: string, id: string) {
-    const row = await db.selectFrom('docs').where('user_id', '=', uid).where('kind', '=', 'courses').where('id', '=', id).select('data').executeTakeFirst();
-    const course = Course.safeParse(row && JSON.parse(row.data).course);
+    const docs = docsOf(db, uid);
+    const course = Course.safeParse(((await docs.get('courses', id))?.data as { course?: unknown } | undefined)?.course);
     if (!course.success || !allConcepts(course.data).length) return null;
-    const mine = db.selectFrom('docs').where('user_id', '=', uid);
-    const saved = await mine.where('kind', '=', 'progress').where('id', '=', 'mine').select('data').executeTakeFirst();
-    if (!finished(course.data, saved && JSON.parse(saved.data).marks?.[id])) return JSON.stringify(outlineOf(course.data, ''));
+    const progress = (await docs.get('progress', 'mine'))?.data as { marks?: Record<string, Parameters<typeof finished>[1]> } | undefined;
+    if (!finished(course.data, progress?.marks?.[id])) return JSON.stringify(outlineOf(course.data, ''));
     const ids = allConcepts(course.data).map(k => [levelId(id, k.id), k.id] as const);
-    const rows = await mine.where('kind', '=', 'levels').where('id', 'in', ids.map(([key]) => key)).select(['id', 'data']).execute();
+    const rows = await docs.many('levels', ids.map(([key]) => key));
     const byKey = new Map(rows.map(r => [r.id, JSON.parse(r.data) as MoreLevels]));
     return JSON.stringify(masterOf(course.data, Object.fromEntries(ids.map(([key, k]) => [k, byKey.get(key)]))));
   }
@@ -233,20 +229,19 @@ export function createSite({ dialect, url, secret, github, google, sendLink, ipH
   /** 题目很多，列表里只给 id。 */
   app.get('/api/docs/:kind', async c => {
     const { kind } = c.req.param();
-    const mine = db.selectFrom('docs').where('user_id', '=', c.var.uid).where('kind', '=', kind);
-    const all = await mine.where('id', '>', c.req.query('after') ?? '').select(['id', 'bytes']).orderBy('id').execute();
+    const docs = docsOf(db, c.var.uid);
+    const all = await docs.list(kind, c.req.query('after'));
     if (kind === 'levels') return c.json({ docs: all.map(({ id }) => ({ id })), next: null });
     let size = 0;
     const page = all.filter((d, i) => (size += d.bytes) <= PAGE_MAX || i === 0);
     if (!page.length) return c.json({ docs: [], next: null });
-    const rows = await mine.where('id', 'in', page.map(d => d.id)).select(['id', 'data']).execute();
+    const rows = await docs.many(kind, page.map(d => d.id));
     return c.json({ docs: rows.map(r => ({ id: r.id, data: JSON.parse(r.data) })), next: page.length < all.length ? page.at(-1)!.id : null });
   });
 
   app.get('/api/docs/:kind/:id', async c => {
     const { kind, id } = c.req.param();
-    const row = await db.selectFrom('docs').where('user_id', '=', c.var.uid).where('kind', '=', kind).where('id', '=', id).select(['data', 'rev']).executeTakeFirst();
-    return c.json(row ? { data: JSON.parse(row.data), rev: row.rev } : { data: null, rev: 0 });
+    return c.json((await docsOf(db, c.var.uid).get(kind, id)) ?? { data: null, rev: 0 });
   });
 
   /** 带了 rev 就只在没人改过时才写；被改过就回 409 和最新的，由浏览器合并后再写。 */
@@ -254,28 +249,16 @@ export function createSite({ dialect, url, secret, github, google, sendLink, ipH
     const { kind, id } = c.req.param();
     const body = await c.req.json().catch(() => null) as { data?: unknown; rev?: number } | null;
     if (!body?.data || typeof body.data !== 'object') return c.json({ error: t`内容格式错误` }, 400);
-    const data = JSON.stringify(body.data);
-    const bytes = Buffer.byteLength(data);
-    const uid = c.var.uid;
-    const { used } = await db.selectFrom('docs').where('user_id', '=', uid)
-      .where(eb => eb.not(eb.and([eb('kind', '=', kind), eb('id', '=', id)])))
-      .select(eb => eb.fn.coalesce(eb.fn.sum<string>('bytes'), sql<string>`0`).as('used')).executeTakeFirstOrThrow();
-    if (Number(used) + bytes > USER_MAX) return c.json({ error: t`存储空间不足，请删除部分课程` }, 413);
-    const { rev } = body;
-    const saved = await db.insertInto('docs').values({ user_id: uid, kind, id, data, bytes, rev: 1 })
-      .onConflict(oc => {
-        const set = oc.columns(['user_id', 'kind', 'id']).doUpdateSet({ data, bytes, rev: sql`docs.rev + 1` });
-        return rev === undefined ? set : set.where('docs.rev', '=', rev);
-      })
-      .returning('rev').executeTakeFirst();
-    if (saved) return c.json({ rev: saved.rev });
-    const now = await db.selectFrom('docs').where('user_id', '=', uid).where('kind', '=', kind).where('id', '=', id).select(['data', 'rev']).executeTakeFirst();
-    return c.json({ error: t`数据已被更新`, data: now ? JSON.parse(now.data) : null, rev: now?.rev ?? 0 }, 409);
+    const docs = docsOf(db, c.var.uid);
+    if (await docs.used(kind, id) + Buffer.byteLength(JSON.stringify(body.data)) > USER_MAX) return c.json({ error: t`存储空间不足，请删除部分课程` }, 413);
+    const rev = await docs.put(kind, id, body.data, body.rev);
+    if (rev) return c.json({ rev });
+    return c.json({ error: t`数据已被更新`, ...((await docs.get(kind, id)) ?? { data: null, rev: 0 }) }, 409);
   });
 
   app.delete('/api/docs/:kind/:id', async c => {
     const { kind, id } = c.req.param();
-    await db.deleteFrom('docs').where('user_id', '=', c.var.uid).where('kind', '=', kind).where('id', '=', id).execute();
+    await docsOf(db, c.var.uid).remove(kind, [id]);
     // 课删了就没有地方停用分享了，一起停掉
     if (kind === 'courses') await db.deleteFrom('shares').where('user_id', '=', c.var.uid).where('course_id', '=', id).execute();
     return c.json({ ok: true });
