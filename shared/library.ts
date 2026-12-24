@@ -37,7 +37,7 @@ function rootOf(shelf: Shelf, from: Place): Place {
   return path.at(-1)!;
 }
 
-/** 知识库里的一条：几门课里讲同一件事的合成一条，main 是最早学的那一处。 */
+/** 学过的知识点，用来和新课比对：几门课里讲同一件事的合成一条，main 是最早学的那一处。 */
 export type Entry = { main: Place; places: Place[] };
 export function entries(shelf: Shelf): Entry[] {
   const all = new Map<string, Entry>();
@@ -60,11 +60,29 @@ export function twins(shelf: Shelf, courseId: string, conceptId: string): Place[
   return places(shelf).filter(p => keyOf(p) !== keyOf(self) && keyOf(rootOf(shelf, p)) === root);
 }
 
-/** 搜索：空格分开的每个词都要出现在名称、说明、术语或课程名里。 */
-export function search(all: Entry[], text: string): Entry[] {
+/** 词条：学过的知识点里的一个术语。at 是讲过它的各处，related 是同一处讲的其他词条的 key。 */
+export type Term = { key: string; term: string; at: (Place & { def: string })[]; related: string[] };
+/** 只差大小写、空格或全角半角的，算同一个词。 */
+const termKey = (term: string) => term.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+export function terms(shelf: Shelf): Term[] {
+  const all = new Map<string, Term & { near: Set<string> }>();
+  for (const p of places(shelf)) {
+    const here = new Map(p.concept.keywords.map(k => [termKey(k.term), k]));
+    for (const [key, { term, def }] of here) {
+      const t = all.get(key) ?? { key, term, at: [], related: [], near: new Set() };
+      t.at.push({ ...p, def });
+      for (const other of here.keys()) if (other !== key) t.near.add(other);
+      all.set(key, t);
+    }
+  }
+  return [...all.values()].map(({ near, ...t }) => ({ ...t, related: [...near] }));
+}
+
+/** 搜索：空格分开的每个词都要出现在词条、解释、知识点或课程名里。 */
+export function search(all: Term[], text: string): Term[] {
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
-  return all.filter(e => {
-    const hay = e.places.flatMap(({ course, concept: c }) => [course.title, c.name, c.summary, ...c.keywords.flatMap(k => [k.term, k.def])]).join('\n').toLowerCase();
+  return all.filter(t => {
+    const hay = [t.term, ...t.at.flatMap(p => [p.def, p.concept.name, p.course.title])].join('\n').toLowerCase();
     return words.every(w => hay.includes(w));
   });
 }

@@ -70,8 +70,8 @@ export const Slider = z.object({
 export const Step = z.discriminatedUnion('kind', [Card, Choice, Judge, Cloze, Match, Order, Slider]);
 
 export const Keyword = z.object({
-  term: z.string(),
-  def: z.string().describe('一句大白话解释，不超过 40 字'),
+  term: z.string().describe('一个完整的词或短语，会收进学习者的知识库，单独看也要知道指什么；符号、缩写或代号写成它代表的名称'),
+  def: z.string().describe('一句大白话解释，不超过 40 字；不看这节课也能懂，不写「本节」「上面」'),
 });
 
 /** 这个知识点以前在哪门课学过（见 library.ts）。of 是那边当时的样子，改过就不算数。

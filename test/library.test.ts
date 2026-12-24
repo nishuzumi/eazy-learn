@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { allConcepts, Course, masterOf, outlineOf, stampOf, type Concept, type Learned } from '../shared/course.ts';
-import { entries, recall, search, sourceOf, twins, type Shelf } from '../shared/library.ts';
+import { entries, recall, search, sourceOf, terms, twins, type Shelf } from '../shared/library.ts';
 import { createTutor, importCopy } from '../shared/tutor.ts';
 import { connect, daysLeft, echo, finish } from '../src/progress.ts';
 
@@ -13,15 +13,13 @@ const course = (id: string, concepts: Concept[], createdAt = '2026-01-01'): Cour
 const link = (c: Course, concept: Concept, off?: Learned['off']): Learned => ({ course: c.id, concept: concept.id, of: stampOf(concept), ...(off && { off }) });
 const done = { levels: [90] };
 
-test('知识库：只收学过的，同一件事合成一条；原课删了、改了就断开；能搜索', () => {
+test('知识库：只收学过的，同一件事合成一条；原课删了、改了就断开', () => {
   const x = point('x', '节拍');
   const a = course('aaa', [x, point('y'), point('z')]);
   const b = course('bbb', [point('x2', '拍子', '另一种说法', link(a, x)), point('w')]);
   const shelf: Shelf = { courses: [b, a], marks: { aaa: { x: done, z: {} }, bbb: { x2: { levels: [80, 85] }, w: done } } };
   const all = entries(shelf);
   assert.deepEqual(all.map(e => [e.main.concept.id, e.places.map(p => `${p.course.id}/${p.level}`)]), [['x', ['aaa/1', 'bbb/2']], ['w', ['bbb/1']]], '没学的、跳过的不收');
-  assert.deepEqual(search(all, '另一种 课程aaa').map(e => e.main.concept.id), ['x'], '每一处的内容都能搜到');
-  assert.equal(search(all, '另一种 没有的词').length, 0);
   assert.deepEqual(twins(shelf, 'aaa', 'x').map(p => p.concept.id), ['x2'], '两边都认得对方');
   assert.deepEqual(twins(shelf, 'bbb', 'x2').map(p => p.concept.id), ['x']);
 
@@ -32,6 +30,21 @@ test('知识库：只收学过的，同一件事合成一条；原课删了、�
   assert.equal(sourceOf({ ...shelf, marks: {} }, linked), undefined, '没学过');
   assert.equal(sourceOf({ ...shelf, courses: [course('aaa', [point('x', '节拍', '改成讲别的了')])] }, linked), undefined, '原知识点改了');
   assert.equal(sourceOf(shelf, { ...linked, learned: { ...linked.learned!, off: 'no' } }), undefined, '取消过标记');
+});
+
+test('词条：只收学过的；几门课里的同一个词合成一条，各处的解释都留着；能搜索', () => {
+  const words = (id: string, ...keywords: [string, string][]): Concept => ({ ...point(id), keywords: keywords.map(([term, def]) => ({ term, def })) });
+  const a = course('aaa', [words('x', ['ISO 感光度', '感光能力'], ['噪点', '画面里的颗粒']), words('y', ['快门', '开合的帘子'])]);
+  const b = course('bbb', [words('z', ['iso感光度', '数字越大越亮'], ['光圈', '进光的孔'], ['光圈', '重复的'])]);
+  const all = terms({ courses: [a, b], marks: { aaa: { x: done, y: {} }, bbb: { z: { levels: [80, 85] } } } });
+  assert.deepEqual(all.map(t => [t.term, t.at.map(p => `${p.course.id}/${p.level}`), t.related]), [
+    ['ISO 感光度', ['aaa/1', 'bbb/2'], ['噪点', '光圈']],
+    ['噪点', ['aaa/1'], ['iso感光度']],
+    ['光圈', ['bbb/2'], ['iso感光度']],
+  ]);
+  assert.deepEqual(all[0].at.map(p => p.def), ['感光能力', '数字越大越亮']);
+  assert.deepEqual(search(all, '越亮 课程AAA').map(t => t.term), ['ISO 感光度'], '每一处的内容都能搜到');
+  assert.equal(search(all, '越亮 没有的词').length, 0);
 });
 
 test('知识库：互相指的对应关系不会卡住，也只算一条', () => {

@@ -21,13 +21,14 @@ import { Score } from './Score.tsx';
 import { EnterCode } from './Share.tsx';
 import { Button } from './ui/button.tsx';
 
-/** 路由：空地址是新对话，还不能建课的人看到的是全部课程；#new 总是新对话，#courses 是全部课程，#c-<id> 是一门课的知识图，#read-<id> 是它的闯关地图，后面可以带 /<知识点 id>。#library 是知识库。 */
-type Route = { page: 'home' | 'new' | 'courses' | 'library' } | { page: 'course'; id: string; view: View; at?: string };
+/** 路由：空地址是新对话，还不能建课的人看到的是全部课程；#new 总是新对话，#courses 是全部课程，#c-<id> 是一门课的知识图，#read-<id> 是它的闯关地图，后面可以带 /<知识点 id>。#library 是知识库，后面可以带 /<词条>。 */
+type Route = { page: 'home' | 'new' | 'courses' } | { page: 'library'; at?: string } | { page: 'course'; id: string; view: View; at?: string };
 const decode = (s: string) => { try { return decodeURIComponent(s); } catch { return undefined; } };
 function fromHash(): Route {
   if (location.hash === '#new') return { page: 'new' };
   if (location.hash === '#courses') return { page: 'courses' };
-  if (location.hash === '#library') return { page: 'library' };
+  const word = /^#library(?:\/(.+))?$/.exec(location.hash);
+  if (word) return { page: 'library', at: word[1] && decode(word[1]) };
   const m = /^#(c|read)-([a-z0-9-]+)(?:\/([\w%.~-]+))?$/.exec(location.hash);
   return m ? { page: 'course', id: m[2], view: m[1] === 'c' ? 'graph' : 'read', at: m[3] && decode(m[3]) } : { page: 'home' };
 }
@@ -53,7 +54,7 @@ function App() {
   const readStatus = () => getStatus().then(showStatus, () => {});
   useEffect(() => {
     const stop = [retry(listCourses, showCourses, e => setError(e.message)), retry(getStatus, showStatus)];
-    const on = () => { setRoute(fromHash()); setMenu(false); void reload(); };
+    const on = () => { setRoute(fromHash()); setMenu(false); if (!location.hash.startsWith('#library/')) void reload(); };
     addEventListener('hashchange', on);
     return () => { removeEventListener('hashchange', on); stop.forEach(f => f()); };
   }, []);
@@ -119,7 +120,7 @@ function App() {
       </nav>
       <main className="main">
         {route.page === 'course' ? <CourseId value={route.id}><Study key={route.id} id={route.id} at={route.at} courses={courses} view={route.view} onView={v => goCourse(route.id, v)} status={status} onChanged={reload} /></CourseId>
-          : route.page === 'library' ? <Library courses={courses} canReview={!!status?.canAsk} onOpen={(cid, concept) => go(`read-${cid}/${encodeURIComponent(concept)}`)} />
+          : route.page === 'library' ? <Library courses={courses} at={route.at} canReview={!!status?.canAsk} onPick={key => go(key ? `library/${encodeURIComponent(key)}` : 'library')} onOpen={(cid, concept) => go(`read-${cid}/${encodeURIComponent(concept)}`)} />
           : !status ? null
           : !making ? <Courses courses={courses} samples={status.guest || status.needModel} onOpen={cid => goCourse(cid, 'read')}>
               {need ? <p className="note"><Button variant="link" onClick={() => go('new')}>新建课程</Button></p> : <Examples have={courses} onOpen={open} />}

@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { levelName, PASS, type Course, type Listed, type Session } from '../shared/course.ts';
-import { entries, search, sourceOf, twins, type Entry, type Place, type Shelf } from '../shared/library.ts';
+import { search, sourceOf, terms, twins, type Place, type Shelf, type Term } from '../shared/library.ts';
 import { unlearn } from './api.ts';
 import { againOf, daysLeft, echo, levelsOf, useProgress, type Store } from './progress.ts';
 import { Rich } from './Rich.tsx';
@@ -9,42 +10,67 @@ import { Badge, Card, Input } from './ui/surface.tsx';
 
 const when = (left: number) => (left <= 0 ? '待复习' : left === 1 ? '明天复习' : `${left} 天后复习`);
 
-/** 个人知识库：各门课学过的知识点。待复习的排在前面。 */
-export function Library({ courses, canReview, onOpen }: { courses: Listed[] | null; canReview: boolean; onOpen: (course: string, concept: string) => void }) {
+/** 个人知识库：各门课学过的词条。左边是列表，右边是选中的那一条；窄屏一次只显示一边。at 是选中词条的 key。 */
+export function Library({ courses, at, canReview, onPick, onOpen }: { courses: Listed[] | null; at?: string; canReview: boolean; onPick: (key?: string) => void; onOpen: (course: string, concept: string) => void }) {
   const progress = useProgress();
   const [text, setText] = useState('');
-  const all = useMemo(() => entries({ courses: courses ?? [], marks: progress.marks }), [courses, progress]);
+  const all = useMemo(() => terms({ courses: courses ?? [], marks: progress.marks }), [courses, progress]);
   const left = (p: Place) => (canReview ? daysLeft(progress, p.course.id, p.concept.id) : null);
-  const stale = (e: Entry) => e.places.some(p => (left(p) ?? 1) <= 0);
+  const stale = (t: Term) => t.at.some(p => (left(p) ?? 1) <= 0);
   const found = search(all, text).sort((a, b) => +stale(b) - +stale(a));
   const waiting = all.filter(stale).length;
+  const picked = all.find(t => t.key === at);
+  const shown = picked ?? found[0];
+
+  const list = useRef<HTMLUListElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  const last = useRef(at);
+  useEffect(() => {
+    if (last.current === at) return;
+    const item = list.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(at ?? last.current ?? '')}"]`);
+    last.current = at;
+    item?.scrollIntoView({ block: 'nearest' });
+    // 窄屏上另一边藏起来了，焦点跟着换过去
+    if (!at) item?.focus();
+    else if (back.current?.offsetParent) back.current.focus();
+  }, [at]);
+
+  if (!all.length) return <div className="shelf library"><h1>知识库</h1><p className="note">{courses ? '通过任意一级后，术语将收录于此。' : '加载中…'}</p></div>;
   return (
     <div className="shelf library">
       <h1>知识库</h1>
-      {all.length > 0 && <>
-        <Input type="search" aria-label="搜索知识点" placeholder="搜索名称、说明、术语或课程" value={text} onChange={e => setText(e.target.value)} />
-        <p className="note" role="status">{text.trim() ? `找到 ${found.length} 个知识点` : `已学过 ${all.length} 个知识点${waiting ? `，${waiting} 个待复习` : ''}`}</p>
-      </>}
-      {!all.length && <p className="note">{courses ? '通过任意一级后，知识点将收录于此。' : '加载中…'}</p>}
-      <div className="cards">{found.map(e => {
-        const { concept: c, course } = e.main;
-        return (
-          <Card key={`${course.id}/${c.id}`} className="entry">
-            <div className="head"><b>{c.name}</b>{stale(e) && <Badge>待复习</Badge>}</div>
-            <p><Rich text={c.summary} /></p>
-            {c.keywords.length > 0 && <p className="note">术语：{c.keywords.map((k, i) => <span key={k.term}>{i > 0 && '、'}<Rich text={k.term} /></span>)}</p>}
-            <ul>{e.places.map(p => {
-              const days = left(p);
-              return (
-                <li key={`${p.course.id}/${p.concept.id}`}><Button variant="secondary" size="sm" className="w-full justify-between" onClick={() => onOpen(p.course.id, p.concept.id)}>
-                  <span>{p.course.title}{p.concept.name !== c.name && `「${p.concept.name}」`}</span>
+      <div className={`terms${picked ? ' picked' : ''}`}>
+        <div className="index">
+          <Input type="search" aria-label="搜索词条" placeholder="搜索词条、解释或课程" value={text} onChange={e => setText(e.target.value)} />
+          <p className="note" role="status">{text.trim() ? `找到 ${found.length} 个词条` : `已学 ${all.length} 个词条${waiting ? `，${waiting} 个待复习` : ''}`}</p>
+          <ul ref={list}>{found.map(t => (
+            <li key={t.key}><Button variant="ghost" size="sm" data-key={t.key} className="w-full justify-between" aria-current={t === shown} onClick={() => onPick(t.key)}>
+              <span><Rich text={t.term} /></span>
+              {stale(t) ? <Badge>待复习</Badge> : t.at.length > 1 && <small>{t.at.length} 处</small>}
+            </Button></li>
+          ))}</ul>
+        </div>
+        {shown && <Card className="entry" role="region" aria-label="词条">
+          <Button ref={back} variant="ghost" size="sm" className="-mt-1.5 mb-2 -ml-2.5 hidden max-[760px]:inline-flex" onClick={() => onPick()}><ArrowLeft />全部词条</Button>
+          <h2><Rich text={shown.term} /></h2>
+          <ul>{shown.at.map(p => {
+            const days = left(p);
+            return (
+              <li key={`${p.course.id}/${p.concept.id}`}>
+                <p><Rich text={p.def} /></p>
+                <Button variant="secondary" size="sm" className="h-auto min-h-10 w-full justify-between py-2 text-left whitespace-normal" onClick={() => onOpen(p.course.id, p.concept.id)}>
+                  <span>{p.course.title} · {p.concept.name}</span>
                   <small>{levelName(p.level)}{days !== null && `，${when(days)}`}</small>
-                </Button></li>
-              );
-            })}</ul>
-          </Card>
-        );
-      })}</div>
+                </Button>
+              </li>
+            );
+          })}</ul>
+          {shown.related.length > 0 && <>
+            <h3>相关词条</h3>
+            <div className="related">{shown.related.map(key => <Button key={key} variant="outline" size="sm" className="rounded-full" onClick={() => onPick(key)}><Rich text={all.find(t => t.key === key)!.term} /></Button>)}</div>
+          </>}
+        </Card>}
+      </div>
     </div>
   );
 }
