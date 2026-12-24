@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
+import { lang, t } from '../shared/i18n/index.ts';
 import { Button } from './ui/button.tsx';
 import { Dialog } from './ui/dialog.tsx';
 import { Input } from './ui/surface.tsx';
@@ -36,29 +37,29 @@ function Login({ problem, token, onClose }: Props & { onClose: () => void }) {
   };
 
   return (
-    <Dialog title="登录" onClose={onClose}>
+    <Dialog title={t`登录`} onClose={onClose}>
     <div className="login">
       {token ? <>
-        <p>点击下方按钮完成登录。</p>
-        <Button autoFocus disabled={busy} onClick={() => { setBusy(true); spend(token); }}>登录</Button>
+        <p>{t`点击下方按钮完成登录。`}</p>
+        <Button autoFocus disabled={busy} onClick={() => { setBusy(true); spend(token); }}>{t`登录`}</Button>
       </> : sent ? <>
-        <p role="status">登录链接已发到 <b>{email.trim()}</b>，15 分钟内有效。</p>
-        <p className="note">未收到邮件？请检查垃圾邮件箱，或重新发送。</p>
-        <Button variant="secondary" disabled={busy} onClick={() => run(() => sendLink(email.trim()))}>重新发送</Button>
-        <Button variant="link" onClick={() => { setSent(false); setError(''); }}>更换邮箱</Button>
+        <p role="status">{t`登录链接已发到 `}<b>{email.trim()}</b>{t`，15 分钟内有效。`}</p>
+        <p className="note">{t`未收到邮件？请检查垃圾邮件箱，或重新发送。`}</p>
+        <Button variant="secondary" disabled={busy} onClick={() => run(() => sendLink(email.trim()))}>{t`重新发送`}</Button>
+        <Button variant="link" onClick={() => { setSent(false); setError(''); }}>{t`更换邮箱`}</Button>
       </> : <>
-        <p>登录可创建课程、保存进度，并在多设备间同步。未登录时的进度不会同步到账号。</p>
+        <p>{t`登录可创建课程、保存进度，并在多设备间同步。未登录时的进度不会同步到账号。`}</p>
         {ways?.email && (
           <form onSubmit={submit}>
-            <label className="field"><b>邮箱</b><Input type="email" required autoFocus autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
-            <Button type="submit" disabled={busy}>发送登录链接</Button>
+            <label className="field"><b>{t`邮箱`}</b><Input type="email" required autoFocus autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
+            <Button type="submit" disabled={busy}>{t`发送登录链接`}</Button>
           </form>
         )}
-        {ways?.google && <Button variant="secondary" disabled={busy} onClick={() => run(() => loginWith('google'))}>使用 Google 登录</Button>}
-        {ways?.github && <Button variant="secondary" disabled={busy} onClick={() => run(() => loginWith('github'))}>使用 GitHub 登录</Button>}
+        {ways?.google && <Button variant="secondary" disabled={busy} onClick={() => run(() => loginWith('google'))}>{t`使用 Google 登录`}</Button>}
+        {ways?.github && <Button variant="secondary" disabled={busy} onClick={() => run(() => loginWith('github'))}>{t`使用 GitHub 登录`}</Button>}
       </>}
       <p className="error" role="alert">{error}</p>
-      <a className="textlink" href="/privacy" target="_blank">隐私说明</a>
+      <a className="textlink" href={`/privacy?lang=${lang()}`} target="_blank">{t`隐私说明`}</a>
     </div>
     </Dialog>
   );

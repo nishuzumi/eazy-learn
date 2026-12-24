@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { Dialog as D } from 'radix-ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { t } from '../../shared/i18n/index.ts';
 import { Button } from './button.tsx';
 import { cn } from './cn.ts';
 
@@ -29,7 +30,7 @@ export function Dialog({ title, onClose, children, picture, className }: { title
           {picture && <div className="grid justify-items-center">{picture}</div>}
           <D.Title className="pr-8 text-2xl">{title}</D.Title>
           {children}
-          <D.Close asChild><Button variant="ghost" size="icon" className="absolute top-4 right-4" aria-label="关闭"><X /></Button></D.Close>
+          <D.Close asChild><Button variant="ghost" size="icon" className="absolute top-4 right-4" aria-label={t`关闭`}><X /></Button></D.Close>
         </D.Content>
       </D.Portal>
     </D.Root>

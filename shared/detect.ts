@@ -1,3 +1,4 @@
+import { t } from './i18n/index.ts';
 import type { Protocol } from './settings.ts';
 
 /** 接口说哪种协议、整理好的地址、有哪些模型。denied：接口要密钥，或者不认这个密钥。 */
@@ -82,7 +83,7 @@ export async function detect(typed: string, apiKey: string, unreachable: (baseUr
   // 两种都在时用 OpenAI 协议，除非地址、列表或报错的样子说明它是 Anthropic 的
   const looksA = hinted || (list ? list.r!.body.data?.[0]?.type === 'model' && !list.r!.body.object : anthropic?.body?.type === 'error' && at?.r?.body?.type === 'error');
   const protocol = talksA && (looksA || !at) ? A : at ? O : list ? (looksA ? A : O) : null;
-  if (!protocol) throw new Error('未识别到兼容接口，请检查地址');
+  if (!protocol) throw new Error(t`未识别到兼容接口，请检查地址`);
 
   return {
     protocol,

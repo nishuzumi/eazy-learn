@@ -1,5 +1,6 @@
 import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { lang, t } from '../shared/i18n/index.ts';
 import { levelName, PASS, type Course, type Listed, type Session } from '../shared/course.ts';
 import { byCourse, coursesOf, search, sourceOf, terms, twins, type Place, type Shelf, type Term } from '../shared/library.ts';
 import { unlearn } from './api.ts';
@@ -8,7 +9,7 @@ import { Rich } from './Rich.tsx';
 import { Button } from './ui/button.tsx';
 import { Card, Input } from './ui/surface.tsx';
 
-const when = (left: number) => (left <= 0 ? '待复习' : left === 1 ? '明天复习' : `${left} 天后复习`);
+const when = (left: number) => (left <= 0 ? t`待复习` : left === 1 ? t`明天复习` : t`${left} 天后复习`);
 
 /** 个人知识库：各门课学过的词条。左边按课程分组，右边是选中的那一条；窄屏一次只显示一边。at 是选中词条的 key。 */
 export function Library({ courses, at, canReview, onPick, onOpen }: { courses: Listed[] | null; at?: string; canReview: boolean; onPick: (key?: string) => void; onOpen: (course: string, concept: string) => void }) {
@@ -56,17 +57,17 @@ export function Library({ courses, at, canReview, onPick, onOpen }: { courses: L
   }, [at]);
   const filter = (name: 'stale' | 'shared', label: string) => <Button variant="outline" size="sm" aria-pressed={by === name} onClick={() => setOnly(by === name ? null : name)}>{label}</Button>;
 
-  if (!all.length) return <div className="shelf library"><h1>知识库</h1><p className="note">{courses ? '通过任意一级后，术语将收录于此。' : '加载中…'}</p></div>;
+  if (!all.length) return <div className="shelf library"><h1>{t`知识库`}</h1><p className="note">{courses ? t`通过任意一级后，术语将收录于此。` : t`加载中…`}</p></div>;
   return (
     <div className="shelf library">
-      <h1>知识库</h1>
+      <h1>{t`知识库`}</h1>
       <div className={`terms${picked ? ' picked' : ''}`}>
         <div className="index" ref={index}>
-          <Input type="search" aria-label="搜索词条" placeholder="搜索词条、解释或课程" value={text} onChange={e => setText(e.target.value)} />
+          <Input type="search" aria-label={t`搜索词条`} placeholder={t`搜索词条、解释或课程`} value={text} onChange={e => setText(e.target.value)} />
           <div className="bar">
-            <p className="note" role="status">{filtering ? `找到 ${found.length} 个词条` : `已学 ${all.length} 个词条`}</p>
-            {waiting > 0 && filter('stale', `待复习 ${waiting}`)}
-            {crossed > 0 && filter('shared', `跨课程 ${crossed}`)}
+            <p className="note" role="status">{filtering ? t`找到 ${found.length} 个词条` : t`已学 ${all.length} 个词条`}</p>
+            {waiting > 0 && filter('stale', t`待复习 ${waiting}`)}
+            {crossed > 0 && filter('shared', t`跨课程 ${crossed}`)}
           </div>
           {groups.map(({ course, terms }) => {
             const open = filtering || isOpen(course.id);
@@ -74,14 +75,14 @@ export function Library({ courses, at, canReview, onPick, onOpen }: { courses: L
             return (
               <section key={course.id}>
                 <h2><button aria-expanded={open} disabled={filtering} onClick={() => setOpened(o => ({ ...o, [course.id]: !open }))}>
-                  <ChevronRight /><span>{course.title}</span><small>{terms.length} 个{due > 0 && `，${due} 个待复习`}</small>
+                  <ChevronRight /><span>{course.title}</span><small>{due > 0 ? t`${terms.length} 个，${due} 个待复习` : t`${terms.length} 个`}</small>
                 </button></h2>
-                {open && <div className="chips">{terms.map(t => {
-                  const n = coursesOf(t);
+                {open && <div className="chips">{terms.map(term => {
+                  const n = coursesOf(term);
                   return (
-                    <Button key={t.key} variant="outline" size="sm" data-key={t.key} data-course={course.id} className={`rounded-full${stale(t) ? ' border-primary text-primary' : ''}`} aria-pressed={t === shown}
-                      onClick={() => { from.current = course.id; onPick(t.key); }}>
-                      <span><Rich text={t.term} /></span>{n > 1 && <small aria-label={`${n} 门课`}>{n}</small>}{stale(t) && <span className="sr-only">待复习</span>}
+                    <Button key={term.key} variant="outline" size="sm" data-key={term.key} data-course={course.id} className={`rounded-full${stale(term) ? ' border-primary text-primary' : ''}`} aria-pressed={term === shown}
+                      onClick={() => { from.current = course.id; onPick(term.key); }}>
+                      <span><Rich text={term.term} /></span>{n > 1 && <small aria-label={t`${n} 门课`}>{n}</small>}{stale(term) && <span className="sr-only">{t`待复习`}</span>}
                     </Button>
                   );
                 })}</div>}
@@ -89,8 +90,8 @@ export function Library({ courses, at, canReview, onPick, onOpen }: { courses: L
             );
           })}
         </div>
-        {shown && <Card className="entry" role="region" aria-label="词条">
-          <Button ref={back} variant="ghost" size="sm" className="-mt-1.5 mb-2 -ml-2.5 hidden max-[760px]:inline-flex" onClick={() => onPick()}><ArrowLeft />全部词条</Button>
+        {shown && <Card className="entry" role="region" aria-label={t`词条`}>
+          <Button ref={back} variant="ghost" size="sm" className="-mt-1.5 mb-2 -ml-2.5 hidden max-[760px]:inline-flex" onClick={() => onPick()}><ArrowLeft />{t`全部词条`}</Button>
           <h2><Rich text={shown.term} /></h2>
           <ul>{shown.at.map(p => {
             const days = left(p);
@@ -99,13 +100,13 @@ export function Library({ courses, at, canReview, onPick, onOpen }: { courses: L
                 <p><Rich text={p.def} /></p>
                 <Button variant="secondary" size="sm" className="h-auto min-h-10 w-full justify-between py-2 text-left whitespace-normal" onClick={() => onOpen(p.course.id, p.concept.id)}>
                   <span>{p.concept.name}<small className="block font-medium text-muted-foreground">{p.course.title}</small></span>
-                  <small>{levelName(p.level)}{days !== null && `，${when(days)}`}</small>
+                  <small>{days === null ? levelName(p.level) : [levelName(p.level), when(days)].join(lang() === 'en' ? ' · ' : '，')}</small>
                 </Button>
               </li>
             );
           })}</ul>
           {shown.related.length > 0 && <>
-            <h3>相关词条</h3>
+            <h3>{t`相关词条`}</h3>
             <div className="related">{shown.related.map(key => <Button key={key} variant="outline" size="sm" className="rounded-full" onClick={() => { reveal(all.find(t => t.key === key)); onPick(key); }}><Rich text={all.find(t => t.key === key)!.term} /></Button>)}</div>
           </>}
         </Card>}
@@ -146,8 +147,8 @@ const reviewable = (shelf: Shelf, course: Course, p: Store) => course.modules.fl
 /** 一关里的「学过」：在哪学的，先复习还是取消标记。 */
 export const Learned = ({ from, name, onReview, onDrop }: { from: Place; name: string; onReview: () => void; onDrop: () => void }) => (
   <div className="learned">
-    <p>已学过，来自「{from.course.title}」{from.concept.name !== name && `的「${from.concept.name}」`}，{levelName(from.level)}</p>
-    <p className="note">复习正确率达到 {PASS}% 即可放行，未通过则正常学习</p>
-    <div className="acts"><Button onClick={onReview}>开始复习</Button><Button variant="outline" onClick={onDrop}>取消标记</Button></div>
+    <p>{from.concept.name === name ? t`已学过，来自「${from.course.title}」，${levelName(from.level)}` : t`已学过，来自「${from.course.title}」的「${from.concept.name}」，${levelName(from.level)}`}</p>
+    <p className="note">{t`复习正确率达到 ${PASS}% 即可放行，未通过则正常学习`}</p>
+    <div className="acts"><Button onClick={onReview}>{t`开始复习`}</Button><Button variant="outline" onClick={onDrop}>{t`取消标记`}</Button></div>
   </div>
 );

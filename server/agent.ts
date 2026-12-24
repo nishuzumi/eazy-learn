@@ -1,8 +1,9 @@
-import { mkdir } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 import { HarnessAgent } from '@ai-sdk/harness/agent';
-import { z } from 'zod';
-import { readJson } from '../shared/json.ts';
+import type { z } from 'zod';
+import { t } from '../shared/i18n/index.ts';
+import { jsonOnly, readJson } from '../shared/json.ts';
 import { forRole, type Effort, type Role } from '../shared/settings.ts';
 import { mendTex } from '../src/math.ts';
 import type { Picture } from '../shared/source.ts';
@@ -31,7 +32,9 @@ export const generateObject = async <T>(o: Request<T>): Promise<T> => generateWi
 export async function generateWith<T>(saved: Saved, o: Request<T>): Promise<T> {
   const s = forRole(saved, o.role);
   await mkdir(WORKSPACE, { recursive: true });
-  const local = createLocalSession(WORKSPACE);
+  // 每次用自己的空文件夹，用完删掉；不然每问一次就留下一个
+  const dir = await mkdtemp(join(WORKSPACE, 'run-'));
+  const local = createLocalSession(dir);
   const effort = s.efforts[s.engine];
   const agent = new HarnessAgent({
     ...setup(s),
@@ -46,7 +49,7 @@ export async function generateWith<T>(saved: Saved, o: Request<T>): Promise<T> {
   try {
     const session = await agent.createSession({ sandboxId: 'local' });
     // 不是每个 harness 都支持结构化输出，所以统一把格式写进提示，回来再校验。
-    const prompt = `${o.prompt}\n\n---\n只回复一个 JSON 对象，不要任何其他文字。它必须符合这个 JSON Schema：\n${JSON.stringify(z.toJSONSchema(o.schema))}`;
+    const prompt = `${o.prompt}\n\n---\n${jsonOnly(o.schema)}`;
     const result = await agent.stream({
       session,
       prompt: o.images?.length ? [{ role: 'user', content: [...o.images.map(i => ({ type: 'image' as const, image: i.data, mediaType: i.mediaType })), { type: 'text', text: prompt }] }] : prompt,
@@ -66,12 +69,13 @@ export async function generateWith<T>(saved: Saved, o: Request<T>): Promise<T> {
     throw explain(s, e);
   } finally {
     await local.stop();
+    await rm(dir, { recursive: true, force: true }).catch(() => {});
   }
 
   try {
     return o.schema.parse(mendTex(readJson(reply)));
   } catch (e) {
     console.warn('回复不合格式:', e instanceof Error ? e.message : e, reply.slice(0, 500));
-    throw new Error('模型返回格式错误，请重试或更换模型');
+    throw new Error(t`模型返回格式错误，请重试或更换模型`);
   }
 }

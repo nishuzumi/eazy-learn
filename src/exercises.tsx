@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Exercise } from '../shared/course.ts';
 import { splitBlanks } from '../shared/course.ts';
+import { t } from '../shared/i18n/index.ts';
 import { Code } from './Code.tsx';
 import { Rich } from './Rich.tsx';
 
@@ -58,11 +59,11 @@ function JudgeView({ step, locked, onVerdict }: Props<'judge'>) {
   return (
     <>
       <blockquote><Rich text={step.statement} /></blockquote>
-      <div className="options two" role="radiogroup" aria-label="判断正误">
+      <div className="options two" role="radiogroup" aria-label={t`判断正误`}>
         {[true, false].map(v => (
           <button key={String(v)} role="radio" aria-checked={picked === v} disabled={locked}
             className={`tile big ${locked && v === step.answer ? 'right' : locked && picked === v ? 'wrong' : ''}`}
-            onClick={() => { setPicked(v); onVerdict(v === step.answer); }}>{v ? '正确' : '错误'}</button>
+            onClick={() => { setPicked(v); onVerdict(v === step.answer); }}>{v ? t`正确` : t`错误`}</button>
         ))}
       </div>
     </>
@@ -73,6 +74,7 @@ function ClozeView({ step, locked, onVerdict }: Props<'cloze'>) {
   const bank = useShuffled(() => [...step.answers, ...step.distractors]);
   const [slots, setSlots] = useState<(number | null)[]>(step.answers.map(() => null));
   const parts = splitBlanks(step.text);
+  const blank = t`未填`;
   const change = (next: (number | null)[]) => {
     setSlots(next);
     onVerdict(next.includes(null) ? null : next.every((b, i) => bank[b!] === step.answers[i]));
@@ -80,12 +82,12 @@ function ClozeView({ step, locked, onVerdict }: Props<'cloze'>) {
   return (
     <>
       <p className="cloze">
-        {parts.map((t, i) => (
+        {parts.map((part, i) => (
           <span key={i}>
-            <Rich text={t} />
+            <Rich text={part} />
             {i < step.answers.length && (
               <button className={`slot ${slots[i] !== null ? 'full' : ''} ${locked ? (slots[i] !== null && bank[slots[i]!] === step.answers[i] ? 'right' : 'wrong') : ''}`}
-                disabled={locked || slots[i] === null} aria-label={`第 ${i + 1} 空：${slots[i] === null ? '未填' : bank[slots[i]!]}`}
+                disabled={locked || slots[i] === null} aria-label={t`第 ${i + 1} 空：${slots[i] === null ? blank : bank[slots[i]!]}`}
                 onClick={() => change(slots.map((s, k) => (k === i ? null : s)))}>{slots[i] !== null && <Rich text={bank[slots[i]!]} />}</button>
             )}
           </span>
@@ -151,7 +153,7 @@ function OrderView({ step, locked, onVerdict }: Props<'order'>) {
           <li key={n}>
             {seq[n] === undefined ? <div className="gap" /> : (
               <button className={`tile ${locked ? (seq[n] === n ? 'right' : 'wrong') : ''}`} disabled={locked}
-                aria-label={`第 ${n + 1} 步：${step.items[seq[n]]}，点击撤回`} onClick={() => change(seq.filter(v => v !== seq[n]))}>
+                aria-label={t`第 ${n + 1} 步：${step.items[seq[n]]}，点击撤回`} onClick={() => change(seq.filter(v => v !== seq[n]))}>
                 <span><Rich text={step.items[seq[n]]} /></span>
               </button>
             )}
@@ -191,7 +193,7 @@ function SliderView({ step, locked, onVerdict }: Props<'slider'>) {
 }
 
 const TITLE: Record<Exercise['kind'], string> = {
-  choice: '选择正确答案', judge: '判断正误', cloze: '填空', match: '配对', order: '排列顺序', slider: '拖动滑块作答',
+  choice: t`选择正确答案`, judge: t`判断正误`, cloze: t`填空`, match: t`配对`, order: t`排列顺序`, slider: t`拖动滑块作答`,
 };
 
 export function ExerciseView(props: { step: Exercise; order: number[]; before: string[]; locked: boolean; onVerdict: (v: boolean | null, auto?: boolean) => void }) {
@@ -214,10 +216,10 @@ export function ExerciseView(props: { step: Exercise; order: number[]; before: s
 /** 答错后展示的正确答案。选择和判断题已在选项上标出，不重复。 */
 export function answerText(step: Exercise): string | null {
   switch (step.kind) {
-    case 'cloze': return step.answers.join('、');
+    case 'cloze': return step.answers.join(t`、`);
     case 'order': return step.items.map((s, i) => `${i + 1}. ${s}`).join('  ');
     case 'slider': return `${step.answer}${step.unit}`;
-    case 'match': return step.pairs.map(p => `${p.left} → ${p.right}`).join('；');
+    case 'match': return step.pairs.map(p => `${p.left} → ${p.right}`).join(t`；`);
     default: return null;
   }
 }

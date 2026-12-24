@@ -1,5 +1,7 @@
+import { LANGUAGE } from './language.ts';
 import { z } from 'zod';
 import { allConcepts, readable, Step, stepLabel, stepProblem, type Course, type Exercise, type Message } from './course.ts';
+import { t } from './i18n/index.ts';
 import type { Host } from './tutor.ts';
 
 /**
@@ -54,9 +56,9 @@ const HOLD = `他还没提交答案。这时绝对不能给出答案，无论他
 - 不说出、不暗指哪个选项或哪个词是对的，不逐个排除到只剩一个，不说这句话是对还是错，不给出数值、顺序或配对。
 - 他说出自己的猜测时，不确认对错，而是问他为什么这样想，或给一个能自己验证的办法。
 - 可以做的：解释题目在问什么、解释用到的概念、换一个不同的例子演示同样的思路、指出该先看哪一步、反问一个更小的问题。
-- 他直接要答案时，友好地说先不说，然后给一个更具体的提示；提醒他可以点「查看答案」。`;
+- 他直接要答案时，友好地说先不说，然后给一个更具体的提示；提醒他可以点「查看答案」（英文界面上是 Show answer）。`;
 
-const FALLBACK = '再往下说就是答案了，先留给你。可以挑题目里一个没把握的词问我，我单独讲；也可以先选一个试试，提交后我再完整讲一遍。';
+const fallback = () => t`再往下说就是答案了，先留给你。可以挑题目里一个没把握的词问我，我单独讲；也可以先选一个试试，提交后我再完整讲一遍。`;
 
 /** 这一问一答，存进对话的样子。 */
 export function toMessages(course: Course, q: Ask, reply: string, steps?: Step[]): Message[] {
@@ -73,7 +75,7 @@ export async function coach(generate: Host['generate'], course: Course, q: Ask, 
   const concept = allConcepts(course).find(c => c.id === q.concept);
   // steps 是第 2、3 级或重考的题；第 1 级就在课程里
   const step = q.lead ?? (steps ?? concept?.lesson)?.[q.step];
-  if (!concept || !step) throw new Error('这一步找不到了，退出本节再进来试试');
+  if (!concept || !step) throw new Error(t`这一步找不到了，退出本节再进来试试`);
   const holding = step.kind !== 'card' && q.state === 'open';
   const cards = (steps ? concept.lesson ?? [] : concept.lesson!.slice(0, q.step + 1)).flatMap(s => (s.kind === 'card' ? [`${s.title}：${s.body}`] : []));
 
@@ -106,7 +108,7 @@ ${original && `${original}\n\n`}${now}
 
   const said = q.chat.filter(m => m.role === 'user').map(m => m.text).join('\n');
   const say = async (more = ''): Promise<Coached> => {
-    const { reply, hard, remake } = await generate({ schema: Reply, instructions: RULES, prompt: prompt + more });
+    const { reply, hard, remake } = await generate({ schema: Reply, instructions: `${RULES}\n${LANGUAGE}`, prompt: prompt + more });
     const need = !q.lead && hard?.trim().slice(0, 80);
     // 难点会显示出来，说漏了答案就只写知识点
     const version = remake?.trim().slice(0, 200);
@@ -115,7 +117,7 @@ ${original && `${original}\n\n`}${now}
   const first = await say();
   if (!holding || !leaks(step, first.reply, said)) return first;
   const second = await say(`\n\n你刚才写的是：「${first.reply}」\n这句话透露了答案。重写：不要出现答案里的原话、数值、顺序或对错判断，只给思路。`);
-  return leaks(step, second.reply, said) ? { ...second, reply: FALLBACK } : second;
+  return leaks(step, second.reply, said) ? { ...second, reply: fallback() } : second;
 }
 
 /** 铺垫题里是否带出了原题的答案。known 是已经讲过的内容，里面有的不算。 */
@@ -128,16 +130,27 @@ export function gives(step: Exercise, lead: Exercise, known: string): boolean {
 
 const plain = (s: string) => s.replace(/[\s*`[\]「」“”"'$\\{}]/g, '').toLowerCase();
 
+/** 只去掉标记，留着空格和换行。 */
+const clean = (s: string) => s.replace(/[*`$\\“”"]/g, '').replace(/’/g, "'").replace(/[^\S\n]+/g, ' ').toLowerCase();
+/** text 里有没有 t。英文按整个词找，不然 ion 会在 question 里找到。 */
+const has = (text: string, t: string) => {
+  const word = clean(t).trim();
+  if (!/^[a-z0-9].*[a-z0-9]$/.test(word) || /[\u4e00-\u9fff]/.test(word)) return plain(text).includes(plain(t));
+  return new RegExp(`(?<![a-z0-9])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:e?s)?(?![a-z0-9])`).test(clean(text));
+};
+
 /** 回复里是否出现了答案。宁可误判（只是多写一次），学习者自己先提到的词不算。 */
 export function leaks(step: Exercise, reply: string, said = ''): boolean {
   const text = plain(reply);
-  const sentences = reply.split(/[。！!？?\n；;]/).map(plain);
-  const mentions = (t: string) => plain(t).length > 1 && text.includes(plain(t)) && !plain(said).includes(plain(t));
+  const sentences = reply.split(/[。！!？?\n；;]|\.\s/);
+  const mentions = (t: string) => plain(t).length > 1 && has(reply, t) && !has(said, t);
   switch (step.kind) {
     case 'choice': return mentions(step.options[step.answer]);
     case 'cloze': return step.answers.some(a => mentions(a) && !plain(step.text).includes(plain(a)));
-    case 'match': return step.pairs.some(p => sentences.some(s => s.includes(plain(p.left)) && s.includes(plain(p.right))));
-    case 'judge': return reply.split(/[。！!\n；;，,]/).some(s =>
+    case 'match': return step.pairs.some(p => sentences.some(s => has(s, p.left) && has(s, p.right)));
+    case 'judge': return clean(reply).split(/[!\n;,]|\.(?=\s|$)/).some(s =>
+      !/\b(whether|if|or|suppose|\w+n't you)\b|\?/.test(s) && (/\b(statement|claim|sentence|answer|it|this|that)\b[^?]{0,20}(\bis|\bisn't|'s):?( \w+){0,2} (true|false|correct|incorrect|right|wrong|untrue)\b/.test(s) || /\b(pick|choose|select|tap|answer|go with) (true|false)\b/.test(s)))
+      || reply.split(/[。！!\n；;，,]/).some(s =>
       !/是否|是不是|对不对|还是|吗|如果|假如|要是|[？?]/.test(s) && /(这句话|这个?说法|这个判断|题目|答案|原句|陈述)[^？?]{0,10}(对的|错的|不对|正确|错误|成立|属实)|答案[是为：:]*(对|错)/.test(plain(s)));
     case 'order': {
       const at = step.items.map(i => text.indexOf(plain(i)));

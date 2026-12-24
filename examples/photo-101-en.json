@@ -1,0 +1,869 @@
+{
+  "format": "shixue-course@1",
+  "id": "photo-101-en",
+  "title": "Everyday Photos That Look Good",
+  "subtitle": "Take clear, well-lit, well-framed everyday photos with a phone or entry-level camera.",
+  "topic": "Everyday photography for beginners",
+  "audience": "Complete beginner using a phone or an entry-level camera. Wants everyday photos to look good. Asked for exactly 3 modules and 8 lessons in total. Language: English.",
+  "createdAt": "2026-12-24T14:49:29.184Z",
+  "outlineBy": "agent",
+  "modules": [
+    {
+      "name": "See the Picture",
+      "objective": "Choose good light and arrange a scene so the viewer's eye goes straight to your subject",
+      "concepts": [
+        {
+          "id": "find-light",
+          "name": "Finding good light",
+          "type": "concept",
+          "summary": "Notice where light comes from and how soft it is, then place your subject to suit it.",
+          "prereqs": [],
+          "keywords": [
+            {
+              "term": "Soft light",
+              "def": "Gentle light with faint shadows, like window light or an overcast sky."
+            },
+            {
+              "term": "Hard light",
+              "def": "Strong direct light with sharp, dark shadows, like midday sun."
+            },
+            {
+              "term": "Backlight",
+              "def": "Light coming from behind the subject, which can turn it dark or give it a glowing edge."
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "Soft or hard? Check the shadows",
+              "body": "Before you take a photo, look at the shadows. [[Soft light]] makes faint shadows with blurry edges. You get it from an overcast sky, or beside a window with no direct sun coming in. It is gentle on faces and food. [[Hard light]] makes dark shadows with crisp edges, like midday sun on a clear day. It can look bold and graphic, but on faces it often causes squinting and dark eye sockets.",
+              "analogy": "Soft light is like a lampshade and hard light is like a bare bulb: the shade spreads the light out, so shadows fade at the edges.",
+              "figure": "<svg viewBox='0 0 320 230'><title>Blurry, faint shadow means soft light; dark, crisp shadow means hard light</title><rect x='14' y='18' width='140' height='172' rx='14' fill='line'/><rect x='14' y='14' width='140' height='172' rx='14' fill='white'/><rect x='166' y='18' width='140' height='172' rx='14' fill='line'/><rect x='166' y='14' width='140' height='172' rx='14' fill='white'/><path d='M36 60 C22 60 22 42 35 42 C36 28 56 26 60 38 C74 34 82 60 66 60 Z' fill='blue-deep' transform='translate(0 4)'/><path d='M36 60 C22 60 22 42 35 42 C36 28 56 26 60 38 C74 34 82 60 66 60 Z' fill='blue'/><text x='115' y='50' font-size='14' text-anchor='middle' fill='dark'>Overcast</text><g stroke='gold' stroke-width='4' stroke-linecap='round'><line x1='196' y1='24' x2='196' y2='27'/><line x1='196' y1='65' x2='196' y2='68'/><line x1='174' y1='46' x2='177' y2='46'/><line x1='215' y1='46' x2='218' y2='46'/><line x1='180' y1='30' x2='183' y2='33'/><line x1='209' y1='59' x2='212' y2='62'/><line x1='180' y1='62' x2='183' y2='59'/><line x1='209' y1='33' x2='212' y2='30'/></g><circle cx='196' cy='46' r='14' fill='gold'/><text x='263' y='50' font-size='14' text-anchor='middle' fill='dark'>Midday sun</text><g fill='dark' fill-opacity='0.06'><ellipse cx='84' cy='138' rx='54' ry='16'/><ellipse cx='84' cy='138' rx='49' ry='14'/><ellipse cx='84' cy='138' rx='44' ry='12'/><ellipse cx='84' cy='138' rx='39' ry='10'/><ellipse cx='84' cy='138' rx='34' ry='8'/></g><ellipse cx='252' cy='138' rx='45' ry='11' fill='dark'/><g transform='translate(70 108)'><path d='M0 -18 C10 -28 32 -24 32 0 C32 20 16 32 0 27 C-16 32 -32 20 -32 0 C-32 -24 -10 -28 0 -18 Z' fill='main-deep' transform='translate(0 4)'/><path d='M0 -18 C10 -28 32 -24 32 0 C32 20 16 32 0 27 C-16 32 -32 20 -32 0 C-32 -24 -10 -28 0 -18 Z' fill='main'/><path d='M0 -16 C0 -23 1 -27 3 -31' fill='none' stroke='dark' stroke-width='4' stroke-linecap='round'/><path d='M4 -25 C8 -36 18 -36 23 -33 C19 -24 11 -22 4 -25 Z' fill='leaf-deep'/></g><g transform='translate(222 108)'><path d='M0 -18 C10 -28 32 -24 32 0 C32 20 16 32 0 27 C-16 32 -32 20 -32 0 C-32 -24 -10 -28 0 -18 Z' fill='main-deep' transform='translate(0 4)'/><path d='M0 -18 C10 -28 32 -24 32 0 C32 20 16 32 0 27 C-16 32 -32 20 -32 0 C-32 -24 -10 -28 0 -18 Z' fill='main'/><path d='M0 -16 C0 -23 1 -27 3 -31' fill='none' stroke='dark' stroke-width='4' stroke-linecap='round'/><path d='M4 -25 C8 -36 18 -36 23 -33 C19 -24 11 -22 4 -25 Z' fill='leaf-deep'/></g><text x='84' y='174' font-size='14' text-anchor='middle' fill='dark'>Faint, blurry</text><text x='236' y='174' font-size='14' text-anchor='middle' fill='dark'>Dark, crisp</text><text x='84' y='212' font-size='17' font-weight='bold' text-anchor='middle' fill='ink'>Soft light</text><text x='236' y='212' font-size='17' font-weight='bold' text-anchor='middle' fill='ink'>Hard light</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "Match each scene to the shadows you would expect to see.",
+              "pairs": [
+                {
+                  "left": "Clear midday sun",
+                  "right": "Dark, crisp shadows"
+                },
+                {
+                  "left": "Overcast sky",
+                  "right": "Faint, blurry shadows"
+                },
+                {
+                  "left": "Sun behind a friend",
+                  "right": "Shadow toward you"
+                }
+              ],
+              "explain": "Direct sun makes crisp shadows, while clouds spread the light and blur them. Shadows always fall away from the light, so a sun behind your friend throws their shadow toward you."
+            },
+            {
+              "kind": "judge",
+              "statement": "A bright, cloudless midday is the easiest light for a flattering portrait out in the open.",
+              "answer": false,
+              "explain": "More light is not always better light. Direct midday sun is hard, so it tends to put dark shadows under the eyes and nose; open shade or an overcast sky is gentler."
+            },
+            {
+              "kind": "card",
+              "title": "Where is the light coming from?",
+              "body": "Next, find the direction. Light from the side shows shape and texture. Light from the front shows a face clearly. [[Backlight]] comes from behind your subject. The camera may darken the picture to cope with the bright background, leaving your subject dark, or you may get a lovely glowing edge around hair or leaves. If you don't like what you see, **move**: turn your subject, walk around them, or step into shade.",
+              "analogy": "Think of a friend standing in front of a bright window: you see their outline easily, but their face is hard to make out.",
+              "figure": "<svg viewBox='0 0 320 240'><title>Side light shows shape, front light shows the face, backlight can darken it</title><rect x='17' y='14' width='90' height='90' rx='12' fill='blue-bg'/><rect x='115' y='14' width='90' height='90' rx='12' fill='blue-bg'/><rect x='213' y='14' width='90' height='90' rx='12' fill='gold'/><g transform='translate(62 62)'><path d='M-32 42 C-32 28 -18 26 -9 24 L9 24 C18 26 32 28 32 42 Z' fill='main'/><path d='M0 24 L9 24 C18 26 32 28 32 42 L0 42 Z' fill='main-deep'/><ellipse cx='0' cy='-6' rx='28' ry='29' fill='dark'/><ellipse cx='0' cy='2' rx='22' ry='25' fill='skin'/><path d='M0 -23 A22 25 0 0 1 0 27 Z' fill='dark' fill-opacity='0.5'/><path d='M-22 0 C-22 -30 22 -30 22 0 C12 -4 4 -10 0 -14 C-6 -8 -14 -3 -22 0 Z' fill='dark'/><circle cx='-9' cy='4' r='2.8' fill='dark'/><circle cx='9' cy='4' r='2.8' fill='dark'/><path d='M-7 14 Q0 20 7 14' fill='none' stroke='dark' stroke-width='3' stroke-linecap='round'/></g><g transform='translate(160 62)'><path d='M-32 42 C-32 28 -18 26 -9 24 L9 24 C18 26 32 28 32 42 Z' fill='main'/><ellipse cx='0' cy='-6' rx='28' ry='29' fill='dark'/><ellipse cx='0' cy='2' rx='22' ry='25' fill='skin'/><path d='M-22 0 C-22 -30 22 -30 22 0 C12 -4 4 -10 0 -14 C-6 -8 -14 -3 -22 0 Z' fill='dark'/><circle cx='-9' cy='4' r='2.8' fill='dark'/><circle cx='9' cy='4' r='2.8' fill='dark'/><path d='M-7 14 Q0 20 7 14' fill='none' stroke='dark' stroke-width='3' stroke-linecap='round'/></g><g transform='translate(258 62)'><path d='M-32 42 C-32 28 -18 26 -9 24 L9 24 C18 26 32 28 32 42 Z' fill='main-deep'/><ellipse cx='0' cy='-6' rx='32' ry='33' fill='white'/><ellipse cx='0' cy='-6' rx='28' ry='29' fill='dark'/><ellipse cx='0' cy='2' rx='22' ry='25' fill='skin'/><ellipse cx='0' cy='2' rx='22' ry='25' fill='dark' fill-opacity='0.68'/><path d='M-22 0 C-22 -30 22 -30 22 0 C12 -4 4 -10 0 -14 C-6 -8 -14 -3 -22 0 Z' fill='dark'/><circle cx='-9' cy='4' r='2.8' fill='dark'/><circle cx='9' cy='4' r='2.8' fill='dark'/><path d='M-7 14 Q0 20 7 14' fill='none' stroke='dark' stroke-width='3' stroke-linecap='round'/></g><text x='62' y='123' font-size='15' font-weight='bold' text-anchor='middle' fill='ink'>Side</text><text x='160' y='123' font-size='15' font-weight='bold' text-anchor='middle' fill='ink'>Front</text><text x='258' y='123' font-size='15' font-weight='bold' text-anchor='middle' fill='ink'>Backlight</text><text x='17' y='152' font-size='14' fill='soft'>Seen from above</text><g fill='main'><path d='M57 189 L62 198 L67 189 Z'/><circle cx='62' cy='182' r='10'/><path d='M155 189 L160 198 L165 189 Z'/><circle cx='160' cy='182' r='10'/><path d='M253 189 L258 198 L263 189 Z'/><circle cx='258' cy='182' r='10'/></g><g fill='blue'><rect x='50' y='210' width='24' height='15' rx='4'/><rect x='57' y='205' width='10' height='8' rx='2'/><rect x='148' y='210' width='24' height='15' rx='4'/><rect x='155' y='205' width='10' height='8' rx='2'/><rect x='246' y='210' width='24' height='15' rx='4'/><rect x='253' y='205' width='10' height='8' rx='2'/></g><text x='178' y='222' font-size='14' fill='ink'>Camera</text><circle cx='25' cy='182' r='8' fill='gold'/><line x1='35' y1='182' x2='49' y2='182' stroke='ink' stroke-width='2' marker-end='arrow'/><circle cx='126' cy='214' r='8' fill='gold'/><line x1='133' y1='207' x2='149' y2='192' stroke='ink' stroke-width='2' marker-end='arrow'/><circle cx='258' cy='142' r='8' fill='gold'/><line x1='258' y1='153' x2='258' y2='169' stroke='ink' stroke-width='2' marker-end='arrow'/><text x='272' y='147' font-size='14' fill='ink'>Light</text></svg>"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "Describe what is happening in this photo.",
+              "text": "Your friend stands with the sunset behind them, so the light is ___. Their face may turn out too ___.",
+              "answers": [
+                "backlight",
+                "dark"
+              ],
+              "distractors": [
+                "soft light",
+                "bright",
+                "blurry"
+              ],
+              "explain": "Light from behind the subject is backlight. The camera often adjusts for the bright sky, which leaves the face in darkness."
+            },
+            {
+              "kind": "choice",
+              "prompt": "Your friend sits with their back to a bright window, and their face looks dark on your screen. You want a clear, softly lit face. What is the best simple fix?",
+              "options": [
+                "Turn them to face the window",
+                "Move them closer to the glass",
+                "Step back to fit more window in",
+                "Wait for the sun to get brighter"
+              ],
+              "answer": 0,
+              "explain": "Facing the window puts its light on their face. The other options keep the light behind them, so the face stays dark."
+            },
+            {
+              "kind": "choice",
+              "prompt": "It's a sunny noon and you want a gentle, even photo of your lunch at an outdoor café. Where should you put the plate?",
+              "options": [
+                "In full sun, for the most light",
+                "In open shade, near its bright edge",
+                "Half in sun and half in shade",
+                "In sun, with your shadow across half"
+              ],
+              "answer": 1,
+              "explain": "Open shade blocks the direct sun but still gets plenty of soft light from the sky. Mixing sun and shade leaves harsh bright and dark patches on the food."
+            }
+          ]
+        },
+        {
+          "id": "clear-subject",
+          "name": "One clear subject",
+          "type": "concept",
+          "summary": "Decide what the photo is about, then move closer or shift to remove distractions.",
+          "prereqs": [],
+          "keywords": [
+            {
+              "term": "Subject",
+              "def": "The person, object or scene a photo is mainly about."
+            },
+            {
+              "term": "Background clutter",
+              "def": "Distracting things behind the subject that pull the eye away."
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "What is this photo about?",
+              "body": "Before you tap the shutter, finish this sentence: \"This is a photo of ___.\" Your answer is the [[Subject]]: the person, object or scene the photo is mainly about. \"My friend laughing\" is clear. \"My friend, the café, the street and my lunch\" is four photos fighting for attention. **Pick one**, then let everything else support it or leave the frame. A subject can also be a whole scene, such as a foggy valley, as long as you can name it.",
+              "analogy": "It's like telling a friend one story at a time: if you tell four at once, they won't know which one to follow.",
+              "figure": "<svg viewBox='0 0 320 212'><title>Pick one subject and the eye knows exactly where to look.</title><rect x='14' y='18' width='140' height='160' rx='14' fill='line'/><rect x='14' y='14' width='140' height='160' rx='14' fill='paper'/><rect x='166' y='18' width='140' height='160' rx='14' fill='main-deep'/><rect x='166' y='14' width='140' height='160' rx='14' fill='main-bg'/><rect x='28' y='36' width='46' height='35' rx='4' fill='gold'/><rect x='33' y='47' width='18' height='14' rx='3' fill='white'/><rect x='56' y='47' width='13' height='24' rx='3' fill='gold-deep'/><path d='M27 26 H75 L79 40 Q75 46 70 40 Q65 46 60 40 Q56 46 51 40 Q46 46 42 40 Q37 46 32 40 Q27 46 23 40 Z' fill='plum'/><text x='51' y='87' font-size='14' text-anchor='middle' fill='ink'>Café</text><path d='M112 26 H124 L145 71 H91 Z' fill='soft'/><path d='M118 31 V38 M118 44 V53 M118 59 V69' stroke='white' stroke-width='4' fill='none'/><text x='118' y='87' font-size='14' text-anchor='middle' fill='ink'>Street</text><g transform='translate(-48.1 74.9) scale(0.42)'><ellipse cx='236' cy='85' rx='38' ry='41' fill='plum-deep'/><rect x='224' y='112' width='24' height='38' rx='10' fill='skin-deep'/><path d='M186 174 C186 148 206 138 224 138 Q236 150 248 138 C266 138 286 148 286 174 Z' fill='main'/><ellipse cx='236' cy='90' rx='30' ry='34' fill='skin'/><path d='M204 88 C204 60 220 50 238 50 C256 50 268 62 268 88 C258 82 250 76 246 68 C236 80 220 86 204 88 Z' fill='plum-deep'/><path d='M218 93 Q224 86 230 93 M242 93 Q248 86 254 93' stroke='dark' stroke-width='4' stroke-linecap='round' fill='none'/><path d='M221 101 H251 Q249 118 236 118 Q223 118 221 101 Z' fill='dark'/></g><text x='51' y='166' font-size='14' text-anchor='middle' fill='ink'>Friend</text><circle cx='118' cy='125' r='24' fill='blue-deep'/><circle cx='118' cy='122' r='24' fill='blue'/><circle cx='118' cy='122' r='17' fill='white'/><path d='M106 129 L118 110 L130 129 Z' fill='gold' stroke='gold-deep' stroke-width='3' stroke-linejoin='round'/><path d='M111 124 H125' stroke='leaf' stroke-width='4' stroke-linecap='round'/><text x='118' y='166' font-size='14' text-anchor='middle' fill='ink'>Lunch</text><ellipse cx='236' cy='85' rx='38' ry='41' fill='plum-deep'/><rect x='224' y='112' width='24' height='38' rx='10' fill='skin-deep'/><path d='M186 174 C186 148 206 138 224 138 Q236 150 248 138 C266 138 286 148 286 174 Z' fill='main'/><ellipse cx='236' cy='90' rx='30' ry='34' fill='skin'/><path d='M204 88 C204 60 220 50 238 50 C256 50 268 62 268 88 C258 82 250 76 246 68 C236 80 220 86 204 88 Z' fill='plum-deep'/><path d='M218 93 Q224 86 230 93 M242 93 Q248 86 254 93' stroke='dark' stroke-width='4' stroke-linecap='round' fill='none'/><path d='M221 101 H251 Q249 118 236 118 Q223 118 221 101 Z' fill='dark'/><path d='M224 103 H248 Q248 107 244 107 H228 Q224 107 224 103 Z' fill='white'/><text x='84' y='198' font-size='15' text-anchor='middle' fill='soft'>Four subjects</text><text x='236' y='198' font-size='15' font-weight='bold' text-anchor='middle' fill='main'>My friend laughing</text></svg>"
+            },
+            {
+              "kind": "judge",
+              "statement": "A photo with several people in it can still have one clear subject.",
+              "answer": true,
+              "explain": "\"One subject\" means one main idea, not one object. A family hugging can be a single subject because you can name it in one short phrase."
+            },
+            {
+              "kind": "choice",
+              "prompt": "You're at a busy street market and want a photo with one clear subject. Which plan is the best start?",
+              "options": [
+                "Fit in as many stalls as possible",
+                "Choose one vendor arranging fruit",
+                "Stand far back so nothing is missed",
+                "Shoot quickly and decide later"
+              ],
+              "answer": 1,
+              "explain": "\"A vendor arranging fruit\" is one clear idea, so you know what to keep in the frame. Including everything often leaves the viewer unsure where to look."
+            },
+            {
+              "kind": "card",
+              "title": "Move closer or shift",
+              "body": "Next, check what's behind and around your subject. [[Background clutter]] means distracting things behind the subject that pull the eye away, like bins, bright signs or a pole that seems to grow from someone's head. Two easy fixes:\n**Move closer** so the subject fills more of the frame and less clutter fits in.\n**Shift** a step left or right, or raise or lower the camera, to change what appears behind the subject.\nThen check the edges of the frame before you shoot.",
+              "analogy": "It's like leaning sideways in a theater to see past a tall person: a small move changes what lines up, though here you're choosing what sits behind your subject.",
+              "figure": "<svg viewBox='0 0 320 192'><title>Moving closer or shifting a step stops the pole growing from your friend's head.</title><rect x='16' y='20' width='86' height='136' rx='12' fill='line' stroke='line' stroke-width='5'/><rect x='117' y='20' width='86' height='136' rx='12' fill='main-deep' stroke='main-deep' stroke-width='5'/><rect x='218' y='20' width='86' height='136' rx='12' fill='main-deep' stroke='main-deep' stroke-width='5'/><rect x='16' y='16' width='86' height='134' rx='10' fill='blue-bg'/><rect x='117' y='16' width='86' height='134' rx='10' fill='blue-bg'/><rect x='218' y='16' width='86' height='134' rx='10' fill='blue-bg'/><path d='M59 20 V120 M44 34 H74' stroke='gold-deep' stroke-width='8' stroke-linecap='round' fill='none'/><path d='M82 124 H98 L96 147 H84 Z' fill='blue'/><rect x='80' y='119' width='20' height='6' rx='3' fill='blue-deep'/><g transform='translate(-40.1 76.9) scale(0.42)'><ellipse cx='236' cy='85' rx='38' ry='41' fill='plum-deep'/><rect x='224' y='112' width='24' height='38' rx='10' fill='skin-deep'/><path d='M186 174 C186 148 206 138 224 138 Q236 150 248 138 C266 138 286 148 286 174 Z' fill='main'/><ellipse cx='236' cy='90' rx='30' ry='34' fill='skin'/><path d='M204 88 C204 60 220 50 238 50 C256 50 268 62 268 88 C258 82 250 76 246 68 C236 80 220 86 204 88 Z' fill='plum-deep'/><path d='M218 93 Q224 86 230 93 M242 93 Q248 86 254 93' stroke='dark' stroke-width='4' stroke-linecap='round' fill='none'/><path d='M221 101 H251 Q249 118 236 118 Q223 118 221 101 Z' fill='dark'/></g><text x='68' y='66' font-size='14' fill='ink'>Pole</text><text x='89' y='113' font-size='14' text-anchor='middle' fill='ink'>Bin</text><rect x='120' y='118' width='80' height='32' fill='main'/><g transform='translate(-28.8 -17.2) scale(0.8)'><ellipse cx='236' cy='85' rx='38' ry='41' fill='plum-deep'/><rect x='224' y='112' width='24' height='38' rx='10' fill='skin-deep'/><path d='M186 174 C186 148 206 138 224 138 Q236 150 248 138 C266 138 286 148 286 174 Z' fill='main'/><ellipse cx='236' cy='90' rx='30' ry='34' fill='skin'/><path d='M204 88 C204 60 220 50 238 50 C256 50 268 62 268 88 C258 82 250 76 246 68 C236 80 220 86 204 88 Z' fill='plum-deep'/><path d='M218 93 Q224 86 230 93 M242 93 Q248 86 254 93' stroke='dark' stroke-width='4' stroke-linecap='round' fill='none'/><path d='M221 101 H251 Q249 118 236 118 Q223 118 221 101 Z' fill='dark'/></g><path d='M232 20 V146 M225 34 H243' stroke='gold-deep' stroke-width='8' stroke-linecap='round' fill='none'/><g transform='translate(161.9 76.9) scale(0.42)'><ellipse cx='236' cy='85' rx='38' ry='41' fill='plum-deep'/><rect x='224' y='112' width='24' height='38' rx='10' fill='skin-deep'/><path d='M186 174 C186 148 206 138 224 138 Q236 150 248 138 C266 138 286 148 286 174 Z' fill='main'/><ellipse cx='236' cy='90' rx='30' ry='34' fill='skin'/><path d='M204 88 C204 60 220 50 238 50 C256 50 268 62 268 88 C258 82 250 76 246 68 C236 80 220 86 204 88 Z' fill='plum-deep'/><path d='M218 93 Q224 86 230 93 M242 93 Q248 86 254 93' stroke='dark' stroke-width='4' stroke-linecap='round' fill='none'/><path d='M221 101 H251 Q249 118 236 118 Q223 118 221 101 Z' fill='dark'/></g><rect x='16' y='16' width='86' height='134' rx='10' fill='none' stroke='line' stroke-width='5'/><rect x='117' y='16' width='86' height='134' rx='10' fill='none' stroke='main' stroke-width='5'/><rect x='218' y='16' width='86' height='134' rx='10' fill='none' stroke='main' stroke-width='5'/><text x='59' y='177' font-size='14' text-anchor='middle' fill='soft'>Clutter</text><text x='160' y='177' font-size='14' font-weight='bold' text-anchor='middle' fill='main'>Move closer</text><text x='261' y='177' font-size='14' font-weight='bold' text-anchor='middle' fill='main'>Shift left</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "Match each problem to the fix that targets it most directly.",
+              "pairs": [
+                {
+                  "left": "Subject looks tiny",
+                  "right": "Move closer"
+                },
+                {
+                  "left": "Pole behind head",
+                  "right": "Step sideways"
+                },
+                {
+                  "left": "No clear idea",
+                  "right": "Pick one subject"
+                }
+              ],
+              "explain": "Getting closer makes the subject larger, stepping sideways changes what lines up behind it, and choosing a subject gives the photo its main idea."
+            },
+            {
+              "kind": "cloze",
+              "prompt": "Sum up how to simplify a photo.",
+              "text": "First choose your ___. Then move ___ to make it larger in the frame, or shift to hide background ___.",
+              "answers": [
+                "subject",
+                "closer",
+                "clutter"
+              ],
+              "distractors": [
+                "filter",
+                "farther"
+              ],
+              "explain": "Decide first, then move. A filter changes the look of a photo, but it doesn't choose a subject, and moving farther away usually lets more distractions in."
+            },
+            {
+              "kind": "choice",
+              "prompt": "Your friend already fills the frame nicely, but a street sign seems to sprout from their head. What should you try first?",
+              "options": [
+                "Add a filter to the whole photo",
+                "Walk back to show more street",
+                "Step sideways and check again",
+                "Turn up the screen brightness"
+              ],
+              "answer": 2,
+              "explain": "Your friend is already a good size, so the problem is what lines up behind them. A small step sideways moves the sign away from their head in the frame."
+            }
+          ]
+        },
+        {
+          "id": "frame-shot",
+          "name": "Framing the shot",
+          "type": "procedure",
+          "summary": "Use gridlines, camera height and empty space to place your subject with purpose.",
+          "prereqs": [
+            "clear-subject"
+          ],
+          "keywords": [
+            {
+              "term": "Rule of thirds",
+              "def": "Placing the subject along lines that divide the frame into thirds, not always dead center."
+            },
+            {
+              "term": "Negative space",
+              "def": "Empty area around a subject that helps it stand out."
+            },
+            {
+              "term": "Camera angle",
+              "def": "The height and direction a photo is taken from, such as eye level or overhead."
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "Use the grid to place your subject",
+              "body": "Turn on the gridlines in your camera settings. Two vertical and two horizontal lines split the frame into nine equal boxes. The [[Rule of thirds]] says to try placing your subject on one of those lines, or where two of them cross, instead of always in the center. For a view with a horizon, line it up with the upper or lower line. It's a **guideline, not a law**: a centered subject can look great too, especially in a symmetrical scene.",
+              "analogy": "It's like putting a sofa to one side of a room instead of right in the middle, except that a photo has no walkway to keep clear, so center is still allowed when it looks better.",
+              "figure": "<svg viewBox='0 0 320 216'><title>Put the subject where lines cross, the horizon on a line</title><rect x='25' y='20' width='270' height='180' rx='14' fill='blue-deep'/><rect x='25' y='16' width='270' height='180' rx='14' fill='blue-bg'/><path d='M25 136 H295 V182 Q295 196 281 196 H39 Q25 196 25 182 Z' fill='leaf'/><line x1='115' y1='16' x2='115' y2='196' stroke='ink' stroke-width='2'/><line x1='205' y1='16' x2='205' y2='196' stroke='ink' stroke-width='2'/><line x1='25' y1='76' x2='295' y2='76' stroke='ink' stroke-width='2'/><line x1='25' y1='136' x2='295' y2='136' stroke='ink' stroke-width='2'/><circle cx='115' cy='76' r='6' fill='gold'/><circle cx='115' cy='136' r='6' fill='gold'/><line x1='199' y1='138' x2='198' y2='176' stroke='blue-deep' stroke-width='10' stroke-linecap='round'/><line x1='211' y1='138' x2='212' y2='176' stroke='blue-deep' stroke-width='10' stroke-linecap='round'/><path d='M193 100 Q184 114 185 130' fill='none' stroke='skin' stroke-width='7' stroke-linecap='round'/><path d='M217 100 Q226 114 225 130' fill='none' stroke='skin' stroke-width='7' stroke-linecap='round'/><rect x='201' y='84' width='8' height='12' fill='skin-deep'/><path d='M201 93 H209 Q222 94 222 106 L219 144 H191 L188 106 Q188 94 201 93 Z' fill='main'/><circle cx='205' cy='76' r='14' fill='skin'/><path d='M190 76 Q189 60 205 60 Q221 60 220 76 Q214 70 205 70 Q196 70 190 76 Z' fill='dark'/><circle cx='200' cy='77' r='1.8' fill='dark'/><circle cx='210' cy='77' r='1.8' fill='dark'/><path d='M201 83 Q205 86 209 83' fill='none' stroke='dark' stroke-width='2' stroke-linecap='round'/><circle cx='205' cy='76' r='20' fill='none' stroke='main' stroke-width='4'/><text x='250' y='42' font-size='14' text-anchor='middle' fill='ink'>Lines cross</text><line x1='230' y1='49' x2='222' y2='58' stroke='ink' stroke-width='2'/><text x='261' y='112' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>Subject</text><text x='68' y='124' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>Horizon</text><text x='70' y='160' font-size='14' text-anchor='middle' fill='on'>Lower line</text></svg>"
+            },
+            {
+              "kind": "slider",
+              "prompt": "Your grid is on. Going from the left edge to the right edge, about what percentage of the way across is the first vertical line?",
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "unit": "%",
+              "answer": 33,
+              "tolerance": 3,
+              "explain": "The lines divide the frame into three equal parts, so the first one sits one third of the way across, or about 33%."
+            },
+            {
+              "kind": "judge",
+              "statement": "If your subject is in the exact center of the frame, the photo is a mistake and should be retaken.",
+              "answer": false,
+              "explain": "The rule of thirds is a guideline. Centering can be a strong choice, for example with a symmetrical doorway or a reflection."
+            },
+            {
+              "kind": "card",
+              "title": "Leave room and change your height",
+              "body": "[[Negative space]] is the empty area around your subject, such as plain sky, a bare wall or a clear tabletop. It helps the subject stand out. If a person or pet is looking to one side, try leaving more space on that side. [[Camera angle]] is the height and direction you shoot from. **Eye level** feels natural and connected, so crouch down for kids and pets. **Overhead** shows the layout of flat things, like a pizza. A **low angle**, looking up, can make a subject seem taller.",
+              "analogy": "Negative space works like the quiet around a voice: the less that competes with it, the more clearly you notice it.",
+              "figure": "<svg viewBox='0 0 320 208'><title>Move the camera level, above or below to suit the subject</title><rect x='14' y='16' width='92' height='150' rx='14' fill='blue-bg'/><rect x='114' y='16' width='92' height='150' rx='14' fill='blue-bg'/><rect x='214' y='16' width='92' height='150' rx='14' fill='blue-bg'/><line x1='25' y1='153' x2='95' y2='153' stroke='leaf' stroke-width='6' stroke-linecap='round'/><path d='M92 144 Q102 142 99 128' fill='none' stroke='gold-deep' stroke-width='6' stroke-linecap='round'/><path d='M66 96 C65 115 63 130 62 150 H92 C101 134 97 110 88 94 Z' fill='gold'/><path d='M74 124 V146' fill='none' stroke='gold-deep' stroke-width='3' stroke-linecap='round'/><ellipse cx='63' cy='147' rx='8' ry='4' fill='gold'/><circle cx='76' cy='86' r='15' fill='gold'/><ellipse cx='63' cy='92' rx='10' ry='7' fill='gold'/><ellipse cx='85' cy='90' rx='6' ry='13' fill='gold-deep'/><circle cx='54' cy='90' r='3' fill='dark'/><circle cx='70' cy='82' r='2.5' fill='dark'/><rect x='22' y='72' width='8' height='28' rx='3' fill='main-deep'/><rect x='22' y='68' width='8' height='28' rx='3' fill='main'/><line x1='34' y1='82' x2='54' y2='82' stroke='main' stroke-width='2.5' marker-end='arrow'/><line x1='125' y1='149' x2='195' y2='149' stroke='leaf' stroke-width='6' stroke-linecap='round'/><ellipse cx='160' cy='135' rx='34' ry='11' fill='gold-deep'/><ellipse cx='160' cy='131' rx='34' ry='11' fill='gold'/><ellipse cx='143' cy='130' rx='6' ry='2.5' fill='plum'/><ellipse cx='160' cy='126' rx='6' ry='2.5' fill='plum'/><ellipse cx='177' cy='131' rx='6' ry='2.5' fill='plum'/><ellipse cx='159' cy='136' rx='6' ry='2.5' fill='plum'/><rect x='145' y='42' width='30' height='8' rx='3' fill='main-deep'/><rect x='145' y='38' width='30' height='8' rx='3' fill='main'/><line x1='160' y1='56' x2='160' y2='110' stroke='main' stroke-width='3' marker-end='arrow'/><line x1='225' y1='153' x2='295' y2='153' stroke='leaf' stroke-width='6' stroke-linecap='round'/><line x1='273' y1='108' x2='272' y2='146' stroke='blue-deep' stroke-width='9' stroke-linecap='round'/><line x1='285' y1='108' x2='286' y2='146' stroke='blue-deep' stroke-width='9' stroke-linecap='round'/><rect x='275' y='58' width='8' height='12' fill='skin-deep'/><path d='M275 67 H283 Q294 68 294 79 L292 113 H266 L264 79 Q264 68 275 67 Z' fill='plum'/><circle cx='279' cy='50' r='12' fill='skin'/><path d='M266 50 Q265 36 279 36 Q293 36 292 50 Q287 45 279 45 Q271 45 266 50 Z' fill='dark'/><circle cx='275' cy='52' r='1.6' fill='dark'/><circle cx='283' cy='52' r='1.6' fill='dark'/><rect x='230' y='120' width='8' height='28' rx='3' fill='main-deep' transform='rotate(-64 234 134)'/><rect x='230' y='116' width='8' height='28' rx='3' fill='main' transform='rotate(-64 234 130)'/><line x1='239' y1='119' x2='257' y2='82' stroke='main' stroke-width='3' marker-end='arrow'/><text x='60' y='188' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>Eye level</text><text x='160' y='188' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>Overhead</text><text x='260' y='188' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>Low angle</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "Match each camera angle to what it does well.",
+              "pairs": [
+                {
+                  "left": "Eye level",
+                  "right": "Feels natural"
+                },
+                {
+                  "left": "Overhead",
+                  "right": "Shows layout"
+                },
+                {
+                  "left": "Low angle",
+                  "right": "Adds height"
+                }
+              ],
+              "explain": "Eye level meets the subject face to face, overhead lays a scene out like a map, and looking up can make things seem taller."
+            },
+            {
+              "kind": "cloze",
+              "prompt": "Describe a photo of a small red mug on a large, bare white table.",
+              "text": "The bare table is ___ space, and it helps the mug ___.",
+              "answers": [
+                "negative",
+                "stand out"
+              ],
+              "distractors": [
+                "wasted",
+                "blend in"
+              ],
+              "explain": "Empty space isn't wasted. With nothing competing nearby, the eye goes straight to the mug."
+            },
+            {
+              "kind": "choice",
+              "prompt": "Your dog is sitting on the grass, looking to the right. You want a natural, connected portrait with room in the direction of its gaze. Which setup fits best?",
+              "options": [
+                "Stand up, aim down, and place the dog on the left line",
+                "Crouch to its eye level and place the dog on the left line",
+                "Crouch to its eye level and place the dog on the right line",
+                "Stand up, aim down, and place the dog on the right line"
+              ],
+              "answer": 1,
+              "explain": "Crouching gives you the connected eye-level view. Placing the dog on the left line leaves open space on the right, where it's looking."
+            }
+          ]
+        }
+      ],
+      "id": "module-1"
+    },
+    {
+      "name": "Control the Camera",
+      "objective": "Get sharp photos with the right brightness instead of leaving it all to auto mode",
+      "concepts": [
+        {
+          "id": "set-focus",
+          "name": "Focusing on purpose",
+          "type": "procedure",
+          "summary": "Tap or select your subject so the camera makes that part sharp.",
+          "prereqs": [
+            "clear-subject"
+          ],
+          "keywords": [
+            {
+              "term": "Focus point",
+              "def": "The spot in the frame the camera is told to make sharpest."
+            },
+            {
+              "term": "Focus lock",
+              "def": "A setting that holds focus in place so it doesn't jump to something else."
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "Tell the camera what matters",
+              "body": "Your camera can't read your mind. Left alone, it guesses what should be sharp, often choosing a face or whatever is closest. You can choose instead by setting the [[Focus point]], the spot the camera is told to make sharpest. On a phone, tap your subject on the screen. On an entry-level camera, move the focus box over your subject, then half-press the shutter button to focus. For people and pets, aim for the eyes: if they're sharp, the whole photo tends to feel sharp.",
+              "analogy": "Tapping to focus is like pointing at one cake in a bakery window so you get that one; the difference is that things at the same distance as your subject will look sharp too.",
+              "figure": "<svg viewBox='0 0 320 204'><title>Put the focus point on the eye to make it sharp</title><rect x='18' y='22' width='284' height='164' rx='24' fill='line'/><rect x='18' y='18' width='284' height='164' rx='24' fill='dark'/><rect x='34' y='32' width='252' height='136' rx='12' fill='blue-bg'/><path d='M76 168 Q80 136 120 136 Q160 136 164 168 Z' fill='gold-deep'/><path d='M76 104 L80 52 Q81 46 87 50 L114 74 Z' fill='gold-deep'/><path d='M164 104 L160 52 Q159 46 153 50 L126 74 Z' fill='gold-deep'/><ellipse cx='120' cy='112' rx='48' ry='40' fill='gold-deep'/><ellipse cx='120' cy='108' rx='48' ry='40' fill='gold'/><ellipse cx='120' cy='129' rx='19' ry='13' fill='white'/><path d='M114 120 H126 L120 127 Z' fill='dark' stroke='dark' stroke-width='2' stroke-linejoin='round'/><path d='M111 131 Q116 136 120 130 Q124 136 129 131' fill='none' stroke='dark' stroke-width='3' stroke-linecap='round'/><path d='M92 126 L62 122 M92 132 L64 136 M148 126 L178 122 M148 132 L176 136' fill='none' stroke='dark' stroke-width='2' stroke-linecap='round'/><ellipse cx='102' cy='100' rx='7' ry='9' fill='dark'/><circle cx='104' cy='97' r='2.5' fill='white'/><rect x='122' y='84' width='32' height='32' rx='10' fill='white' stroke='white' stroke-width='9'/><rect x='122' y='84' width='32' height='32' rx='10' fill='none' stroke='main' stroke-width='5'/><ellipse cx='138' cy='100' rx='7' ry='9' fill='dark'/><circle cx='140' cy='97' r='2.5' fill='white'/><line x1='160' y1='100' x2='186' y2='100' stroke='ink' stroke-width='2'/><text x='192' y='98' font-size='15' font-weight='700' fill='ink'>Focus point</text><text x='192' y='118' font-size='15' font-weight='700' fill='main'>Tap the eye</text></svg>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "You're photographing a mug on a café table, but your phone keeps making the plant behind it sharp. What should you do first?",
+              "options": [
+                "Tap the mug on the screen",
+                "Tap the plant on the screen",
+                "Turn up screen brightness",
+                "Add a filter afterwards"
+              ],
+              "answer": 0,
+              "explain": "Tapping the mug puts the focus point on it, so the camera stops guessing. Brightness and filters don't change where the camera focuses."
+            },
+            {
+              "kind": "judge",
+              "statement": "If your subject is in the middle of the frame, the camera will always focus on it.",
+              "answer": false,
+              "explain": "The camera is only guessing, and it may pick a face or something closer instead. Setting the focus point yourself is more reliable."
+            },
+            {
+              "kind": "card",
+              "title": "Hold it there",
+              "body": "After you tap, the phone may refocus if you move or something passes through the scene. [[Focus lock]] holds focus in place so it doesn't jump. On many phones, you press and hold on the subject until a lock sign appears; the exact steps vary by model. On many cameras in single-focus mode, keeping the shutter half-pressed does the same job. One catch: the lock holds a **distance**, not the subject itself. If you or your subject moves closer or farther away, focus again.",
+              "analogy": "Focus lock is like a bookmark: it keeps your place, but it won't follow the story if your subject moves.",
+              "figure": "<svg viewBox='0 0 320 238'><title>Focus lock holds a distance, not the person</title><rect x='26' y='32' width='14' height='52' rx='6' fill='blue-deep'/><rect x='26' y='28' width='14' height='52' rx='6' fill='blue'/><rect x='38' y='34' width='6' height='12' rx='3' fill='blue-deep'/><text x='38' y='104' font-size='14' text-anchor='middle' fill='ink'>Phone</text><text x='116' y='52' font-size='14' font-weight='700' text-anchor='middle' fill='ink'>Locked distance</text><line x1='50' y1='66' x2='184' y2='66' stroke='main' stroke-width='4' stroke-linecap='round' marker-end='arrow'/><path d='M190 92 V74 Q190 52 210 52 Q230 52 230 74 V92 Z' fill='leaf-deep'/><path d='M190 88 V70 Q190 48 210 48 Q230 48 230 70 V88 Z' fill='leaf'/><circle cx='210' cy='32' r='14' fill='skin'/><path d='M196 32 Q195 17 210 17 Q225 17 224 32 Q217 25 210 25 Q203 25 196 32 Z' fill='dark'/><text x='242' y='70' font-size='15' font-weight='700' fill='leaf'>Sharp</text><line x1='210' y1='102' x2='210' y2='206' stroke='main' stroke-width='3' stroke-dasharray='7 6' stroke-linecap='round'/><text x='220' y='146' font-size='14' font-weight='700' fill='main'><tspan x='220'>Focus</tspan><tspan x='220' dy='18'>stays here</tspan></text><rect x='26' y='146' width='14' height='52' rx='6' fill='blue-deep'/><rect x='26' y='142' width='14' height='52' rx='6' fill='blue'/><rect x='38' y='148' width='6' height='12' rx='3' fill='blue-deep'/><path d='M100 206 V188 Q100 166 120 166 Q140 166 140 188 V206 Z' fill='leaf-deep'/><path d='M100 202 V184 Q100 162 120 162 Q140 162 140 184 V202 Z' fill='leaf'/><circle cx='120' cy='146' r='14' fill='skin'/><path d='M106 146 Q105 131 120 131 Q135 131 134 146 Q127 139 120 139 Q113 139 106 146 Z' fill='dark'/><line x1='200' y1='182' x2='150' y2='182' stroke='ink' stroke-width='3' stroke-linecap='round' marker-end='arrow'/><text x='120' y='122' font-size='15' font-weight='700' text-anchor='middle' fill='ink'>Focus again</text><text x='120' y='223' font-size='14' text-anchor='middle' fill='ink'>Moved closer</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "Match each action to what it does.",
+              "pairs": [
+                {
+                  "left": "Tap the subject",
+                  "right": "Sets focus"
+                },
+                {
+                  "left": "Press and hold",
+                  "right": "Locks focus"
+                },
+                {
+                  "left": "Do nothing",
+                  "right": "Camera guesses"
+                }
+              ],
+              "explain": "On many phones, a tap chooses the focus point and a long press locks it. If you do neither, the camera decides for you."
+            },
+            {
+              "kind": "cloze",
+              "prompt": "What focus lock really holds",
+              "text": "Focus lock holds focus at a set ___, so if your subject walks toward you, you should ___.",
+              "answers": [
+                "distance",
+                "refocus"
+              ],
+              "distractors": [
+                "brightness",
+                "zoom in",
+                "keep the lock"
+              ],
+              "explain": "The lock doesn't follow your subject. Once they are closer or farther away, they may turn blurry until you focus again."
+            },
+            {
+              "kind": "order",
+              "prompt": "You're using an entry-level camera in single-focus mode. You want your friend sharp but off to one side, using the center focus box. Put the steps in order.",
+              "items": [
+                "Place the center focus box on your friend",
+                "Half-press the shutter to focus",
+                "Keep it half-pressed and shift the frame",
+                "Press fully to take the photo"
+              ],
+              "explain": "Aim first, so the camera focuses on your friend. Holding the half-press keeps that focus while you reframe, and the full press takes the shot."
+            }
+          ]
+        },
+        {
+          "id": "adjust-exposure",
+          "name": "Adjusting brightness",
+          "type": "procedure",
+          "summary": "Brighten or darken the shot before you take it, so key details aren't lost.",
+          "prereqs": [
+            "find-light"
+          ],
+          "keywords": [
+            {
+              "term": "Exposure",
+              "def": "How bright or dark a photo turns out, based on the light the camera records."
+            },
+            {
+              "term": "Exposure compensation",
+              "def": "A control that makes the camera's automatic brightness lighter or darker."
+            },
+            {
+              "term": "Blown highlights",
+              "def": "Bright areas that turned pure white and lost their detail."
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "Your camera guesses the brightness",
+              "body": "[[Exposure]] is how bright or dark a photo turns out, based on the light the camera records. In automatic mode, the camera guesses it for you, usually aiming for a middling brightness overall. That works for many scenes. But a mostly white scene, like snow, can come out **gray and dull**, and a mostly black one can come out **too pale**. Some phones recognize these scenes and correct for them, but not always, so check the screen before you shoot.",
+              "analogy": "It's like a toaster with one default setting: fine for most bread, wrong for some. Unlike a toaster, though, your camera does look at what's in front of it before choosing.",
+              "figure": "<svg viewBox='0 0 320 196'><title>On auto, bright white snow can come out gray and dull.</title><g><rect x='16' y='44' width='136' height='116' rx='14' fill='blue-deep'/><rect x='16' y='40' width='136' height='116' rx='14' fill='blue'/><path d='M16 86 C46 68 74 72 98 80 C120 87 138 82 152 76 L152 142 Q152 156 138 156 L30 156 Q16 156 16 142 Z' fill='white'/><rect x='43' y='116' width='10' height='16' rx='2' fill='dark'/><polygon points='48,52 66,82 30,82' fill='leaf'/><polygon points='48,68 72,102 24,102' fill='leaf'/><polygon points='48,86 78,122 18,122' fill='leaf'/><circle cx='112' cy='122' r='23' fill='white' stroke='blue' stroke-width='4'/><circle cx='112' cy='86' r='16' fill='white' stroke='blue' stroke-width='4'/><circle cx='106' cy='83' r='2.5' fill='dark'/><circle cx='118' cy='83' r='2.5' fill='dark'/><polygon points='111,87 111,93 125,91' fill='gold'/><path d='M99 101 Q112 109 125 101' fill='none' stroke='main' stroke-width='6' stroke-linecap='round'/><circle cx='112' cy='118' r='2.5' fill='dark'/><circle cx='112' cy='128' r='2.5' fill='dark'/></g><g transform='translate(152,0)'><rect x='16' y='44' width='136' height='116' rx='14' fill='blue-deep'/><rect x='16' y='40' width='136' height='116' rx='14' fill='blue'/><path d='M16 86 C46 68 74 72 98 80 C120 87 138 82 152 76 L152 142 Q152 156 138 156 L30 156 Q16 156 16 142 Z' fill='white'/><rect x='43' y='116' width='10' height='16' rx='2' fill='dark'/><polygon points='48,52 66,82 30,82' fill='leaf'/><polygon points='48,68 72,102 24,102' fill='leaf'/><polygon points='48,86 78,122 18,122' fill='leaf'/><circle cx='112' cy='122' r='23' fill='white' stroke='blue' stroke-width='4'/><circle cx='112' cy='86' r='16' fill='white' stroke='blue' stroke-width='4'/><circle cx='106' cy='83' r='2.5' fill='dark'/><circle cx='118' cy='83' r='2.5' fill='dark'/><polygon points='111,87 111,93 125,91' fill='gold'/><path d='M99 101 Q112 109 125 101' fill='none' stroke='main' stroke-width='6' stroke-linecap='round'/><circle cx='112' cy='118' r='2.5' fill='dark'/><circle cx='112' cy='128' r='2.5' fill='dark'/><rect x='16' y='40' width='136' height='116' rx='14' fill='dark' opacity='0.45'/></g><text x='84' y='30' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>Real scene</text><text x='236' y='30' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>Auto photo</text><text x='84' y='180' font-size='15' text-anchor='middle' fill='ink'>White snow</text><text x='236' y='180' font-size='15' text-anchor='middle' fill='ink'>Gray and dull</text></svg>"
+            },
+            {
+              "kind": "judge",
+              "statement": "If you leave the camera on automatic, a snowy field will always come out as bright as it looked to you.",
+              "answer": false,
+              "explain": "Automatic brightness is a guess that tends toward the middle, so bright snow can turn out gray. Check the screen and adjust if needed."
+            },
+            {
+              "kind": "card",
+              "title": "Take control: lighter or darker",
+              "body": "[[Exposure compensation]] makes the camera's automatic brightness lighter or darker. On many phones, tap your subject, then drag the sun icon or slider that appears. On many cameras, use the **+/−** button or dial. Go toward **+** to brighten and toward **−** to darken. Do it **before** you take the shot, and watch the preview if your camera shows the change live. If it doesn't, take a test shot and check it.",
+              "analogy": "It's like telling a barista \"a bit more milk\": the machine still makes the coffee, and you nudge the result to your taste.",
+              "figure": "<svg viewBox='0 0 320 234'><title>Tap your subject, then drag toward + to brighten or − to darken.</title><rect x='20' y='20' width='120' height='196' rx='18' fill='soft'/><rect x='20' y='16' width='120' height='196' rx='18' fill='dark'/><rect x='28' y='28' width='104' height='172' rx='10' fill='blue'/><g><path d='M70 104 L70 134' stroke='leaf' stroke-width='5' fill='none'/><path d='M70 126 Q84 124 86 112 Q72 112 70 126 Z' fill='leaf'/><circle cx='70' cy='87' r='8' fill='gold'/><circle cx='81' cy='95' r='8' fill='gold'/><circle cx='77' cy='107' r='8' fill='gold'/><circle cx='63' cy='107' r='8' fill='gold'/><circle cx='59' cy='95' r='8' fill='gold'/><circle cx='70' cy='98' r='7' fill='dark'/><path d='M55 134 L85 134 L81 154 L59 154 Z' fill='main'/><rect x='52' y='129' width='36' height='8' rx='3' fill='main-deep'/></g><rect x='40' y='72' width='60' height='88' rx='10' fill='none' stroke='white' stroke-width='3'/><text x='70' y='62' font-size='15' font-weight='700' text-anchor='middle' fill='on'>Tap</text><line x1='116' y1='100' x2='116' y2='74' stroke='white' stroke-width='3' marker-end='arrow'/><line x1='116' y1='132' x2='116' y2='158' stroke='white' stroke-width='3' marker-end='arrow'/><g stroke='gold' stroke-width='3' stroke-linecap='round'><line x1='116' y1='105' x2='116' y2='127'/><line x1='105' y1='116' x2='127' y2='116'/><line x1='108' y1='108' x2='124' y2='124'/><line x1='124' y1='108' x2='108' y2='124'/></g><circle cx='116' cy='116' r='7' fill='gold'/><text x='116' y='62' font-size='18' font-weight='700' text-anchor='middle' fill='on'>+</text><text x='116' y='182' font-size='18' font-weight='700' text-anchor='middle' fill='on'>−</text><line x1='147' y1='82' x2='176' y2='66' stroke='main' stroke-width='3' marker-end='arrow'/><line x1='147' y1='148' x2='176' y2='162' stroke='main' stroke-width='3' marker-end='arrow'/><rect x='184' y='24' width='120' height='70' rx='12' fill='blue-deep'/><rect x='184' y='20' width='120' height='70' rx='12' fill='blue'/><g transform='translate(191.5,-34) scale(0.75)'><path d='M70 104 L70 134' stroke='leaf' stroke-width='5' fill='none'/><path d='M70 126 Q84 124 86 112 Q72 112 70 126 Z' fill='leaf'/><circle cx='70' cy='87' r='8' fill='gold'/><circle cx='81' cy='95' r='8' fill='gold'/><circle cx='77' cy='107' r='8' fill='gold'/><circle cx='63' cy='107' r='8' fill='gold'/><circle cx='59' cy='95' r='8' fill='gold'/><circle cx='70' cy='98' r='7' fill='dark'/><path d='M55 134 L85 134 L81 154 L59 154 Z' fill='main'/><rect x='52' y='129' width='36' height='8' rx='3' fill='main-deep'/></g><rect x='184' y='20' width='120' height='70' rx='12' fill='white' opacity='0.4'/><text x='244' y='113' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>+ Brighter</text><rect x='184' y='130' width='120' height='70' rx='12' fill='blue-deep'/><rect x='184' y='126' width='120' height='70' rx='12' fill='blue'/><g transform='translate(191.5,72) scale(0.75)'><path d='M70 104 L70 134' stroke='leaf' stroke-width='5' fill='none'/><path d='M70 126 Q84 124 86 112 Q72 112 70 126 Z' fill='leaf'/><circle cx='70' cy='87' r='8' fill='gold'/><circle cx='81' cy='95' r='8' fill='gold'/><circle cx='77' cy='107' r='8' fill='gold'/><circle cx='63' cy='107' r='8' fill='gold'/><circle cx='59' cy='95' r='8' fill='gold'/><circle cx='70' cy='98' r='7' fill='dark'/><path d='M55 134 L85 134 L81 154 L59 154 Z' fill='main'/><rect x='52' y='129' width='36' height='8' rx='3' fill='main-deep'/></g><rect x='184' y='126' width='120' height='70' rx='12' fill='dark' opacity='0.5'/><text x='244' y='219' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>− Darker</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "Match each situation to the best move.",
+              "pairs": [
+                {
+                  "left": "Snow looks gray",
+                  "right": "Go toward +"
+                },
+                {
+                  "left": "Black cat looks washed out",
+                  "right": "Go toward −"
+                },
+                {
+                  "left": "Brightness looks right",
+                  "right": "Leave it alone"
+                }
+              ],
+              "explain": "Plus brightens and minus darkens. White things may need a push brighter and black things a push darker to look true to life."
+            },
+            {
+              "kind": "cloze",
+              "prompt": "Fix a photo that looks too dark on the screen.",
+              "text": "The preview looks too dark, so I move exposure compensation toward ___ and check the screen ___ I take the shot.",
+              "answers": [
+                "plus",
+                "before"
+              ],
+              "distractors": [
+                "minus",
+                "after"
+              ],
+              "explain": "Plus makes the photo brighter. Adjusting first means the details you care about are recorded in the shot itself."
+            },
+            {
+              "kind": "card",
+              "title": "Protect the details that matter",
+              "body": "[[Blown highlights]] are bright areas that turned pure white and lost their detail, such as a cloudy sky that becomes a blank patch. Editing can't bring back detail that was never recorded. If a bright area matters, darken the shot until its detail returns. The trade-off is that shadows get darker too. So ask: **which details matter most here?** A blank window behind a friend may be fine if their face looks good.",
+              "analogy": "It's like overfilling a glass: once it's full to the brim, extra water just spills and is lost, much as extra light leaves only plain white.",
+              "figure": "<svg viewBox='0 0 320 212'><title>Darkening brings back the sky but dims the face, so choose what matters.</title><g><rect x='16' y='20' width='136' height='134' rx='14' fill='plum-deep'/><rect x='16' y='16' width='136' height='134' rx='14' fill='plum'/><rect x='26' y='30' width='60' height='74' rx='4' fill='white' stroke='gold-deep' stroke-width='5'/><line x1='56' y1='30' x2='56' y2='104' stroke='gold-deep' stroke-width='4'/><circle cx='118' cy='76' r='25' fill='dark'/><path d='M86 150 C86 124 100 116 118 116 C134 116 143 124 143 147 L138 150 Z' fill='main'/><path d='M111 98 L125 98 L125 117 Q118 125 111 117 Z' fill='skin-deep'/><ellipse cx='118' cy='84' rx='17' ry='20' fill='skin'/><path d='M100 80 Q102 62 118 62 Q134 62 136 80 Q124 78 118 69 Q112 78 100 80 Z' fill='dark'/><circle cx='111' cy='85' r='2.5' fill='dark'/><circle cx='125' cy='85' r='2.5' fill='dark'/><path d='M111 93 Q118 100 125 93' fill='none' stroke='dark' stroke-width='3' stroke-linecap='round'/></g><g transform='translate(152,0)'><rect x='16' y='20' width='136' height='134' rx='14' fill='plum-deep'/><rect x='16' y='16' width='136' height='134' rx='14' fill='plum'/><circle cx='118' cy='76' r='25' fill='dark'/><path d='M86 150 C86 124 100 116 118 116 C134 116 143 124 143 147 L138 150 Z' fill='main'/><path d='M111 98 L125 98 L125 117 Q118 125 111 117 Z' fill='skin-deep'/><ellipse cx='118' cy='84' rx='17' ry='20' fill='skin'/><path d='M100 80 Q102 62 118 62 Q134 62 136 80 Q124 78 118 69 Q112 78 100 80 Z' fill='dark'/><circle cx='111' cy='85' r='2.5' fill='dark'/><circle cx='125' cy='85' r='2.5' fill='dark'/><path d='M111 93 Q118 100 125 93' fill='none' stroke='dark' stroke-width='3' stroke-linecap='round'/><rect x='16' y='16' width='136' height='134' rx='14' fill='dark' opacity='0.5'/><rect x='26' y='30' width='60' height='74' rx='4' fill='blue'/><path d='M33 60 Q29 50 39 49 Q43 38 53 44 Q64 42 64 52 Q71 54 67 60 Z' fill='white'/><path d='M46 90 Q42 81 51 80 Q55 70 65 75 Q75 73 75 82 Q82 84 78 90 Z' fill='white'/><rect x='26' y='30' width='60' height='74' rx='4' fill='none' stroke='gold-deep' stroke-width='5'/><line x1='56' y1='30' x2='56' y2='104' stroke='gold-deep' stroke-width='4'/></g><text x='84' y='175' font-size='15' text-anchor='middle' fill='ink'>Sky: blank patch</text><text x='84' y='195' font-size='15' text-anchor='middle' fill='ink'>Face: looks good</text><text x='236' y='175' font-size='15' text-anchor='middle' fill='ink'>Sky: detail back</text><text x='236' y='195' font-size='15' text-anchor='middle' fill='ink'>Face: darker</text></svg>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "You're photographing a sunset. On screen, the colorful clouds look like a plain white patch. What should you do before shooting?",
+              "options": [
+                "Brighten the shot so the clouds stand out more",
+                "Darken the shot until the cloud detail returns",
+                "Shoot now and restore the clouds by editing",
+                "Zoom in so the clouds fill more of the frame"
+              ],
+              "answer": 1,
+              "explain": "Darkening keeps the bright clouds from turning pure white. Editing can't restore detail that wasn't recorded, and zooming doesn't directly fix brightness."
+            },
+            {
+              "kind": "choice",
+              "prompt": "Your friend sits in front of a bright window, and their face is too dark to see. You can't move, and the face matters most. What's the best adjustment?",
+              "options": [
+                "Darken the shot, so the window keeps all its detail",
+                "Leave it alone, since automatic brightness knows best",
+                "Brighten the shot, even if the window turns white",
+                "Darken the shot, so that the face stands out more"
+              ],
+              "answer": 2,
+              "explain": "The face is the key detail, so brighten until it looks good. Losing detail in the window is a reasonable trade here."
+            }
+          ]
+        },
+        {
+          "id": "avoid-blur",
+          "name": "Avoiding motion blur",
+          "type": "concept",
+          "summary": "Steady the camera or add light, because slow shots smear any movement.",
+          "prereqs": [
+            "find-light"
+          ],
+          "keywords": [
+            {
+              "term": "Shutter speed",
+              "def": "How long the camera records light for one photo; shorter times freeze movement."
+            },
+            {
+              "term": "Camera shake",
+              "def": "Blur across the whole photo caused by the camera moving during the shot."
+            },
+            {
+              "term": "Burst mode",
+              "def": "Taking many photos in quick succession so you can keep the sharpest one."
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "Why photos smear",
+              "body": "A photo isn't captured in an instant. The camera records light for a short time, called the [[Shutter speed]]. Anything that moves during that time gets smeared, and that includes the camera in your hands.\n\nAt 1/1000 of a second, a running child looks frozen. At 1/15, the same child becomes a streak. In dim places, a camera on auto often picks a **slower** shutter to gather enough light. That's why indoor evening photos blur so easily.",
+              "analogy": "It's like dragging a wet paintbrush: the longer it touches the paper while moving, the longer the smear. Unlike a brush, though, a photo can smear from either side: the subject can move, or the camera can. Only when both stay completely still does a long exposure stay sharp.",
+              "figure": "<svg viewBox='0 0 320 220'><title>A slower shutter turns a running child into a streak</title><rect x='16' y='20' width='138' height='140' rx='14' fill='line'/><rect x='16' y='16' width='138' height='140' rx='14' fill='paper'/><rect x='24' y='24' width='122' height='124' rx='10' fill='blue-bg'/><path d='M24 124 H146 V138 A10 10 0 0 1 136 148 H34 A10 10 0 0 1 24 138 Z' fill='leaf'/><rect x='166' y='20' width='138' height='140' rx='14' fill='line'/><rect x='166' y='16' width='138' height='140' rx='14' fill='paper'/><rect x='174' y='24' width='122' height='124' rx='10' fill='blue-bg'/><path d='M174 124 H296 V138 A10 10 0 0 1 286 148 H184 A10 10 0 0 1 174 138 Z' fill='leaf'/><g transform='translate(87 86)' stroke-linecap='round' stroke-linejoin='round'><path d='M-4 -17 L-20 -11 L-17 3' fill='none' stroke='skin-deep' stroke-width='7'/><path d='M-6 8 L-12 25 L-31 28' fill='none' stroke='blue-deep' stroke-width='10'/><path d='M-32 27 L-35 35' fill='none' stroke='gold-deep' stroke-width='8'/><path d='M-5 8 L14 16 L10 34' fill='none' stroke='blue' stroke-width='10'/><path d='M10 37 L18 37' fill='none' stroke='gold-deep' stroke-width='8'/><path d='M-1 -16 L-5 5' fill='none' stroke='main' stroke-width='19'/><path d='M0 -16 L11 -4 L24 -14' fill='none' stroke='skin' stroke-width='7'/><circle cx='2' cy='-37' r='13' fill='skin'/><path d='M-11 -36 A13 13 0 0 1 10 -47 Q4 -40 -2 -40 Q-4 -33 -7 -28 Q-11 -31 -11 -36 Z' fill='gold-deep'/><circle cx='9' cy='-37' r='2' fill='dark'/></g><g opacity='0.4'><rect x='186' y='37' width='92' height='24' rx='12' fill='skin'/><rect x='182' y='61' width='92' height='35' rx='14' fill='main'/><rect x='180' y='94' width='98' height='22' rx='11' fill='blue'/><rect x='184' y='117' width='92' height='9' rx='4' fill='gold-deep'/></g><g transform='translate(222 86)' opacity='0.3' stroke-linecap='round' stroke-linejoin='round'><path d='M-6 8 L-12 25 L-31 28' fill='none' stroke='blue-deep' stroke-width='10'/><path d='M-5 8 L14 16 L10 34' fill='none' stroke='blue' stroke-width='10'/><path d='M-1 -16 L-5 5' fill='none' stroke='main' stroke-width='19'/><path d='M0 -16 L11 -4 L24 -14' fill='none' stroke='skin' stroke-width='7'/><circle cx='2' cy='-37' r='13' fill='skin'/></g><g transform='translate(246 86)' opacity='0.5' stroke-linecap='round' stroke-linejoin='round'><path d='M-6 8 L-12 25 L-31 28' fill='none' stroke='blue-deep' stroke-width='10'/><path d='M-5 8 L14 16 L10 34' fill='none' stroke='blue' stroke-width='10'/><path d='M-1 -16 L-5 5' fill='none' stroke='main' stroke-width='19'/><path d='M0 -16 L11 -4 L24 -14' fill='none' stroke='skin' stroke-width='7'/><circle cx='2' cy='-37' r='13' fill='skin'/></g><text x='85' y='182' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>1/1000 second</text><text x='85' y='202' font-size='15' text-anchor='middle' fill='soft'>Frozen</text><text x='235' y='182' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>1/15 second</text><text x='235' y='202' font-size='15' text-anchor='middle' fill='main'>Streak</text></svg>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Your dog is running across the yard. Which shutter speed is most likely to freeze it?",
+              "options": [
+                "1/15 second",
+                "1/60 second",
+                "1/125 second",
+                "1/1000 second"
+              ],
+              "answer": 3,
+              "explain": "1/1000 is the shortest time here, so the dog barely moves while light is recorded. A bigger bottom number means a shorter time, not a longer one."
+            },
+            {
+              "kind": "judge",
+              "statement": "On auto, your camera is more likely to give you a blurry photo in a dim restaurant than in a sunny park.",
+              "answer": true,
+              "explain": "In dim light the camera often keeps the shutter open longer to gather enough light. That gives any movement more time to smear."
+            },
+            {
+              "kind": "card",
+              "title": "Two blurs, two fixes",
+              "body": "Look at **what** is blurry.\n\n**Everything is smeared:** probably [[Camera shake]]. Hold the camera with both hands, tuck in your elbows, and lean on a wall or rest it on a table.\n\n**Only the moving subject is smeared:** steadying won't stop a running child. You need a faster shutter, so add light: move near a window or go outside. [[Burst mode]] also helps by giving you many frames to choose from, though it doesn't make each shot faster.",
+              "analogy": "Think of reading a sign from a bumpy bus: if everything jiggles, you're the one moving; if only one passing cyclist is a blur, it's them.",
+              "figure": "<svg viewBox='0 0 320 236'><title>What is smeared tells you which fix to use</title><rect x='16' y='20' width='138' height='140' rx='14' fill='line'/><rect x='16' y='16' width='138' height='140' rx='14' fill='paper'/><rect x='24' y='24' width='122' height='124' rx='10' fill='blue-bg'/><rect x='24' y='118' width='122' height='12' fill='leaf' opacity='0.4'/><path d='M24 127 H146 V138 A10 10 0 0 1 136 148 H34 A10 10 0 0 1 24 138 Z' fill='leaf'/><rect x='166' y='20' width='138' height='140' rx='14' fill='line'/><rect x='166' y='16' width='138' height='140' rx='14' fill='paper'/><rect x='174' y='24' width='122' height='124' rx='10' fill='blue-bg'/><path d='M174 124 H296 V138 A10 10 0 0 1 286 148 H184 A10 10 0 0 1 174 138 Z' fill='leaf'/><g opacity='0.35'><rect x='41' y='78' width='10' height='44' rx='4' fill='gold-deep'/><circle cx='46' cy='62' r='18' fill='leaf-deep'/></g><g opacity='0.35'><rect x='47' y='82' width='10' height='44' rx='4' fill='gold-deep'/><circle cx='52' cy='66' r='18' fill='leaf-deep'/></g><g opacity='0.35'><rect x='53' y='86' width='10' height='44' rx='4' fill='gold-deep'/><circle cx='58' cy='70' r='18' fill='leaf-deep'/></g><g transform='translate(104 91) scale(0.75)' opacity='0.35' stroke-linecap='round' stroke-linejoin='round'><path d='M-6 8 L-12 25 L-31 28' fill='none' stroke='blue-deep' stroke-width='10'/><path d='M-5 8 L14 16 L10 34' fill='none' stroke='blue' stroke-width='10'/><path d='M-1 -16 L-5 5' fill='none' stroke='main' stroke-width='19'/><path d='M0 -16 L11 -4 L24 -14' fill='none' stroke='skin' stroke-width='7'/><circle cx='2' cy='-37' r='13' fill='skin'/></g><g transform='translate(110 95) scale(0.75)' opacity='0.35' stroke-linecap='round' stroke-linejoin='round'><path d='M-6 8 L-12 25 L-31 28' fill='none' stroke='blue-deep' stroke-width='10'/><path d='M-5 8 L14 16 L10 34' fill='none' stroke='blue' stroke-width='10'/><path d='M-1 -16 L-5 5' fill='none' stroke='main' stroke-width='19'/><path d='M0 -16 L11 -4 L24 -14' fill='none' stroke='skin' stroke-width='7'/><circle cx='2' cy='-37' r='13' fill='skin'/></g><g transform='translate(116 99) scale(0.75)' opacity='0.35' stroke-linecap='round' stroke-linejoin='round'><path d='M-6 8 L-12 25 L-31 28' fill='none' stroke='blue-deep' stroke-width='10'/><path d='M-5 8 L14 16 L10 34' fill='none' stroke='blue' stroke-width='10'/><path d='M-1 -16 L-5 5' fill='none' stroke='main' stroke-width='19'/><path d='M0 -16 L11 -4 L24 -14' fill='none' stroke='skin' stroke-width='7'/><circle cx='2' cy='-37' r='13' fill='skin'/></g><rect x='194' y='78' width='10' height='50' rx='4' fill='gold-deep'/><circle cx='199' cy='68' r='18' fill='leaf-deep'/><circle cx='199' cy='64' r='18' fill='leaf'/><g opacity='0.4'><rect x='222' y='58' width='66' height='19' rx='9' fill='skin'/><rect x='220' y='77' width='66' height='25' rx='10' fill='main'/><rect x='220' y='100' width='68' height='17' rx='8' fill='blue'/><rect x='222' y='118' width='64' height='7' rx='3' fill='gold-deep'/></g><g transform='translate(260 95) scale(0.75)' opacity='0.5' stroke-linecap='round' stroke-linejoin='round'><path d='M-6 8 L-12 25 L-31 28' fill='none' stroke='blue-deep' stroke-width='10'/><path d='M-5 8 L14 16 L10 34' fill='none' stroke='blue' stroke-width='10'/><path d='M-1 -16 L-5 5' fill='none' stroke='main' stroke-width='19'/><path d='M0 -16 L11 -4 L24 -14' fill='none' stroke='skin' stroke-width='7'/><circle cx='2' cy='-37' r='13' fill='skin'/></g><text x='85' y='180' font-size='14' font-weight='700' text-anchor='middle' fill='ink'>Everything</text><text x='235' y='180' font-size='14' font-weight='700' text-anchor='middle' fill='ink'>Only the child</text><rect x='16' y='192' width='138' height='26' rx='12' fill='main-deep'/><rect x='16' y='188' width='138' height='26' rx='12' fill='main'/><text x='85' y='206' font-size='14' font-weight='700' text-anchor='middle' fill='on'>Hold steady</text><rect x='166' y='192' width='138' height='26' rx='12' fill='blue-deep'/><rect x='166' y='188' width='138' height='26' rx='12' fill='blue'/><text x='235' y='206' font-size='14' font-weight='700' text-anchor='middle' fill='on'>Add light</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "Match each situation to the most helpful move.",
+              "pairs": [
+                {
+                  "left": "Whole photo smeared",
+                  "right": "Brace the camera"
+                },
+                {
+                  "left": "Only the runner blurs",
+                  "right": "Use faster shutter"
+                },
+                {
+                  "left": "Room is too dim",
+                  "right": "Move to a window"
+                },
+                {
+                  "left": "Unsure of best moment",
+                  "right": "Shoot a burst"
+                }
+              ],
+              "explain": "Bracing fixes your own movement, and a faster shutter freezes the subject's. More light makes a faster shutter possible, while a burst gives you more moments to pick from."
+            },
+            {
+              "kind": "cloze",
+              "prompt": "Work out what went wrong in this photo.",
+              "text": "In your photo of a parked car, everything is smeared in the same direction. The likely cause is camera ___, so next time keep the camera ___.",
+              "answers": [
+                "shake",
+                "steady"
+              ],
+              "distractors": [
+                "burst",
+                "zoomed",
+                "tilted"
+              ],
+              "explain": "A parked car doesn't move, so a smear across the whole frame points to the camera moving. Two hands and a solid support help."
+            },
+            {
+              "kind": "choice",
+              "prompt": "Indoors in the evening, the sofa is sharp but your dancing friend is a blur. What should you try first?",
+              "options": [
+                "Rest the phone on a shelf",
+                "Turn on more bright lights",
+                "Hold the phone with two hands",
+                "Dim the lights for more mood"
+              ],
+              "answer": 1,
+              "explain": "The sharp sofa shows the camera was steady enough, so the blur comes from your friend moving. More light lets the camera use a faster shutter; extra support wouldn't slow the dancing."
+            }
+          ]
+        }
+      ],
+      "id": "module-2"
+    },
+    {
+      "name": "Finish and Use It",
+      "objective": "Polish a photo with a few simple edits and plan a small set of photos from your own day",
+      "concepts": [
+        {
+          "id": "basic-edits",
+          "name": "Simple photo edits",
+          "type": "procedure",
+          "summary": "Crop and straighten first, then gently adjust brightness and color.",
+          "prereqs": [
+            "frame-shot",
+            "adjust-exposure"
+          ],
+          "keywords": [
+            {
+              "term": "Cropping",
+              "def": "Trimming the edges of a photo to improve its framing."
+            },
+            {
+              "term": "White balance",
+              "def": "A color adjustment that makes a photo warmer or cooler so whites look natural."
+            },
+            {
+              "term": "Contrast",
+              "def": "The difference between the light and dark parts of a photo."
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "Fix the frame first",
+              "body": "Open your photo and tap Edit. Start with the frame, not the colors. **Straighten** first if the horizon or a wall leans when it should look level. Then try [[Cropping]]: trim the edges to remove distractions and bring attention to your subject.\n\nWhy start here? Once the clutter is gone, you can judge brightness and color using only what stays in the photo.\n\nCrop lightly. Trimming throws away pixels, so a very tight crop can look soft or blocky when printed or viewed large.",
+              "analogy": "Cropping is like sliding a picture frame inward to hide a messy edge, except that a tight crop also leaves you with less detail to enlarge.",
+              "figure": "<svg viewBox='0 0 320 194'><title>Level the horizon, then crop out the clutter</title><text x='59' y='32' font-size='14' text-anchor='middle' fill='ink'>Leaning</text><text x='160' y='32' font-size='14' font-weight='700' text-anchor='middle' fill='ink'>1 Straighten</text><text x='261' y='32' font-size='14' font-weight='700' text-anchor='middle' fill='ink'>2 Crop</text><g transform='translate(14 44)'><rect x='0' y='4' width='90' height='110' rx='10' fill='blue-deep'/><rect x='0' y='0' width='90' height='110' rx='10' fill='blue-bg'/><path d='M0 50 L90 66 V100 Q90 110 80 110 H10 Q0 110 0 100 Z' fill='blue'/><path d='M0 76 L90 92 V100 Q90 110 80 110 H10 Q0 110 0 100 Z' fill='gold'/><g transform='rotate(10 45 58)'><path d='M37 28 V54 H53 Z' fill='main'/><path d='M33 34 V54 H22 Z' fill='main'/><path d='M18 58 H54 Q52 68 44 68 H28 Q20 68 18 58 Z' fill='main-deep'/><path d='M65 77 H81 L79 100 H67 Z' fill='dark'/><rect x='63' y='71' width='20' height='5' rx='2' fill='dark'/></g></g><g transform='translate(115 44)'><rect x='0' y='4' width='90' height='110' rx='10' fill='blue-deep'/><rect x='0' y='0' width='90' height='110' rx='10' fill='blue-bg'/><rect x='0' y='58' width='90' height='28' fill='blue'/><path d='M0 84 H90 V100 Q90 110 80 110 H10 Q0 110 0 100 Z' fill='gold'/><path d='M37 28 V54 H53 Z' fill='main'/><path d='M33 34 V54 H22 Z' fill='main'/><path d='M18 58 H54 Q52 68 44 68 H28 Q20 68 18 58 Z' fill='main-deep'/><path d='M65 77 H81 L79 100 H67 Z' fill='dark'/><rect x='63' y='71' width='20' height='5' rx='2' fill='dark'/><rect x='8' y='18' width='50' height='61' rx='4' fill='none' stroke='ink' stroke-width='4'/></g><g transform='translate(216 44)'><rect x='0' y='4' width='90' height='110' rx='10' fill='blue-deep'/><rect x='0' y='0' width='90' height='110' rx='10' fill='blue-bg'/><path d='M0 72 H90 V100 Q90 110 80 110 H10 Q0 110 0 100 Z' fill='blue'/><path d='M52 18 V65 H81 Z' fill='main'/><path d='M45 29 V65 H25 Z' fill='main'/><path d='M18 72 H83 Q79 90 65 90 H36 Q22 90 18 72 Z' fill='main-deep'/></g><line x1='82' y1='160' x2='82' y2='167' stroke='ink' stroke-width='2'/><text x='74' y='181' font-size='14' text-anchor='middle' fill='ink'>clutter</text><text x='160' y='181' font-size='14' text-anchor='middle' fill='ink'>trim edges</text><text x='261' y='181' font-size='14' text-anchor='middle' fill='ink'>clear subject</text></svg>"
+            },
+            {
+              "kind": "judge",
+              "statement": "Cropping in very tightly on a distant bird gives you the same detail as walking closer before taking the photo.",
+              "answer": false,
+              "explain": "Cropping only enlarges the pixels you already have and discards the rest. Getting closer records more real detail on the bird."
+            },
+            {
+              "kind": "choice",
+              "prompt": "Your beach photo has a tilted horizon and a trash can at the far left edge. Following this lesson, what should you do first?",
+              "options": [
+                "Boost the colors so the sea stands out",
+                "Straighten it, then crop out the trash can",
+                "Brighten it until the trash can fades away",
+                "Add a filter, then decide what to crop"
+              ],
+              "answer": 1,
+              "explain": "Fix the frame first. With the horizon level and the distraction gone, you can judge light and color on the final picture."
+            },
+            {
+              "kind": "card",
+              "title": "Then nudge light and color",
+              "body": "Now make small slider moves, one at a time:\n\n**Brightness** makes the whole photo lighter or darker.\n[[Contrast]] changes the gap between light and dark parts. More adds punch, but too much hides detail in shadows and highlights.\n[[White balance]] makes the photo warmer (more yellow) or cooler (more blue). Many phone apps call this slider **Warmth** or **Temperature**.\n\nA white plate is a handy guide: if it looks orange, cool the photo a little. Golden sunset light is different, so you may want to keep that warmth.",
+              "analogy": "Editing is like salting soup: add a little, taste, then decide, though unlike salt, most edits can be undone.",
+              "figure": "<svg viewBox='0 0 320 228'><title>If a white plate looks orange, cool the photo a little</title><text x='59' y='32' font-size='14' text-anchor='middle' fill='ink'>Too blue</text><text x='160' y='32' font-size='14' font-weight='700' text-anchor='middle' fill='ink'>Looks white</text><text x='261' y='32' font-size='14' text-anchor='middle' fill='ink'>Too orange</text><g transform='translate(14 44)'><rect x='0' y='4' width='90' height='94' rx='12' fill='leaf-deep'/><rect x='0' y='0' width='90' height='94' rx='12' fill='leaf'/><circle cx='45' cy='51' r='27' fill='blue-deep'/><circle cx='45' cy='47' r='27' fill='blue'/><circle cx='45' cy='47' r='17' fill='none' stroke='blue-deep' stroke-width='3'/><path d='M6 26 V36 Q6 41 10 41 Q14 41 14 36 V26 M10 26 V70' fill='none' stroke='dark' stroke-width='2.5' stroke-linecap='round'/><path d='M79 26 Q85 32 84 48 H79 Z' fill='dark'/><line x1='80.5' y1='46' x2='80.5' y2='70' stroke='dark' stroke-width='3' stroke-linecap='round'/></g><g transform='translate(115 44)'><rect x='0' y='4' width='90' height='94' rx='12' fill='leaf-deep'/><rect x='0' y='0' width='90' height='94' rx='12' fill='leaf'/><circle cx='45' cy='51' r='27' fill='leaf-deep'/><circle cx='45' cy='47' r='27' fill='white'/><circle cx='45' cy='47' r='17' fill='none' stroke='line' stroke-width='3'/><path d='M6 26 V36 Q6 41 10 41 Q14 41 14 36 V26 M10 26 V70' fill='none' stroke='dark' stroke-width='2.5' stroke-linecap='round'/><path d='M79 26 Q85 32 84 48 H79 Z' fill='dark'/><line x1='80.5' y1='46' x2='80.5' y2='70' stroke='dark' stroke-width='3' stroke-linecap='round'/></g><g transform='translate(216 44)'><rect x='0' y='4' width='90' height='94' rx='12' fill='leaf-deep'/><rect x='0' y='0' width='90' height='94' rx='12' fill='leaf'/><circle cx='45' cy='51' r='27' fill='gold-deep'/><circle cx='45' cy='47' r='27' fill='gold'/><circle cx='45' cy='47' r='17' fill='none' stroke='gold-deep' stroke-width='3'/><path d='M6 26 V36 Q6 41 10 41 Q14 41 14 36 V26 M10 26 V70' fill='none' stroke='dark' stroke-width='2.5' stroke-linecap='round'/><path d='M79 26 Q85 32 84 48 H79 Z' fill='dark'/><line x1='80.5' y1='46' x2='80.5' y2='70' stroke='dark' stroke-width='3' stroke-linecap='round'/></g><line x1='246' y1='162' x2='178' y2='162' stroke='ink' stroke-width='3' marker-end='arrow'/><line x1='40' y1='184' x2='160' y2='184' stroke='blue' stroke-width='6' stroke-linecap='round'/><line x1='160' y1='184' x2='280' y2='184' stroke='gold' stroke-width='6' stroke-linecap='round'/><circle cx='261' cy='184' r='9' fill='paper' stroke='gold' stroke-width='4'/><circle cx='160' cy='187' r='11' fill='blue-deep'/><circle cx='160' cy='184' r='11' fill='blue'/><text x='59' y='213' font-size='14' text-anchor='middle' fill='ink'>cooler</text><text x='160' y='213' font-size='14' font-weight='700' text-anchor='middle' fill='ink'>Warmth</text><text x='261' y='213' font-size='14' text-anchor='middle' fill='ink'>warmer</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "Match each photo problem to the tool that fixes it most directly.",
+              "pairs": [
+                {
+                  "left": "Leaning horizon",
+                  "right": "Straighten"
+                },
+                {
+                  "left": "Clutter at edge",
+                  "right": "Crop"
+                },
+                {
+                  "left": "Flat, dull tones",
+                  "right": "Contrast"
+                },
+                {
+                  "left": "Whites look blue",
+                  "right": "White balance"
+                }
+              ],
+              "explain": "Straighten and crop fix the frame, contrast separates lights from darks, and white balance removes an unwanted color tint."
+            },
+            {
+              "kind": "cloze",
+              "prompt": "Fix a dinner photo taken under yellowish indoor bulbs.",
+              "text": "The white plate looks orange, so I adjust the ___ to make the photo slightly ___.",
+              "answers": [
+                "white balance",
+                "cooler"
+              ],
+              "distractors": [
+                "contrast",
+                "warmer",
+                "brighter"
+              ],
+              "explain": "Orange whites mean the photo is too warm. Shifting the white balance cooler brings the plate back toward a natural white."
+            },
+            {
+              "kind": "choice",
+              "prompt": "You raised the contrast a lot on a portrait. Now the dark hair is a solid black patch and the white shirt has lost its folds. What is the best next step?",
+              "options": [
+                "Raise contrast further to bring the folds back",
+                "Make it warmer so the hair shows more detail",
+                "Lower the contrast until the detail returns",
+                "Crop in closer so the shirt looks sharper"
+              ],
+              "answer": 2,
+              "explain": "Too much contrast pushes darks toward black and lights toward white, hiding detail. Easing the slider back is the direct fix."
+            }
+          ]
+        },
+        {
+          "id": "photo-story",
+          "name": "Everyday photo story",
+          "type": "design",
+          "summary": "Plan and shoot a wide, a medium and a close-up photo that tell one small story.",
+          "prereqs": [
+            "frame-shot",
+            "set-focus",
+            "avoid-blur"
+          ],
+          "keywords": [
+            {
+              "term": "Wide shot",
+              "def": "A photo that shows the whole scene and where it takes place."
+            },
+            {
+              "term": "Medium shot",
+              "def": "A photo that shows the subject with a little of its surroundings."
+            },
+            {
+              "term": "Close-up",
+              "def": "A photo that fills the frame with one detail, such as hands or food."
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "Three photos, one small story",
+              "body": "One photo shows a moment. Three photos can tell a small story. Say a friend is baking bread. A [[Wide shot]] shows the whole kitchen, so we know where we are. A [[Medium shot]] shows your friend at the counter with a little of the room around them, so we know who it is and what they are doing. A [[Close-up]] fills the frame with one detail, such as floury hands on the dough. Each photo **adds something new**.",
+              "analogy": "It's like telling a friend about your day: where you were, what you were doing, then the one detail you remember best. Unlike speech, though, photos can be viewed in any order.",
+              "figure": "<svg viewBox='0 0 320 204'><title>Each photo adds something new: place, person, detail</title><rect x='14' y='22' width='92' height='124' rx='12' fill='main-deep'/><rect x='114' y='22' width='92' height='124' rx='12' fill='main-deep'/><rect x='214' y='22' width='92' height='124' rx='12' fill='main-deep'/><rect x='14' y='18' width='92' height='124' rx='12' fill='blue-bg'/><path d='M14 122 H106 V130 Q106 142 94 142 H26 Q14 142 14 130 Z' fill='line'/><rect x='23' y='30' width='28' height='30' rx='4' fill='blue'/><path d='M37 30 V60 M23 45 H51' stroke='white' stroke-width='3' fill='none'/><rect x='66' y='50' width='32' height='5' rx='2' fill='gold-deep'/><rect x='69' y='39' width='8' height='11' rx='2' fill='leaf'/><rect x='80' y='36' width='8' height='14' rx='2' fill='main'/><rect x='90' y='41' width='6' height='9' rx='2' fill='leaf'/><rect x='51' y='80' width='18' height='22' rx='7' fill='leaf'/><circle cx='60' cy='73' r='7.5' fill='skin'/><path d='M52 74 A8 8 0 0 1 68 74 Q61 71 58 68 Q56 72 52 74 Z' fill='dark'/><rect x='22' y='98' width='76' height='30' rx='4' fill='gold'/><rect x='20' y='95' width='80' height='6' rx='3' fill='gold-deep'/><rect x='70' y='105' width='22' height='18' rx='3' fill='dark'/><rect x='74' y='111' width='14' height='8' rx='2' fill='gold-bg'/><ellipse cx='60' cy='93' rx='8' ry='4' fill='white'/><rect x='114' y='18' width='92' height='124' rx='12' fill='blue-bg'/><rect x='121' y='28' width='18' height='28' rx='4' fill='blue'/><path d='M130 28 V56 M121 42 H139' stroke='white' stroke-width='3' fill='none'/><rect x='182' y='54' width='22' height='5' rx='2' fill='gold-deep'/><rect x='185' y='40' width='11' height='14' rx='3' fill='main'/><rect x='154' y='68' width='12' height='16' fill='skin-deep'/><path d='M138 118 V92 Q138 80 150 80 H170 Q182 80 182 92 V118 Z' fill='leaf'/><path d='M150 80 V92 H170 V80' stroke='white' stroke-width='4' fill='none'/><rect x='147' y='92' width='26' height='26' rx='4' fill='white'/><circle cx='160' cy='58' r='16' fill='skin'/><path d='M143 60 A17 17 0 0 1 177 60 Q164 56 157 47 Q152 56 143 60 Z' fill='dark'/><circle cx='154' cy='61' r='1.8' fill='dark'/><circle cx='166' cy='61' r='1.8' fill='dark'/><path d='M155 67 Q160 71 165 67' stroke='dark' stroke-width='2' fill='none' stroke-linecap='round'/><path d='M114 116 H206 V130 Q206 142 194 142 H126 Q114 142 114 130 Z' fill='gold'/><rect x='114' y='114' width='92' height='7' fill='gold-deep'/><ellipse cx='160' cy='113' rx='17' ry='8' fill='white'/><path d='M142 90 Q134 104 149 108 M178 90 Q186 104 171 108' stroke='leaf-deep' stroke-width='8' fill='none' stroke-linecap='round'/><circle cx='151' cy='109' r='5' fill='skin'/><circle cx='169' cy='109' r='5' fill='skin'/><rect x='214' y='18' width='92' height='124' rx='12' fill='gold'/><ellipse cx='260' cy='103' rx='40' ry='32' fill='gold-deep'/><ellipse cx='260' cy='98' rx='40' ry='32' fill='white'/><g transform='translate(237 0)'><path d='M-9 18 H9 L7 54 Q12 58 12 66 V80 H-12 V66 Q-12 58 -7 54 Z' fill='skin'/><path d='M-9.2 78 V93 M-3.1 78 V98 M3.1 78 V98 M9.2 78 V94' stroke='skin' stroke-width='5.6' stroke-linecap='round' fill='none'/><path d='M9 66 L17 80' stroke='skin' stroke-width='6' stroke-linecap='round'/><path d='M-6.1 78 V94 M0 78 V97 M6.1 78 V94' stroke='skin-deep' stroke-width='1.5' stroke-linecap='round' fill='none'/><circle cx='-5' cy='67' r='2' fill='white'/><circle cx='3' cy='71' r='2.4' fill='white'/><circle cx='1' cy='61' r='1.6' fill='white'/></g><g transform='translate(283 0) scale(-1 1)'><path d='M-9 18 H9 L7 54 Q12 58 12 66 V80 H-12 V66 Q-12 58 -7 54 Z' fill='skin'/><path d='M-9.2 78 V93 M-3.1 78 V98 M3.1 78 V98 M9.2 78 V94' stroke='skin' stroke-width='5.6' stroke-linecap='round' fill='none'/><path d='M9 66 L17 80' stroke='skin' stroke-width='6' stroke-linecap='round'/><path d='M-6.1 78 V94 M0 78 V97 M6.1 78 V94' stroke='skin-deep' stroke-width='1.5' stroke-linecap='round' fill='none'/><circle cx='-5' cy='67' r='2' fill='white'/><circle cx='3' cy='71' r='2.4' fill='white'/><circle cx='1' cy='61' r='1.6' fill='white'/></g><rect x='14' y='18' width='92' height='124' rx='12' fill='none' stroke='main' stroke-width='4'/><rect x='114' y='18' width='92' height='124' rx='12' fill='none' stroke='main' stroke-width='4'/><rect x='214' y='18' width='92' height='124' rx='12' fill='none' stroke='main' stroke-width='4'/><text x='60' y='168' font-size='14' font-weight='700' text-anchor='middle' fill='ink'>Wide shot</text><text x='160' y='168' font-size='14' font-weight='700' text-anchor='middle' fill='ink'>Medium shot</text><text x='260' y='168' font-size='14' font-weight='700' text-anchor='middle' fill='ink'>Close-up</text><text x='60' y='187' font-size='14' text-anchor='middle' fill='soft'>where we are</text><text x='160' y='187' font-size='14' text-anchor='middle' fill='soft'>who it is</text><text x='260' y='187' font-size='14' text-anchor='middle' fill='soft'>one detail</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "You're photographing a trip to a farmers' market. Match each shot to what it shows.",
+              "pairs": [
+                {
+                  "left": "Wide shot",
+                  "right": "The whole market"
+                },
+                {
+                  "left": "Medium shot",
+                  "right": "Seller at a stall"
+                },
+                {
+                  "left": "Close-up",
+                  "right": "Just ripe berries"
+                }
+              ],
+              "explain": "The wide shot shows the place, the medium shot shows a subject with some surroundings, and the close-up fills the frame with one detail."
+            },
+            {
+              "kind": "judge",
+              "statement": "Three photos of your friend from the same spot, each with a slightly different smile, make a wide, medium and close-up set.",
+              "answer": false,
+              "explain": "The smile changes, but the framing doesn't. A set needs the whole scene, the subject with some surroundings, and one detail."
+            },
+            {
+              "kind": "card",
+              "title": "Plan it, then move your feet",
+              "body": "Before you shoot, say your story in one short sentence: “Grandpa waters his tomatoes.” Then choose three photos that fit it: the garden, Grandpa with the watering can, and drops on a tomato. **Walk closer** between shots when it's safe. Zooming can also change the framing, but strong digital zoom on a phone often looks soft. For the [[Close-up]], tap the detail to focus. If it stays blurry, you may be too close, so move back a little. Wide first is a handy habit, not a rule.",
+              "figure": "<svg viewBox='0 0 320 200'><title>Walk closer between shots to go from wide to close-up</title><g transform='translate(0 -26)'><rect x='14' y='168' width='292' height='10' rx='5' fill='leaf-deep'/><rect x='14' y='164' width='292' height='10' rx='5' fill='leaf'/><g transform='translate(34 166)'><path d='M-4 -34 L-5 -4 M4 -34 L5 -4' stroke='blue-deep' stroke-width='8' stroke-linecap='round' fill='none'/><rect x='-10' y='-64' width='20' height='34' rx='9' fill='blue'/><circle cx='0' cy='-76' r='10' fill='skin'/><path d='M-10 -74 A10.5 10.5 0 0 1 8 -83 Q0 -81 -4 -73 Z' fill='dark'/><path d='M2 -56 L17 -66' stroke='blue-deep' stroke-width='6' stroke-linecap='round'/><rect x='20' y='-80' width='5' height='18' rx='2' fill='ink'/><circle cx='19' cy='-67' r='3.8' fill='skin'/></g><g transform='translate(100 166)'><path d='M-4 -34 L-5 -4 M4 -34 L5 -4' stroke='blue-deep' stroke-width='8' stroke-linecap='round' fill='none'/><rect x='-10' y='-64' width='20' height='34' rx='9' fill='blue'/><circle cx='0' cy='-76' r='10' fill='skin'/><path d='M-10 -74 A10.5 10.5 0 0 1 8 -83 Q0 -81 -4 -73 Z' fill='dark'/><path d='M2 -56 L17 -66' stroke='blue-deep' stroke-width='6' stroke-linecap='round'/><rect x='20' y='-80' width='5' height='18' rx='2' fill='ink'/><circle cx='19' cy='-67' r='3.8' fill='skin'/></g><g transform='translate(166 166)'><path d='M-4 -34 L-5 -4 M4 -34 L5 -4' stroke='blue-deep' stroke-width='8' stroke-linecap='round' fill='none'/><rect x='-10' y='-64' width='20' height='34' rx='9' fill='blue'/><circle cx='0' cy='-76' r='10' fill='skin'/><path d='M-10 -74 A10.5 10.5 0 0 1 8 -83 Q0 -81 -4 -73 Z' fill='dark'/><path d='M2 -56 L17 -66' stroke='blue-deep' stroke-width='6' stroke-linecap='round'/><rect x='20' y='-80' width='5' height='18' rx='2' fill='ink'/><circle cx='19' cy='-67' r='3.8' fill='skin'/></g><path d='M222 84 V166' stroke='gold-deep' stroke-width='5' stroke-linecap='round'/><ellipse cx='222' cy='148' rx='18' ry='14' fill='leaf-deep'/><ellipse cx='221' cy='125' rx='17' ry='14' fill='leaf'/><ellipse cx='223' cy='103' rx='14' ry='12' fill='leaf-deep'/><circle cx='212' cy='107' r='8' fill='main'/><circle cx='230' cy='128' r='7' fill='main'/><circle cx='213' cy='146' r='7' fill='main'/><circle cx='209' cy='105' r='1.8' fill='white'/><circle cx='214' cy='109' r='1.8' fill='white'/><circle cx='214' cy='103' r='1.5' fill='white'/><g transform='translate(6 0)'><path d='M275 132 L274 161 M286 132 L287 161' stroke='plum-deep' stroke-width='9' stroke-linecap='round' fill='none'/><rect x='268' y='95' width='25' height='41' rx='10' fill='plum'/><circle cx='280' cy='84' r='11' fill='skin'/><path d='M269 86 Q269 99 279 99 Q288 97 289 87 Q279 91 269 86 Z' fill='white'/><circle cx='274' cy='82' r='1.7' fill='dark'/><path d='M271 76 Q271 65 280 65 Q289 65 289 76 Z' fill='gold'/><ellipse cx='280' cy='76' rx='16' ry='3.5' fill='gold-deep'/><path d='M249 118 Q255 108 262 118' stroke='blue-deep' stroke-width='3' fill='none'/><path d='M250 128 L239 113' stroke='blue-deep' stroke-width='4' stroke-linecap='round'/><path d='M235 115 L242 110' stroke='blue-deep' stroke-width='4' stroke-linecap='round'/><rect x='247' y='117' width='17' height='16' rx='4' fill='blue'/><path d='M279 105 L262 114' stroke='plum-deep' stroke-width='7' stroke-linecap='round'/><circle cx='259' cy='114' r='4' fill='skin'/></g><path d='M238 117 L236 121 M242 121 L241 126 M241 133 L240 138' stroke='blue' stroke-width='3' stroke-linecap='round' fill='none'/><text x='34' y='70' font-size='14' font-weight='700' text-anchor='middle' fill='ink'>Wide</text><text x='100' y='70' font-size='14' font-weight='700' text-anchor='middle' fill='ink'>Medium</text><text x='166' y='70' font-size='14' font-weight='700' text-anchor='middle' fill='ink'>Close-up</text><text x='276' y='56' font-size='14' text-anchor='middle' fill='soft'>Grandpa</text><path d='M30 190 H172' stroke='main' stroke-width='4' fill='none' stroke-linecap='round' marker-end='arrow'/><text x='100' y='212' font-size='15' font-weight='700' text-anchor='middle' fill='main'>Walk closer</text></g></svg>"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "Complete the plan for the story “Mia fixes her bike.”",
+              "text": "Show the whole garage in a ___ shot, Mia working beside her bike in a ___ shot, and only her greasy fingers on the chain in a ___.",
+              "answers": [
+                "wide",
+                "medium",
+                "close-up"
+              ],
+              "distractors": [
+                "selfie",
+                "portrait"
+              ],
+              "explain": "The set moves from the place, to the person and action, to a single detail that fills the frame."
+            },
+            {
+              "kind": "choice",
+              "prompt": "Your phone won't focus on a cookie held almost against the lens. What should you try first?",
+              "options": [
+                "Move back a little, then tap the cookie",
+                "Move even closer, then tap the cookie",
+                "Stay there and use more digital zoom",
+                "Stay there and brighten the photo"
+              ],
+              "answer": 0,
+              "explain": "Every lens has a closest distance at which it can focus. Moving back a little gives it room, and tapping tells the phone what should be sharp."
+            },
+            {
+              "kind": "card",
+              "title": "Check your set",
+              "body": "Before you leave, look at your three photos together. Ask: Can I see **where** it happens? Can I see **who or what** it's about? Is there one **detail** worth a closer look? If an answer is no, take that shot now. Also check that all three belong to the same small story. A lovely sunset doesn't help a story about making pancakes. If you edit, give the photos a similar brightness and color so your [[Wide shot]], medium shot and close-up feel like a set.",
+              "figure": "<svg viewBox='0 0 320 240'><title>Three photos tell one pancake story; the sunset doesn't belong</title><g><rect x='16' y='20' width='88' height='96' rx='12' fill='line'/><rect x='16' y='16' width='88' height='96' rx='12' fill='paper'/><rect x='22' y='22' width='76' height='84' rx='10' fill='gold-bg'/><rect x='66' y='29' width='25' height='22' rx='4' fill='blue'/><path d='M78.5 29 V51 M66 40 H91' stroke='white' stroke-width='3' fill='none'/><path d='M27 42 H39' stroke='gold-deep' stroke-width='4' stroke-linecap='round'/><rect x='28' y='32' width='9' height='9' rx='3' fill='main'/><path d='M40 74 V66 Q40 58 49 58 Q58 58 58 66 V74 Z' fill='main'/><circle cx='49' cy='50' r='7' fill='skin'/><path d='M42 50 Q41 41 49 41 Q57 41 56 50 Q52 46 42 50 Z' fill='dark'/><path d='M22 94 H98 V96 Q98 106 88 106 H32 Q22 106 22 96 Z' fill='gold-deep'/><rect x='24' y='74' width='72' height='23' rx='4' fill='gold'/><rect x='64' y='80' width='25' height='13' rx='4' fill='gold-deep'/><rect x='30' y='80' width='25' height='13' rx='4' fill='gold-deep'/><rect x='70' y='68' width='18' height='6' rx='3' fill='dark'/><path d='M62 70 H71' stroke='dark' stroke-width='3' stroke-linecap='round'/></g><g><rect x='116' y='20' width='88' height='96' rx='12' fill='line'/><rect x='116' y='16' width='88' height='96' rx='12' fill='paper'/><rect x='122' y='22' width='76' height='84' rx='10' fill='gold-bg'/><rect x='137' y='58' width='10' height='14' rx='4' fill='skin-deep'/><path d='M124 95 V82 Q124 68 138 68 H147 Q160 68 160 82 V95 Z' fill='main'/><circle cx='142' cy='49' r='14' fill='skin'/><path d='M128 50 Q126 31 142 31 Q158 31 156 50 Q152 42 143 42 Q134 42 128 50 Z' fill='dark'/><circle cx='138' cy='50' r='1.8' fill='dark'/><circle cx='147' cy='50' r='1.8' fill='dark'/><path d='M138 56 Q143 60 148 56' stroke='dark' stroke-width='2' fill='none' stroke-linecap='round'/><path d='M152 78 Q157 87 167 83' stroke='skin' stroke-width='7' fill='none' stroke-linecap='round'/><path d='M165 82 H176' stroke='dark' stroke-width='4' stroke-linecap='round'/><rect x='173' y='79' width='22' height='7' rx='3.5' fill='dark'/><ellipse cx='183' cy='61' rx='10' ry='4.5' fill='gold-deep'/><ellipse cx='183' cy='58' rx='10' ry='4.5' fill='gold'/><path d='M122 93 H198 V96 Q198 106 188 106 H132 Q122 106 122 96 Z' fill='gold'/></g><g><rect x='216' y='20' width='88' height='96' rx='12' fill='line'/><rect x='216' y='16' width='88' height='96' rx='12' fill='paper'/><rect x='222' y='22' width='76' height='84' rx='10' fill='gold-bg'/><ellipse cx='260' cy='95' rx='34' ry='7' fill='gold-deep'/><ellipse cx='260' cy='91' rx='34' ry='7' fill='white'/><rect x='233' y='77' width='54' height='15' rx='7' fill='gold-deep'/><rect x='233' y='74' width='54' height='13' rx='6.5' fill='gold'/><rect x='235' y='63' width='52' height='14' rx='7' fill='gold-deep'/><rect x='235' y='60' width='52' height='13' rx='6.5' fill='gold'/><rect x='233' y='49' width='54' height='14' rx='7' fill='gold-deep'/><ellipse cx='260' cy='50' rx='27' ry='8' fill='gold'/><path d='M241 49 Q244 43 260 43 Q278 43 279 50 V65 Q279 69 275.500 69 Q272 69 272 65 V56 Q266 58 258 57 V73 Q258 77 254.500 77 Q251 77 251 73 V56 Q241 55 241 49 Z' fill='main'/><rect x='252' y='37' width='17' height='12' rx='3' fill='white'/></g><text x='60' y='134' font-size='15' font-weight='700' text-anchor='middle' fill='ink'>Where</text><text x='160' y='134' font-size='15' font-weight='700' text-anchor='middle' fill='ink'>Who</text><text x='260' y='134' font-size='15' font-weight='700' text-anchor='middle' fill='ink'>Detail</text><path d='M20 142 V148 H300 V142' stroke='leaf' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/><circle cx='28' cy='169' r='10' fill='leaf'/><path d='M23 169 L27 173 L33 165' stroke='on' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/><text x='45' y='174' font-size='15' font-weight='700' fill='ink'>Same small story</text><g><rect x='216' y='164' width='88' height='62' rx='12' fill='line'/><rect x='216' y='160' width='88' height='62' rx='12' fill='paper'/><rect x='222' y='166' width='76' height='50' rx='10' fill='plum'/><path d='M243 198 A17 17 0 0 1 277 198 Z' fill='gold'/><path d='M222 197 H298 V206 Q298 216 288 216 H232 Q222 216 222 206 Z' fill='plum-deep'/><path d='M249 203 H271 M254 210 H266' stroke='gold' stroke-width='3' stroke-linecap='round'/><circle cx='218' cy='168' r='11' fill='main'/><path d='M214 164 L222 172 M222 164 L214 172' stroke='on' stroke-width='3' stroke-linecap='round'/></g><text x='206' y='207' font-size='15' font-weight='700' text-anchor='end' fill='ink'>Sunset: doesn't fit</text></svg>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Your story is “Sam makes pancakes.” You have a photo of the whole kitchen and one of Sam at the stove, shown from the waist up. Which photo best completes the set?",
+              "options": [
+                "Syrup dripping down the pancakes, filling the frame",
+                "The whole kitchen again, from the other corner",
+                "Sam at the stove again, with a bigger smile",
+                "A flower in the garden, filling the frame"
+              ],
+              "answer": 0,
+              "explain": "You already have the wide and medium shots, so you need a close-up from the same story. The flower is a close-up too, but it doesn't belong to the pancake story."
+            }
+          ]
+        }
+      ],
+      "id": "module-3"
+    }
+  ],
+  "build": {
+    "phase": "ready",
+    "message": ""
+  },
+  "plugins": []
+}

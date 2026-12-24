@@ -43,7 +43,7 @@ async function handle(m) {
     const Session = py.globals.get('Session');
     const before = py.toPy(m.before);
     try {
-      const session = Session(m.code, before);
+      const session = Session(m.code, before, m.lang);
       sessions.set(m.session, { session, modules: m.modules });
       return { units: py.globals.get('list')(session.lines()).toJs() };
     } catch (e) {

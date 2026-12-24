@@ -1,12 +1,14 @@
-import { Blocks, Database, Sparkles, User, Wand } from 'lucide-react';
+import { Blocks, Database, Languages, Sparkles, User, Wand } from 'lucide-react';
 import { Tabs as T } from 'radix-ui';
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { lang, t, type Lang } from '../shared/i18n/index.ts';
 import { tidyUrl, type Found } from '../shared/detect.ts';
 import { CLAUDE_MODELS, EFFORTS, effortsOf, ENGINES, PROTOCOLS, settingsProblem, urlProblem, type Engine, type SettingsInput, type SettingsView } from '../shared/settings.ts';
 import { PLUGINS } from '../shared/plugins.ts';
 import { install, uninstall, usePlugins } from './plugins.ts';
 import { ModelPicker } from './ModelPicker.tsx';
 import { backup, deleteAccount, detectModels, getSettings, saveFile, saveSettings, signOut, testSettings } from './api.ts';
+import { LANGS, switchLang } from './lang.ts';
 import { always, setAlways } from './motion.ts';
 import { Button } from './ui/button.tsx';
 import { Dialog } from './ui/dialog.tsx';
@@ -18,7 +20,7 @@ const Field = ({ label, note, ...props }: { label: string; note?: string } & Com
   <label className="field"><b>{label}</b><Input spellCheck={false} autoCapitalize="off" autoComplete="off" {...props} />{note && <small>{note}</small>}</label>
 );
 
-const SAME = '留空则与出题模型相同', WRITER = '建议选择高智商模型', REVIEWER = '建议选择中等模型';
+const SAME = t`留空则与出题模型相同`, WRITER = t`建议选择高智商模型`, REVIEWER = t`建议选择中等模型`;
 /** 从 Claude 的几个模型里选。用环境变量指定了别的，也列出来。 */
 function ClaudeModel({ label, value, note, onChange }: { label: string; value: string; note: string; onChange: (model: string) => void }) {
   const options: { value: string; name: string; hint?: string }[] = CLAUDE_MODELS.map(m => ({ value: m.id, name: m.name, hint: m.hint }));
@@ -113,7 +115,7 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
         return onClose();
       }
       const { ms } = await testSettings(input);
-      setSaid({ ok: true, text: `连接成功，响应时间 ${(ms / 1000).toFixed(1)} 秒` });
+      setSaid({ ok: true, text: t`连接成功，响应时间 ${(ms / 1000).toFixed(1)} 秒` });
     } catch (e) {
       setSaid({ ok: false, text: e instanceof Error ? e.message : String(e) });
     }
@@ -125,93 +127,102 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
     <div className="model-row">
       {model}
       <div className="field">
-        <b>思考等级</b>
-        <Select label={of === 'efforts' ? '出题模型的思考等级' : '审核模型的思考等级'} value={s![of][s!.engine]} onChange={v => change({ [of]: { ...s![of], [s!.engine]: v } })}
+        <b>{t`思考等级`}</b>
+        <Select label={of === 'efforts' ? t`出题模型的思考等级` : t`审核模型的思考等级`} value={s![of][s!.engine]} onChange={v => change({ [of]: { ...s![of], [s!.engine]: v } })}
           options={effortsOf(s!.engine).map(e => ({ value: e, name: EFFORTS[e] }))} />
       </div>
     </div>
   );
 
   return (
-    <Dialog title="设置" onClose={onClose} className="settings-sheet h-[min(640px,calc(100%-2rem))] w-[min(820px,calc(100%-2rem))] gap-0 overflow-hidden p-0">
+    <Dialog title={t`设置`} onClose={onClose} className="settings-sheet h-[min(640px,calc(100%-2rem))] w-[min(820px,calc(100%-2rem))] gap-0 overflow-hidden p-0">
       <T.Root className="contents" orientation="vertical" defaultValue="ai" onValueChange={() => setFailed('')}>
-        <T.List className="settings-nav" aria-label="设置分类">
-          <Tab value="ai" icon={<Sparkles />}>AI 模型</Tab>
-          <Tab value="motion" icon={<Wand />}>动效</Tab>
-          {canInstall && <Tab value="plugins" icon={<Blocks />}>插件</Tab>}
-          {s && <Tab value="more" icon={s.web ? <User /> : <Database />}>{s.web ? '账号' : '数据'}</Tab>}
+        <T.List className="settings-nav" aria-label={t`设置分类`}>
+          <Tab value="ai" icon={<Sparkles />}>{t`AI 模型`}</Tab>
+          <Tab value="motion" icon={<Wand />}>{t`动效`}</Tab>
+          <Tab value="lang" icon={<Languages />}>{t`语言`}</Tab>
+          {canInstall && <Tab value="plugins" icon={<Blocks />}>{t`插件`}</Tab>}
+          {s && <Tab value="more" icon={s.web ? <User /> : <Database />}>{s.web ? t`账号` : t`数据`}</Tab>}
         </T.List>
 
-        <Pane value="ai" title="AI 模型">
-          {!s && <p className={said ? 'error' : 'note'}>{said?.text ?? '加载中…'}</p>}
+        <Pane value="ai" title={t`AI 模型`}>
+          {!s && <p className={said ? 'error' : 'note'}>{said?.text ?? t`加载中…`}</p>}
           {s && (
             <form className="settings-form" onSubmit={e => { e.preventDefault(); void run('save'); }}>
               <div className="settings-body">
                 <div className="field">
-                  <b>AI 引擎</b>
-                  <Select label="AI 引擎" value={s.engine} onChange={v => change({ engine: v as Engine })}
+                  <b>{t`AI 引擎`}</b>
+                  <Select label={t`AI 引擎`} value={s.engine} onChange={v => change({ engine: v as Engine })}
                     options={(Object.keys(ENGINES) as Engine[]).map(k => {
                       // 网站版在浏览器里运行，调不动电脑上的命令行
                       const localOnly = !!s.web && k !== 'custom';
-                      return { value: k, name: ENGINES[k].name, hint: localOnly ? '仅本地版可用' : ENGINES[k].hint, disabled: localOnly };
+                      return { value: k, name: ENGINES[k].name, hint: localOnly ? t`仅本地版可用` : ENGINES[k].hint, disabled: localOnly };
                     })} />
                   <small>{ENGINES[s.engine].hint}</small>
                 </div>
 
                 {s.engine === 'custom' && <>
-                  <Field label="接口地址" inputMode="url" value={s.custom.baseUrl} placeholder="https://api.deepseek.com"
+                  <Field label={t`接口地址`} inputMode="url" value={s.custom.baseUrl} placeholder="https://api.deepseek.com"
                     onChange={e => { forget(); change({ custom: { ...s.custom, baseUrl: e.target.value } }); }}
                     onBlur={e => { if (e.target.value.trim()) find(e.target.value, key).catch(() => {}); }}
-                    note={found ? `已识别：${PROTOCOLS[found.protocol]} 协议` : `自动识别 OpenAI 或 Anthropic 协议${s.web ? '，支持本机模型' : ''}`} />
-                  <Field label="密钥（选填）" type="password" value={key ?? ''} placeholder={s.hasKey ? '已保存，留空则不修改' : ''}
+                    note={found ? t`已识别：${PROTOCOLS[found.protocol]} 协议` : s.web ? t`自动识别 OpenAI 或 Anthropic 协议，支持本机模型` : t`自动识别 OpenAI 或 Anthropic 协议`} />
+                  <Field label={t`密钥（选填）`} type="password" value={key ?? ''} placeholder={s.hasKey ? t`已保存，留空则不修改` : ''}
                     onChange={e => { forget(); setSaid(null); setKey(e.target.value); }}
                     onBlur={() => { if (s.custom.baseUrl.trim()) find(s.custom.baseUrl, key).catch(() => {}); }}
-                    note={s.web ? '仅保存在当前浏览器，直接发送至上述接口，不经过本站服务器' : '仅保存在本机，更换接口地址后需重新填写'} />
+                    note={s.web ? t`仅保存在当前浏览器，直接发送至上述接口，不经过本站服务器` : t`仅保存在本机，更换接口地址后需重新填写`} />
                   {pair('efforts', <div className="field">
-                    <div className="field-head"><b>出题模型</b><Button type="button" variant="link" disabled={finding || !!busy} onClick={() => find(s.custom.baseUrl, key, true).catch(() => {})}>{finding ? '正在获取…' : found ? '刷新列表' : '获取模型'}</Button></div>
-                    <ModelPicker label="出题模型" value={s.models.custom} models={found?.models ?? []} onChange={m => change({ models: { ...s.models, custom: m } })} />
+                    <div className="field-head"><b>{t`出题模型`}</b><Button type="button" variant="link" disabled={finding || !!busy} onClick={() => find(s.custom.baseUrl, key, true).catch(() => {})}>{finding ? t`正在获取…` : found ? t`刷新列表` : t`获取模型`}</Button></div>
+                    <ModelPicker label={t`出题模型`} value={s.models.custom} models={found?.models ?? []} onChange={m => change({ models: { ...s.models, custom: m } })} />
                     <small role="status" className={trouble || found?.denied ? 'error' : undefined}>{
-                      trouble || (found?.denied ? (key || (key === undefined && s.hasKey) ? '密钥无效或无权限' : '此接口需要密钥')
-                        : found ? (found.models.length ? `共 ${found.models.length} 个模型` : '未获取到模型列表，请手动填写') : WRITER)
+                      trouble || (found?.denied ? (key || (key === undefined && s.hasKey) ? t`密钥无效或无权限` : t`此接口需要密钥`)
+                        : found ? (found.models.length ? t`共 ${found.models.length} 个模型` : t`未获取到模型列表，请手动填写`) : WRITER)
                     }</small>
                   </div>)}
                   {pair('reviewEfforts', <div className="field">
-                    <b>审核模型</b>
-                    <ModelPicker label="审核模型" empty={SAME} value={s.reviewers.custom} models={found?.models ?? []} onChange={m => change({ reviewers: { ...s.reviewers, custom: m } })} />
+                    <b>{t`审核模型`}</b>
+                    <ModelPicker label={t`审核模型`} empty={SAME} value={s.reviewers.custom} models={found?.models ?? []} onChange={m => change({ reviewers: { ...s.reviewers, custom: m } })} />
                     <small>{REVIEWER}</small>
                   </div>)}
                 </>}
                 {s.engine === 'claude' && <>
-                  {pair('efforts', <ClaudeModel label="出题模型" value={s.models.claude} note={WRITER} onChange={m => change({ models: { ...s.models, claude: m } })} />)}
-                  {pair('reviewEfforts', <ClaudeModel label="审核模型" value={s.reviewers.claude} note={REVIEWER} onChange={m => change({ reviewers: { ...s.reviewers, claude: m } })} />)}
+                  {pair('efforts', <ClaudeModel label={t`出题模型`} value={s.models.claude} note={WRITER} onChange={m => change({ models: { ...s.models, claude: m } })} />)}
+                  {pair('reviewEfforts', <ClaudeModel label={t`审核模型`} value={s.reviewers.claude} note={REVIEWER} onChange={m => change({ reviewers: { ...s.reviewers, claude: m } })} />)}
                 </>}
                 {s.engine !== 'custom' && s.engine !== 'claude' && <>
-                  {pair('efforts', <Field label="出题模型" value={s.models[s.engine]} onChange={e => change({ models: { ...s.models, [s.engine]: e.target.value } })} placeholder="留空则使用默认模型" note={WRITER} />)}
-                  {pair('reviewEfforts', <Field label="审核模型" value={s.reviewers[s.engine]} onChange={e => change({ reviewers: { ...s.reviewers, [s.engine]: e.target.value } })} placeholder={SAME} note={REVIEWER} />)}
+                  {pair('efforts', <Field label={t`出题模型`} value={s.models[s.engine]} onChange={e => change({ models: { ...s.models, [s.engine]: e.target.value } })} placeholder={t`留空则使用默认模型`} note={WRITER} />)}
+                  {pair('reviewEfforts', <Field label={t`审核模型`} value={s.reviewers[s.engine]} onChange={e => change({ reviewers: { ...s.reviewers, [s.engine]: e.target.value } })} placeholder={SAME} note={REVIEWER} />)}
                 </>}
-                <small>思考等级越高，生成越慢，用量越多{s.engine === 'custom' ? '；需模型支持' : ''}</small>
+                <small>{s.engine === 'custom' ? t`思考等级越高，生成越慢，用量越多；需模型支持` : t`思考等级越高，生成越慢，用量越多`}</small>
               </div>
               <div className="settings-end">
-                <p className={said ? (said.ok ? 'fine' : 'error') : 'note'} role="status">{said?.text ?? (busy === 'test' ? '正在测试…' : '测试会消耗少量额度')}</p>
+                <p className={said ? (said.ok ? 'fine' : 'error') : 'note'} role="status">{said?.text ?? (busy === 'test' ? t`正在测试…` : t`测试会消耗少量额度`)}</p>
                 <div className="acts">
-                  <Button type="submit" disabled={!!busy}>保存</Button>
-                  <Button type="button" variant="secondary" className="h-12" disabled={!!busy} onClick={() => run('test')}>测试连接</Button>
+                  <Button type="submit" disabled={!!busy}>{t`保存`}</Button>
+                  <Button type="button" variant="secondary" className="h-12" disabled={!!busy} onClick={() => run('test')}>{t`测试连接`}</Button>
                 </div>
               </div>
             </form>
           )}
         </Pane>
 
-        <Pane value="motion" title="动效">
+        <Pane value="motion" title={t`动效`}>
           <div className="settings-body">
             <Tabs value={full ? 'full' : 'system'} onValueChange={v => { setAlways(v === 'full'); setFull(v === 'full'); }}>
-              <TabsList aria-label="动效"><TabsTrigger value="system">跟随系统</TabsTrigger><TabsTrigger value="full">完整动效</TabsTrigger></TabsList>
+              <TabsList aria-label={t`动效`}><TabsTrigger value="system">{t`跟随系统`}</TabsTrigger><TabsTrigger value="full">{t`完整动效`}</TabsTrigger></TabsList>
+            </Tabs>
+          </div>
+        </Pane>
+
+        <Pane value="lang" title={t`语言`}>
+          <div className="settings-body">
+            <Tabs value={lang()} onValueChange={switchLang}>
+              <TabsList aria-label={t`语言`}>{(Object.keys(LANGS) as Lang[]).map(l => <TabsTrigger key={l} value={l} lang={l}>{LANGS[l]}</TabsTrigger>)}</TabsList>
             </Tabs>
           </div>
         </Pane>
 
         {canInstall && (
-          <Pane value="plugins" title="插件">
+          <Pane value="plugins" title={t`插件`}>
             <div className="settings-body">
               <Plugins shared={!!s?.web} onError={setFailed} />
               {failed && <p className="error" role="alert">{failed}</p>}
@@ -220,11 +231,11 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
         )}
 
         {s && (
-          <Pane value="more" title={s.web ? '账号' : '数据'}>
+          <Pane value="more" title={s.web ? t`账号` : t`数据`}>
             <div className="settings-body">
               {s.web
                 ? <Account email={s.web.email} busy={!!busy} onError={setFailed} />
-                : <div className="plugin"><span><b>全部数据</b><small>包含课程、对话和学习进度</small></span><Button type="button" variant="secondary" size="sm" disabled={!!busy} onClick={() => backup().then(b => saveFile('轻松学备份.json', b), e => setFailed(e.message))}>导出</Button></div>}
+                : <div className="plugin"><span><b>{t`全部数据`}</b><small>{t`包含课程、对话和学习进度`}</small></span><Button type="button" variant="secondary" size="sm" disabled={!!busy} onClick={() => backup().then(b => saveFile(t`轻松学备份.json`, b), e => setFailed(e.message))}>{t`导出`}</Button></div>}
               {failed && <p className="error" role="alert">{failed}</p>}
             </div>
           </Pane>
@@ -242,17 +253,17 @@ function Account({ email, busy, onError }: { email: string; busy: boolean; onErr
   const off = busy || working;
   return (
     <>
-      <div className="plugin"><span>{email}</span><Button type="button" variant="secondary" size="sm" disabled={off} onClick={() => run(signOut)}>退出登录</Button></div>
+      <div className="plugin"><span>{email}</span><Button type="button" variant="secondary" size="sm" disabled={off} onClick={() => run(signOut)}>{t`退出登录`}</Button></div>
       {leaving ? (
-        <div className="sure" role="group" aria-label="注销账号">
-          <span>账号、课程和学习进度将永久删除，无法恢复，分享码同时失效。</span>
-          <Button type="button" variant="destructive" size="sm" disabled={off} onClick={() => run(deleteAccount)}>{working ? '正在注销…' : '永久删除'}</Button>
-          <Button type="button" variant="outline" size="sm" autoFocus disabled={off} onClick={() => setLeaving(false)}>取消</Button>
+        <div className="sure" role="group" aria-label={t`注销账号`}>
+          <span>{t`账号、课程和学习进度将永久删除，无法恢复，分享码同时失效。`}</span>
+          <Button type="button" variant="destructive" size="sm" disabled={off} onClick={() => run(deleteAccount)}>{working ? t`正在注销…` : t`永久删除`}</Button>
+          <Button type="button" variant="outline" size="sm" autoFocus disabled={off} onClick={() => setLeaving(false)}>{t`取消`}</Button>
         </div>
       ) : (
-        <div className="plugin"><span><b>注销账号</b><small>永久删除账号和全部数据</small></span><Button type="button" variant="secondary" size="sm" disabled={off} onClick={() => setLeaving(true)}>注销</Button></div>
+        <div className="plugin"><span><b>{t`注销账号`}</b><small>{t`永久删除账号和全部数据`}</small></span><Button type="button" variant="secondary" size="sm" disabled={off} onClick={() => setLeaving(true)}>{t`注销`}</Button></div>
       )}
-      <a className="textlink" href="/privacy" target="_blank">隐私说明</a>
+      <a className="textlink" href={`/privacy?lang=${lang()}`} target="_blank">{t`隐私说明`}</a>
     </>
   );
 }
@@ -268,12 +279,12 @@ function Plugins({ shared, onError }: { /** 网站版：影响所有用户。 */
         const on = installed.includes(p.id);
         return (
           <div key={p.id} className="plugin">
-            <span><b>{p.name}</b><small>{p.about}，首次运行时下载</small></span>
-            <Button type="button" variant="secondary" size="sm" disabled={busy} aria-label={`${on ? '卸载' : '安装'} ${p.name}`} onClick={() => change(on ? uninstall(p.id) : install([p.id]))}>{on ? '卸载' : '安装'}</Button>
+            <span><b>{p.name}</b><small>{t`${p.about}，首次运行时下载`}</small></span>
+            <Button type="button" variant="secondary" size="sm" disabled={busy} aria-label={on ? t`卸载 ${p.name}` : t`安装 ${p.name}`} onClick={() => change(on ? uninstall(p.id) : install([p.id]))}>{on ? t`卸载` : t`安装`}</Button>
           </div>
         );
       })}
-      {shared && <small className="note">仅管理员可见，对所有用户生效</small>}
+      {shared && <small className="note">{t`仅管理员可见，对所有用户生效`}</small>}
     </>
   );
 }

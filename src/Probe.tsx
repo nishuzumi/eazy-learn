@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { allConcepts, examName, levelName, PASS, type Course, type Exam } from '../shared/course.ts';
 import { probe, split } from '../shared/prior.ts';
+import { t } from '../shared/i18n/index.ts';
 import { getExam } from './api.ts';
 import { Lesson, Wait } from './Lesson.tsx';
 import { passExam, skip } from './progress.ts';
@@ -24,19 +25,19 @@ export function Probe({ course, ids: initial, next, onGraded, onDone, onExit }: 
 
   if (!paper) return (
     <div className="lesson making">
-      <header><Button variant="ghost" size="icon" aria-label="退出" onClick={onExit}><X /></Button></header>
+      <header><Button variant="ghost" size="icon" aria-label={t`退出`} onClick={onExit}><X /></Button></header>
       <main>
-        <h1>前置摸底</h1>
-        <p>{[...ids].reverse().map(id => allConcepts(course).find(c => c.id === id)?.name).join('、')}</p>
+        <h1>{t`前置摸底`}</h1>
+        <p>{[...ids].reverse().map(id => allConcepts(course).find(c => c.id === id)?.name).join(t`、`)}</p>
         {error
-          ? <><p className="error" role="alert">{error}</p><Button autoFocus onClick={load}>重试</Button></>
+          ? <><p className="error" role="alert">{error}</p><Button autoFocus onClick={load}>{t`重试`}</Button></>
           : <Wait course={course.id} concept={examName(parts[0])} level={1} again={0} />}
       </main>
     </div>
   );
 
   if (!result) return <Lesson course={course} concept={allConcepts(course).find(c => c.id === paper.owners[0])!} level={1} steps={paper.steps} canAsk={false} canMake={false} onExit={onExit} onOpen={() => {}}
-    exam={{ review: false, name: '前置摸底', after: (at, missed) => probe(course, paper.owners, missed, at).next, done: missed => {
+    exam={{ review: false, name: t`前置摸底`, after: (at, missed) => probe(course, paper.owners, missed, at).next, done: missed => {
       const r = probe(course, paper.owners, missed, paper.owners.length);
       // 每过一关 10 点，每答对一题 2 点，和跳关测试一样
       const right = r.passed.reduce((n, p) => n + paper.owners.filter(o => o === p.id).length * 2, 0);
@@ -51,14 +52,14 @@ export function Probe({ course, ids: initial, next, onGraded, onDone, onExit }: 
   return (
     <div className="lesson finish">
       <main>
-        <Button variant="ghost" size="icon" className="leave" aria-label="退出" onClick={onExit}><X /></Button>
-        <h1>{left.length ? `${left.length} 个前置知识点需要学习` : '前置知识已全部掌握'}</h1>
-        <p><b>{ids.length > left.length ? `已掌握的自动跳过，测试通过的获得${levelName(1)}` : `正确率达到 ${PASS}% 即可跳过`}</b></p>
+        <Button variant="ghost" size="icon" className="leave" aria-label={t`退出`} onClick={onExit}><X /></Button>
+        <h1>{left.length ? t`${left.length} 个前置知识点需要学习` : t`前置知识已全部掌握`}</h1>
+        <p><b>{ids.length > left.length ? t`已掌握的自动跳过，测试通过的获得${levelName(1)}` : t`正确率达到 ${PASS}% 即可跳过`}</b></p>
         <ul className="recap marks">{[...ids].reverse().map(id => (
           <li key={id}>
             {passed.has(id) ? <CircleCheck className="good" /> : known.has(id) ? <ChevronsRight className="good" /> : <CircleX className="bad" />}
             <b>{allConcepts(course).find(c => c.id === id)?.name}</b>
-            <span>{passed.has(id) ? '测试通过' : known.has(id) ? '已掌握，跳过' : paper.owners.includes(id) ? '需要学习' : '未测试，需要学习'}</span>
+            <span>{passed.has(id) ? t`测试通过` : known.has(id) ? t`已掌握，跳过` : paper.owners.includes(id) ? t`需要学习` : t`未测试，需要学习`}</span>
           </li>
         ))}</ul>
       </main>

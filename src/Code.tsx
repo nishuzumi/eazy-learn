@@ -1,6 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { LoaderCircle, Play, RotateCcw, Square, StepForward } from 'lucide-react';
 import { importedPlugins, modulesOf, pluginOf, type Plugin } from '../shared/plugins.ts';
+import { t } from '../shared/i18n/index.ts';
 import { canInstall, CourseId, decline, declined, install, installed, usePlugins } from './plugins.ts';
 import { isPython } from './python/detect.ts';
 import { looksLikeStart, paint, stepsTo, type Ink as Color } from './python/paint.ts';
@@ -76,7 +77,7 @@ function Runner({ code, before }: { code: string; before: string[] }) {
     } catch (e) {
       if (!alive.current) return;
       if (!(e instanceof Stopped)) console.error(e);
-      setNote(e instanceof Stopped ? '已停止' : 'Python 加载失败，请重试');
+      setNote(e instanceof Stopped ? t`已停止` : t`Python 加载失败，请重试`);
     } finally {
       running.current = false;
       if (alive.current) setBusy(null);
@@ -95,6 +96,7 @@ function Runner({ code, before }: { code: string; before: string[] }) {
   };
 
   const next = units[results.length];
+  const wanted = asking?.plugins.map(p => p.name).join(t`、`);
   return (
     <div className="runner">
       <pre>
@@ -108,7 +110,7 @@ function Runner({ code, before }: { code: string; before: string[] }) {
               <div className={`row ${next && n === results.length ? 'next' : ''}`}>
                 <span className="gutter">
                   {first && !opened?.error && (
-                    <button type="button" className={state} disabled={!!busy} title="运行到这里" aria-label={`运行到第 ${line} 行`} onClick={() => run(line)}>
+                    <button type="button" className={state} disabled={!!busy} title={t`运行到这里`} aria-label={t`运行到第 ${line} 行`} onClick={() => run(line)}>
                       {state === 'now' ? <LoaderCircle /> : <>{results[n] && <span>{n + 1}</span>}<Play /></>}
                     </button>
                   )}
@@ -123,21 +125,21 @@ function Runner({ code, before }: { code: string; before: string[] }) {
       {opened?.error && <p className="error" role="status">{opened.error}</p>}
       <div className="bar">
         {busy
-          ? <Button variant="secondary" size="sm" onClick={stop}><Square />停止</Button>
+          ? <Button variant="secondary" size="sm" onClick={stop}><Square />{t`停止`}</Button>
           : finished
-            ? <Button variant="secondary" size="sm" onClick={reset}><RotateCcw />重置</Button>
+            ? <Button variant="secondary" size="sm" onClick={reset}><RotateCcw />{t`重置`}</Button>
             : <>
-                <Button variant="secondary" size="sm" onClick={() => run('next')}><StepForward />逐行运行</Button>
-                <Button variant="ghost" size="sm" onClick={() => run('all')}><Play />全部运行</Button>
-                {results.length > 0 && <Button variant="ghost" size="sm" onClick={reset}><RotateCcw />重置</Button>}
+                <Button variant="secondary" size="sm" onClick={() => run('next')}><StepForward />{t`逐行运行`}</Button>
+                <Button variant="ghost" size="sm" onClick={() => run('all')}><Play />{t`全部运行`}</Button>
+                {results.length > 0 && <Button variant="ghost" size="sm" onClick={reset}><RotateCcw />{t`重置`}</Button>}
               </>}
-        <span className="note" role="status">{busy === 'load' ? '正在加载 Python' : busy ? '运行中' : note}</span>
+        <span className="note" role="status">{busy === 'load' ? t`正在加载 Python` : busy ? t`运行中` : note}</span>
       </div>
       {asking && (
-        <Dialog title={`安装 ${asking.plugins.map(p => p.name).join('、')} 插件`} onClose={() => setAsking(null)}>
-          <p>运行这段代码需要此插件，首次使用时自动下载。</p>
-          <Button autoFocus onClick={() => answer(true)}>安装并运行</Button>
-          <Button variant="secondary" onClick={() => answer(false)}>暂不安装</Button>
+        <Dialog title={t`安装 ${wanted!} 插件`} onClose={() => setAsking(null)}>
+          <p>{t`运行这段代码需要此插件，首次使用时自动下载。`}</p>
+          <Button autoFocus onClick={() => answer(true)}>{t`安装并运行`}</Button>
+          <Button variant="secondary" onClick={() => answer(false)}>{t`暂不安装`}</Button>
         </Dialog>
       )}
     </div>
@@ -153,8 +155,8 @@ function Output({ result: { printed, values, error, missing, known }, onInstall 
       {printed && <div>{printed.replace(/\n$/, '')}</div>}
       {values.map(([name, repr], i) => <div key={i}>{name && <b>{name} = </b>}{repr}</div>)}
       {error && <div className="bad">{plugin
-        ? has.includes(plugin.id) ? `${plugin.name} 插件已安装，请重置后运行` : can ? <>需要 {plugin.name} 插件 <Button variant="link" onClick={() => onInstall(plugin.id)}>安装</Button></> : `需要 ${plugin.name} 插件，请联系管理员安装`
-        : missing ? (known ? `${missing} 下载失败，请检查网络` : `浏览器不支持 ${missing}，请在本机运行`) : error}</div>}
+        ? has.includes(plugin.id) ? t`${plugin.name} 插件已安装，请重置后运行` : can ? <>{t`需要 ${plugin.name} 插件`} <Button variant="link" onClick={() => onInstall(plugin.id)}>{t`安装`}</Button></> : t`需要 ${plugin.name} 插件，请联系管理员安装`
+        : missing ? (known ? t`${missing} 下载失败，请检查网络` : t`浏览器不支持 ${missing}，请在本机运行`) : error}</div>}
     </div>
   );
 }

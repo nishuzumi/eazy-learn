@@ -1,3 +1,4 @@
+import { lang, t } from '../shared/i18n/index.ts';
 import type { Ask, Coached, Hurdle } from '../shared/coach.ts';
 import type { Making } from '../shared/tutor.ts';
 import { docsProblem, type Doc, type Fetched } from '../shared/source.ts';
@@ -14,15 +15,15 @@ export type Example = Pick<Course, 'id' | 'title' | 'audience'>;
 type Ref = { id: string };
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const res = await fetch(`/api${path}`, method === 'GET' ? {} : {
+  const res = await fetch(`/api${path}`, {
     method,
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body ?? {}),
+    headers: { 'x-lang': lang(), ...(method !== 'GET' && { 'content-type': 'application/json' }) },
+    ...(method !== 'GET' && { body: JSON.stringify(body ?? {}) }),
   }).catch(() => {
-    throw new Error('无法连接本地服务，请确认服务正在运行');
+    throw new Error(t`无法连接本地服务，请确认服务正在运行`);
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error ?? `请求失败（${res.status}）`);
+  if (!res.ok) throw new Error(data.error ?? t`请求失败（${res.status}）`);
   return data;
 }
 
@@ -34,7 +35,7 @@ export const startSession = (text: string, docs: Doc[] = []) => call<Ref>('POST'
 /** 读一个 PDF 或图片，内容留在浏览器里，建课时一起发。 */
 export async function attachFile(file: File): Promise<Doc> {
   const { readImage, readPdf } = await import('./pdf.ts');
-  if (file.size > 100 * 1024 * 1024) throw new Error('文件最大 100 MB');
+  if (file.size > 100 * 1024 * 1024) throw new Error(t`文件最大 100 MB`);
   const pdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
   return checked(await (pdf ? readPdf(new Uint8Array(await file.arrayBuffer()), file.name) : readImage(file, file.name)));
 }
@@ -126,7 +127,7 @@ export const deleteAccount = async (): Promise<void> => {};
 export const login = () => {};
 
 /** 分享码只有网站版有。 */
-const webOnly = async (): Promise<never> => { throw new Error('仅网站版支持分享码'); };
+const webOnly = async (): Promise<never> => { throw new Error(t`仅网站版支持分享码`); };
 export const getShare = (_id: string): Promise<ShareState> => webOnly();
 export const share = (_id: string): Promise<ShareState> => webOnly();
 export const stopShare = (_id: string): Promise<ShareState> => webOnly();
@@ -134,5 +135,5 @@ export const openCode = (_text: string): Promise<Ref> => webOnly();
 
 /** 只有云端版有课程库；本地版用文件或局域网链接分享。 */
 export const publish = async (_id: string, _on: boolean): Promise<void> => {
-  throw new Error('本地版不支持课程库');
+  throw new Error(t`本地版不支持课程库`);
 };

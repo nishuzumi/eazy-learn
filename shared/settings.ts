@@ -1,12 +1,13 @@
 import { z } from 'zod';
+import { t } from './i18n/index.ts';
 
 /** 用谁来对话和出题，都通过 Vercel AI SDK 的 harness 驱动。本地版专用，存在 data/settings.json。 */
 export const ENGINES = {
-  claude: { name: 'Claude Code', hint: '使用 claude 命令行的登录状态' },
-  codex: { name: 'Codex', hint: '使用 codex 的登录状态，或 OPENAI_API_KEY' },
-  opencode: { name: 'OpenCode', hint: '使用 opencode 的登录状态，或各服务商的 API Key 环境变量' },
-  pi: { name: 'Pi', hint: '使用 pi 的登录状态，或各服务商的 API Key 环境变量' },
-  custom: { name: '自定义', hint: '填写接口地址，支持 DeepSeek、Kimi、GLM、Ollama 等' },
+  claude: { name: 'Claude Code', get hint() { return t`使用 claude 命令行的登录状态`; } },
+  codex: { name: 'Codex', get hint() { return t`使用 codex 的登录状态，或 OPENAI_API_KEY`; } },
+  opencode: { name: 'OpenCode', get hint() { return t`使用 opencode 的登录状态，或各服务商的 API Key 环境变量`; } },
+  pi: { name: 'Pi', get hint() { return t`使用 pi 的登录状态，或各服务商的 API Key 环境变量`; } },
+  custom: { get name() { return t`自定义`; }, get hint() { return t`填写接口地址，支持 DeepSeek、Kimi、GLM、Ollama 等`; } },
 } as const;
 export type Engine = keyof typeof ENGINES;
 
@@ -15,7 +16,14 @@ export const PROTOCOLS = { 'openai-completions': 'OpenAI', 'anthropic-messages':
 export type Protocol = keyof typeof PROTOCOLS;
 
 /** 思考等级。default 就是不指定，由模型自己定。 */
-export const EFFORTS = { default: '模型默认', low: '低', medium: '中', high: '高', xhigh: '超高', max: '最高' } as const;
+export const EFFORTS = {
+  get default() { return t`模型默认`; },
+  get low() { return t`低`; },
+  get medium() { return t`中`; },
+  get high() { return t`高`; },
+  get xhigh() { return t`超高`; },
+  get max() { return t`最高`; },
+};
 export type Effort = keyof typeof EFFORTS;
 /** 自定义接口只有前三级通用，再高的多半不认。 */
 export const effortsOf = (engine: Engine): Effort[] => (Object.keys(EFFORTS) as Effort[]).filter(e => engine !== 'custom' || !['xhigh', 'max'].includes(e));
@@ -36,15 +44,17 @@ export type Role = 'write' | 'draw' | 'proof' | 'check';
 export const reviews = (role?: Role) => role === 'proof' || role === 'check';
 /** Claude Code 能选的模型。 */
 export const CLAUDE_MODELS = [
-  { id: 'claude-opus-5-6', name: 'Opus 5.6', hint: '质量最高，用量最多' },
-  { id: 'claude-sonnet-5-6', name: 'Sonnet 5.6', hint: '质量与用量均衡' },
-  { id: 'claude-haiku-5-5', name: 'Haiku 5.5', hint: '用量最少，质量较低' },
+  { id: 'claude-opus-5-6', name: 'Opus 5.6', get hint() { return t`质量最高，用量最多`; } },
+  { id: 'claude-sonnet-5-6', name: 'Sonnet 5.6', get hint() { return t`质量与用量均衡`; } },
+  { id: 'claude-haiku-5-5', name: 'Haiku 5.5', get hint() { return t`用量最少，质量较低`; } },
 ] as const;
 /** 这个角色实际用哪个模型、想多久。审题和核对图文用审核的，没填审核模型就用出题模型；其余都用出题的。 */
 export function forRole<S extends Settings>(s: S, role?: Role): S {
   if (!reviews(role)) return s;
   return { ...s, models: { ...s.models, [s.engine]: s.reviewers[s.engine] || s.models[s.engine] }, efforts: s.reviewEfforts };
 }
+/** 测试连接时问的一句。 */
+export const PING = { schema: z.object({ ok: z.boolean() }), instructions: '你在做连接测试。', prompt: '回复 ok 为 true。' };
 /** 测试连接时要试的角色：模型和思考等级都一样就只试一次。 */
 export function oneEach(s: Settings): Role[] {
   const r = forRole(s, 'proof'), e = s.engine;
@@ -82,8 +92,8 @@ export type SettingsView = Settings & { hasKey: boolean; /** 网站版：只能�
 /** 缺了什么；都齐了就是 null。 */
 export function settingsProblem(s: Settings): string | null {
   if (s.engine !== 'custom') return null;
-  return urlProblem(s.custom.baseUrl) ?? (s.models.custom ? null : '请选择或填写模型');
+  return urlProblem(s.custom.baseUrl) ?? (s.models.custom ? null : t`请选择或填写模型`);
 }
 
 export const urlProblem = (url: string): string | null =>
-  !url ? '请填写接口地址' : URL.canParse(url) && /^https?:\/\//i.test(url) ? null : '接口地址格式不正确';
+  !url ? t`请填写接口地址` : URL.canParse(url) && /^https?:\/\//i.test(url) ? null : t`接口地址格式不正确`;

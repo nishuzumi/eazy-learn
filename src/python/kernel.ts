@@ -1,5 +1,6 @@
 import steps from './steps.py?raw';
 import worker from './worker.js?raw';
+import { lang } from '../../shared/i18n/index.ts';
 
 /**
  * 在浏览器里跑 Python（Pyodide）。课程可能是别人分享的，代码不可信，所以放在 sandbox 的 iframe 里：
@@ -77,7 +78,7 @@ export class Block {
     if (this.at?.kernel === k) return null;
     await k.ready;
     const session = ++last;
-    const opened: Opened = await send(k, { type: 'open', session, code: this.code, before: this.before, modules });
+    const opened: Opened = await send(k, { type: 'open', session, code: this.code, before: this.before, modules, lang: lang() });
     for (let n = 0; n < done; n++) await send(k, { type: 'step', session, n });
     this.at = { kernel: k, session };
     return opened;

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { figureProblem } from './figure.ts';
+import { t } from './i18n/index.ts';
 
 /**
  * 课程文件格式（v1）。这就是「可保存、可分享」的东西：
@@ -151,8 +152,13 @@ export type InLesson = { visit: string; name: string; level: number; again: numb
 /** focus 是在说哪个知识点；有 lesson 的是上课时问的。 */
 export type Message = { role: 'user' | 'agent'; text: string; focus?: string; lesson?: InLesson; /** 这条消息改编出的子本的 id。 */ course?: string };
 
-/** 给学习者看的步骤名：讲解，或第几题。 */
+/** 步骤名：讲解，或第几题。存进对话，也会随对话给模型看，所以总是中文；显示时用 labelText。 */
 export const stepLabel = (steps: Step[], i: number) => (steps[i].kind === 'card' ? '讲解' : `第 ${steps.slice(0, i + 1).filter(s => s.kind !== 'card').length} 题`);
+/** 把 stepLabel 写成当前语言。 */
+export const labelText = (label: string): string => {
+  const n = /^第 (\d+) 题$/.exec(label)?.[1];
+  return n ? t`第 ${n} 题` : label === '讲解' ? t`讲解` : label;
+};
 /** 界面打开的一次学习。mine 为假时是别人的课：能学，不能改，也看不到对话。thinking 非空表示 agent 正在忙什么。 */
 export type Session = { course: Course; mine: boolean; published?: boolean; chat: Message[]; thinking: string | null };
 export type Listed = Course & { mine: boolean; /** 凭分享码打开的。 */ joined?: boolean; /** 自己的课，分享码有效。 */ shared?: boolean };
@@ -212,34 +218,34 @@ const closeMarks = (text: string): string => text.replace(/`([^`]+)`|\*\*([^*]+)
 });
 export const blanks = (text: string) => text.split('___').length - 1;
 
-/** 模型偶尔会出「无解」的题。返回 null 表示没问题，否则返回原因。 */
+/** 模型偶尔会出「无解」的题。返回 null 表示没问题，否则返回给人看的原因。 */
 export function stepProblem(s: Step): string | null {
   switch (s.kind) {
     case 'card':
-      return s.body.trim() ? null : '卡片正文为空';
+      return s.body.trim() ? null : t`卡片正文为空`;
     case 'choice':
-      if (s.options.length < 2 || new Set(s.options).size !== s.options.length) return '选项过少或重复';
-      return Number.isInteger(s.answer) && s.answer >= 0 && s.answer < s.options.length ? null : '答案下标越界';
+      if (s.options.length < 2 || new Set(s.options).size !== s.options.length) return t`选项过少或重复`;
+      return Number.isInteger(s.answer) && s.answer >= 0 && s.answer < s.options.length ? null : t`答案下标越界`;
     case 'judge':
-      return s.statement.trim() ? null : '陈述为空';
+      return s.statement.trim() ? null : t`陈述为空`;
     case 'cloze': {
-      if (!s.answers.length || blanks(s.text) !== s.answers.length) return '空的数量与答案不一致';
+      if (!s.answers.length || blanks(s.text) !== s.answers.length) return t`空的数量与答案不一致`;
       // 空挖在 $公式$ 中间时，两边都不成式子
-      if (s.text.split('$').length % 2 && s.text.split('___').some(t => t.split('$').length % 2 === 0)) return '空挖在公式里面';
-      return s.distractors.some(d => s.answers.includes(d)) ? '干扰词与答案重复' : null;
+      if (s.text.split('$').length % 2 && s.text.split('___').some(t => t.split('$').length % 2 === 0)) return t`空挖在公式里面`;
+      return s.distractors.some(d => s.answers.includes(d)) ? t`干扰词与答案重复` : null;
     }
     case 'match':
-      if (s.pairs.length < 2) return '配对过少';
+      if (s.pairs.length < 2) return t`配对过少`;
       return new Set(s.pairs.map(p => p.left)).size === s.pairs.length &&
         new Set(s.pairs.map(p => p.right)).size === s.pairs.length
         ? null
-        : '配对有歧义';
+        : t`配对有歧义`;
     case 'order':
-      return s.items.length >= 2 && new Set(s.items).size === s.items.length ? null : '步骤过少或重复';
+      return s.items.length >= 2 && new Set(s.items).size === s.items.length ? null : t`步骤过少或重复`;
     case 'slider':
       return s.step > 0 && s.max > s.min && s.answer >= s.min && s.answer <= s.max && s.tolerance >= 0
         ? null
-        : '数值范围不合法';
+        : t`数值范围不合法`;
   }
 }
 
@@ -264,27 +270,39 @@ export function cleanPrereqs(modules: Module[]): Module[] {
   }));
 }
 
-/** 把一道题写成能直接读的文字。顺序和配对题打乱后再列，免得选项就是答案。 */
-export function readable(s: Exclude<Step, { kind: 'card' }>): { ask: string; options?: string[]; answer: string } {
+/** readable 里程序加的字。给模型的总是中文，给人看的跟界面语言。 */
+const PLAIN = {
+  judge: (x: string) => `判断：${x}`, right: '对', wrong: '错', list: '、', pairs: '；',
+  within: (answer: string, off: number) => `${answer}（误差 ${off} 以内都算对）`,
+};
+const shown = (): typeof PLAIN => ({
+  judge: x => t`判断：${x}`, right: t`对`, wrong: t`错`, list: t`、`, pairs: t`；`,
+  within: (answer, off) => t`${answer}（误差 ${off} 以内都算对）`,
+});
+type Readable = { ask: string; options?: string[]; answer: string };
+/** 同 readable，界面上显示用。 */
+export const readableHere = (s: Exercise): Readable => readable(s, shown());
+/** 把一道题写成能直接读的文字，放进提示词。顺序和配对题打乱后再列，免得选项就是答案。 */
+export function readable(s: Exercise, say = PLAIN): Readable {
   const sorted = (a: string[]) => [...a].sort((x, y) => x.localeCompare(y, 'zh'));
   switch (s.kind) {
     case 'choice': return { ask: s.prompt, options: s.options, answer: s.options[s.answer] };
-    case 'judge': return { ask: `判断：${s.statement}`, answer: s.answer ? '对' : '错' };
-    case 'cloze': return { ask: s.text.replaceAll('___', '＿＿＿'), options: sorted([...s.answers, ...s.distractors]), answer: s.answers.join('、') };
-    case 'match': return { ask: s.prompt, options: [...s.pairs.map(p => p.left), ...sorted(s.pairs.map(p => p.right))], answer: s.pairs.map(p => `${p.left} → ${p.right}`).join('；') };
+    case 'judge': return { ask: say.judge(s.statement), answer: s.answer ? say.right : say.wrong };
+    case 'cloze': return { ask: s.text.replaceAll('___', '＿＿＿'), options: sorted([...s.answers, ...s.distractors]), answer: s.answers.join(say.list) };
+    case 'match': return { ask: s.prompt, options: [...s.pairs.map(p => p.left), ...sorted(s.pairs.map(p => p.right))], answer: s.pairs.map(p => `${p.left} → ${p.right}`).join(say.pairs) };
     case 'order': return { ask: s.prompt, options: sorted(s.items), answer: s.items.join(' → ') };
-    case 'slider': return { ask: s.prompt, answer: `${s.answer}${s.unit}${s.tolerance ? `（误差 ${s.tolerance} 以内都算对）` : ''}` };
+    case 'slider': return { ask: s.prompt, answer: s.tolerance ? say.within(`${s.answer}${s.unit}`, s.tolerance) : `${s.answer}${s.unit}` };
   }
 }
 
 /** 每个知识点分三级。第 1 级就是课程自带的 lesson；后两级在学习者点开时才出题，各存各的，不进课程文件。 */
 export const LEVELS = [
-  { name: '初级', hint: '讲解与基础练习' },
-  { name: '中级', hint: '应用练习' },
-  { name: '高级', hint: '综合练习' },
+  { get name() { return t`初级`; }, get hint() { return t`讲解与基础练习`; } },
+  { get name() { return t`中级`; }, get hint() { return t`应用练习`; } },
+  { get name() { return t`高级`; }, get hint() { return t`综合练习`; } },
 ] as const;
 /** 给人看的等级名，如「中级」「中级 重考」。 */
-export const levelName = (level: number, again?: unknown) => `${LEVELS[level - 1].name}${again ? ' 重考' : ''}`;
+export const levelName = (level: number, again?: unknown) => (again ? t`${LEVELS[level - 1].name} 重考` : LEVELS[level - 1].name);
 /** 及格线：首次答对率到这个数才过级。 */
 export const PASS = 80;
 /** 没过的那一级接下来考哪套：第 n 次重考，missed 是上一套里答错的题号。 */

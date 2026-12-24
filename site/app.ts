@@ -1,3 +1,4 @@
+import { withLang } from '../server/lang.ts';
 import { betterAuth } from 'better-auth';
 import { getMigrations } from 'better-auth/db/migration';
 import { magicLink } from 'better-auth/plugins';
@@ -5,6 +6,7 @@ import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { sql, Kysely, type Dialect } from 'kysely';
 import { allConcepts, Course, finished, levelId, masterOf, outlineOf, type MoreLevels } from '../shared/course.ts';
+import { t } from '../shared/i18n/index.ts';
 import { PLUGINS } from '../shared/plugins.ts';
 import { newCode, readCode } from '../shared/share.ts';
 
@@ -109,6 +111,7 @@ export function createSite({ dialect, url, secret, github, google, sendLink, ipH
   }
 
   const app = new Hono<{ Variables: { uid: string; email: string } }>();
+  app.use('*', withLang);
   app.on(['GET', 'POST'], '/api/auth/*', c => auth.handler(c.req.raw));
   /** 平台用它判断新版本能不能接流量。 */
   app.get('/api/health', async c => { await sql`select 1`.execute(db); return c.json({ ok: true }); });
@@ -127,11 +130,11 @@ export function createSite({ dialect, url, secret, github, google, sendLink, ipH
   });
   app.put('/api/plugins/:id', async c => {
     // 强制 JSON 会触发跨域预检，挡住别的网站借管理员的登录状态来改
-    if (!c.req.header('content-type')?.startsWith('application/json')) return c.json({ error: '需要 JSON' }, 415);
-    if (!(await isAdmin(c))) return c.json({ error: '仅管理员可安装插件' }, 403);
+    if (!c.req.header('content-type')?.startsWith('application/json')) return c.json({ error: t`需要 JSON` }, 415);
+    if (!(await isAdmin(c))) return c.json({ error: t`仅管理员可安装插件` }, 403);
     const id = c.req.param('id');
     const { on } = await c.req.json().catch(() => ({})) as { on?: unknown };
-    if (typeof on !== 'boolean' || !PLUGINS.some(p => p.id === id)) return c.json({ error: '插件不存在' }, 400);
+    if (typeof on !== 'boolean' || !PLUGINS.some(p => p.id === id)) return c.json({ error: t`插件不存在` }, 400);
     if (on) await db.insertInto('plugins').values({ id }).onConflict(oc => oc.doNothing()).execute();
     else await db.deleteFrom('plugins').where('id', '=', id).execute();
     return c.json({ installed: await installed() });
@@ -142,7 +145,7 @@ export function createSite({ dialect, url, secret, github, google, sendLink, ipH
     c.header('cache-control', 'no-store');
     const who = c.req.header(ipHeader)?.split(',')[0].trim() || 'unknown';
     const recent = await db.selectFrom('misses').where('who', '=', who).where('at', '>', sql`now() - interval '1 minute'`).select('n').executeTakeFirst();
-    if (recent && recent.n >= MISS_MAX) return c.json({ error: '操作过于频繁，请 1 分钟后再试' }, 429);
+    if (recent && recent.n >= MISS_MAX) return c.json({ error: t`操作过于频繁，请 1 分钟后再试` }, 429);
     const code = readCode(c.req.param('code'));
     const row = code && await db.selectFrom('shares').where('code', '=', code).select('data').executeTakeFirst();
     if (row) return c.json({ course: JSON.parse(row.data) as Course });
@@ -150,14 +153,14 @@ export function createSite({ dialect, url, secret, github, google, sendLink, ipH
     await sql`insert into misses (who, at, n) values (${who}, now(), 1) on conflict (who) do update set
       n = case when misses.at < now() - interval '1 minute' then 1 else misses.n + 1 end,
       at = case when misses.at < now() - interval '1 minute' then now() else misses.at end`.execute(db);
-    return c.json({ error: '分享码不存在或已停用' }, 404);
+    return c.json({ error: t`分享码不存在或已停用` }, 404);
   });
 
   // 以下只碰登录者自己的数据：用户 id 只从登录状态里取，不看请求里写了什么
   const mine: MiddlewareHandler<{ Variables: { uid: string; email: string } }> = async (c, next) => {
-    if (c.req.method !== 'GET' && !c.req.header('content-type')?.startsWith('application/json')) return c.json({ error: '需要 JSON' }, 415);
+    if (c.req.method !== 'GET' && !c.req.header('content-type')?.startsWith('application/json')) return c.json({ error: t`需要 JSON` }, 415);
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
-    if (!session) return c.json({ error: '登录已过期，请重新登录' }, 401);
+    if (!session) return c.json({ error: t`登录已过期，请重新登录` }, 401);
     c.set('uid', session.user.id);
     c.set('email', session.user.email);
     c.header('cache-control', 'no-store');
@@ -174,8 +177,8 @@ export function createSite({ dialect, url, secret, github, google, sendLink, ipH
 
   app.use('/api/share/*', mine);
   app.use('/api/docs/*', mine, async (c, next) => {
-    if (!KINDS.includes(c.req.path.split('/')[3])) return c.json({ error: '数据类型不存在' }, 404);
-    if ((c.req.param('id') ?? c.req.path.split('/')[4] ?? '').length > 300) return c.json({ error: '名称过长' }, 400);
+    if (!KINDS.includes(c.req.path.split('/')[3])) return c.json({ error: t`数据类型不存在` }, 404);
+    if ((c.req.param('id') ?? c.req.path.split('/')[4] ?? '').length > 300) return c.json({ error: t`名称过长` }, 400);
     await next();
   });
 
@@ -210,7 +213,7 @@ export function createSite({ dialect, url, secret, github, google, sendLink, ipH
   app.post('/api/share/:id', async c => {
     const id = c.req.param('id');
     const data = await forOthers(c.var.uid, id);
-    if (!data) return c.json({ error: '知识图生成后可分享' }, 409);
+    if (!data) return c.json({ error: t`知识图生成后可分享` }, 409);
     for (let i = 0; ; i++) {
       try {
         const { code } = await db.insertInto('shares').values({ code: newCode(), user_id: c.var.uid, course_id: id, data })
@@ -247,17 +250,17 @@ export function createSite({ dialect, url, secret, github, google, sendLink, ipH
   });
 
   /** 带了 rev 就只在没人改过时才写；被改过就回 409 和最新的，由浏览器合并后再写。 */
-  app.put('/api/docs/:kind/:id', bodyLimit({ maxSize: DOC_MAX, onError: c => c.json({ error: '内容超出大小限制' }, 413) }), async c => {
+  app.put('/api/docs/:kind/:id', bodyLimit({ maxSize: DOC_MAX, onError: c => c.json({ error: t`内容超出大小限制` }, 413) }), async c => {
     const { kind, id } = c.req.param();
     const body = await c.req.json().catch(() => null) as { data?: unknown; rev?: number } | null;
-    if (!body?.data || typeof body.data !== 'object') return c.json({ error: '内容格式错误' }, 400);
+    if (!body?.data || typeof body.data !== 'object') return c.json({ error: t`内容格式错误` }, 400);
     const data = JSON.stringify(body.data);
     const bytes = Buffer.byteLength(data);
     const uid = c.var.uid;
     const { used } = await db.selectFrom('docs').where('user_id', '=', uid)
       .where(eb => eb.not(eb.and([eb('kind', '=', kind), eb('id', '=', id)])))
       .select(eb => eb.fn.coalesce(eb.fn.sum<string>('bytes'), sql<string>`0`).as('used')).executeTakeFirstOrThrow();
-    if (Number(used) + bytes > USER_MAX) return c.json({ error: '存储空间不足，请删除部分课程' }, 413);
+    if (Number(used) + bytes > USER_MAX) return c.json({ error: t`存储空间不足，请删除部分课程` }, 413);
     const { rev } = body;
     const saved = await db.insertInto('docs').values({ user_id: uid, kind, id, data, bytes, rev: 1 })
       .onConflict(oc => {
@@ -267,7 +270,7 @@ export function createSite({ dialect, url, secret, github, google, sendLink, ipH
       .returning('rev').executeTakeFirst();
     if (saved) return c.json({ rev: saved.rev });
     const now = await db.selectFrom('docs').where('user_id', '=', uid).where('kind', '=', kind).where('id', '=', id).select(['data', 'rev']).executeTakeFirst();
-    return c.json({ error: '数据已被更新', data: now ? JSON.parse(now.data) : null, rev: now?.rev ?? 0 }, 409);
+    return c.json({ error: t`数据已被更新`, data: now ? JSON.parse(now.data) : null, rev: now?.rev ?? 0 }, 409);
   });
 
   app.delete('/api/docs/:kind/:id', async c => {
@@ -278,7 +281,7 @@ export function createSite({ dialect, url, secret, github, google, sendLink, ipH
     return c.json({ ok: true });
   });
 
-  app.all('/api/*', c => c.json({ error: '接口不存在' }, 404));
-  app.onError((e, c) => { console.error(e); return c.json({ error: '服务器错误，请稍后再试' }, 500); });
+  app.all('/api/*', c => c.json({ error: t`接口不存在` }, 404));
+  app.onError((e, c) => { console.error(e); return c.json({ error: t`服务器错误，请稍后再试` }, 500); });
   return { app, auth, db, migrate, sweep };
 }

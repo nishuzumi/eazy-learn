@@ -2,6 +2,7 @@ import '@xyflow/react/dist/style.css';
 import { Background, Controls, Panel, ReactFlow, ReactFlowProvider, useReactFlow, type Node, type NodeProps } from '@xyflow/react';
 import { useEffect, useMemo, useState } from 'react';
 import { allConcepts, type Course } from '../shared/course.ts';
+import { t } from '../shared/i18n/index.ts';
 import { draw, homes, place, type Box, type Drawing } from './layout.ts';
 import { Rich } from './Rich.tsx';
 import { Badge } from './Levels.tsx';
@@ -72,8 +73,8 @@ function Flow({ course, selected, onSelect }: { course: Course; selected: string
 
   // 展开关键词、agent 改了图：重新适配视野。
   useEffect(() => {
-    const t = setTimeout(() => void flow.fitView({ ...FIT, duration: 350 }), 60);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => void flow.fitView({ ...FIT, duration: 350 }), 60);
+    return () => clearTimeout(timer);
   }, [shape, keywords]);
 
   // 详情卡会盖住画布一角：把选中的节点挪到没被盖住的地方。
@@ -120,7 +121,7 @@ function Flow({ course, selected, onSelect }: { course: Course; selected: string
         id: c.id, type: 'concept', position: { x: b.x, y: b.y }, width: b.width, height: b.height, 
         data: {
           label: c.name, state: fruitState(progress, course, c), level: levelsOf(progress.marks[course.id]?.[c.id]).length, look,
-          color: chapter.get(c.id)!, keywords: keywords ? c.keywords.map(k => k.term).join('、') : '',
+          color: chapter.get(c.id)!, keywords: keywords ? c.keywords.map(k => k.term).join(t`、`) : '',
         } satisfies ConceptData,
       };
     })];
@@ -135,9 +136,9 @@ function Flow({ course, selected, onSelect }: { course: Course; selected: string
       <Background gap={22} size={1.6} />
       <Controls showInteractive={false} position="bottom-left" />
       <Panel position="top-left" className="legend">
-        <Button variant="outline" size="sm" aria-pressed={keywords} onClick={() => setKeywords(!keywords)}>关键词</Button>
-        {Object.keys(moved).length > 0 && <Button variant="outline" size="sm" onClick={() => { setMoved({}); keep(spot, {}); }}>恢复排列</Button>}
-        <span>箭头表示学习顺序，可拖动节点</span>
+        <Button variant="outline" size="sm" aria-pressed={keywords} onClick={() => setKeywords(!keywords)}>{t`关键词`}</Button>
+        {Object.keys(moved).length > 0 && <Button variant="outline" size="sm" onClick={() => { setMoved({}); keep(spot, {}); }}>{t`恢复排列`}</Button>}
+        <span>{t`箭头表示学习顺序，可拖动节点`}</span>
       </Panel>
     </ReactFlow>
   );

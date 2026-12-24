@@ -1,3 +1,5 @@
+import { t } from './i18n/index.ts';
+
 /**
  * 插件：给课程代码增加能用的库。只有这里列出的官方插件，模型和课程文件都不能自己添加。
  * 装没装由管理员决定，记在服务器上，对所有人生效；一门课出题时用不用，记在课程的 plugins 里。
@@ -15,7 +17,7 @@ export type Plugin = {
   modules: string[];
 };
 export const PLUGINS: readonly Plugin[] = [
-  { id: 'numpy', name: 'NumPy', about: '矩阵和向量运算', when: '课程代码要反复做矩阵、向量或大批数值运算', how: 'NumPy（写 import numpy as np），只在矩阵、向量运算时用，标准库写得清楚就不用', modules: ['numpy'] },
+  { id: 'numpy', name: 'NumPy', get about() { return t`矩阵和向量运算`; }, when: '课程代码要反复做矩阵、向量或大批数值运算', how: 'NumPy（写 import numpy as np），只在矩阵、向量运算时用，标准库写得清楚就不用', modules: ['numpy'] },
 ];
 
 /** 课程建议用的插件。use 没有值表示还没问过学习者。 */

@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type ClipboardEvent, type ReactNode } from 'react';
-import { levelName, type Message } from '../shared/course.ts';
+import { labelText, levelName, type Message } from '../shared/course.ts';
+import { lang, t } from '../shared/i18n/index.ts';
 import { Fruit } from './Fruit.tsx';
 import { Rich } from './Rich.tsx';
 import { ArrowUp } from 'lucide-react';
@@ -56,7 +57,7 @@ export function Composer({ placeholder, disabled, locked, autoFocus, temporary, 
           }
         }} />
       {tools}
-      <Button size="icon" className="send" aria-label="发送" disabled={off}><ArrowUp strokeWidth={3} /></Button>
+      <Button size="icon" className="send" aria-label={t`发送`} disabled={off}><ArrowUp strokeWidth={3} /></Button>
       {error && <p className="error" role="alert">{error}</p>}
     </form>
   );
@@ -69,9 +70,9 @@ function Bubble({ m, about }: { m: Message; about?: string }) {
     <div className={`msg ${m.role}`}>
       {m.role === 'agent' && <Fruit state="done" size={26} />}
       <div>
-        {about && <small>关于「{about}」</small>}
+        {about && <small>{t`关于「${about}」`}</small>}
         {m.text.split(/\n+/).map((p, k) => <p key={k}><Rich text={p} /></p>)}
-        {m.course && <Button variant="outline" size="sm" className="mt-2 w-fit" onClick={() => { location.hash = `c-${m.course}`; }}>打开子本</Button>}
+        {m.course && <Button variant="outline" size="sm" className="mt-2 w-fit" onClick={() => { location.hash = `c-${m.course}`; }}>{t`打开子本`}</Button>}
       </div>
     </div>
   );
@@ -80,15 +81,17 @@ function Bubble({ m, about }: { m: Message; about?: string }) {
 /** 上课时的问答，换一题就隔开。 */
 export const Talk = ({ chat }: { chat: Message[] }) => chat.map((m, i) => (
   <Fragment key={i}>
-    {m.lesson && m.lesson.label !== chat[i - 1]?.lesson?.label && <p className="at">{m.lesson.label}</p>}
+    {m.lesson && m.lesson.label !== chat[i - 1]?.lesson?.label && <p className="at">{labelText(m.lesson.label)}</p>}
     <Bubble m={m} />
   </Fragment>
 ));
 
 const when = (time: number) => {
   const d = new Date(time);
-  const clock = d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
-  return `${d.toDateString() === new Date().toDateString() ? '今天' : `${d.getMonth() + 1} 月 ${d.getDate()} 日`} ${clock}`;
+  const zh = lang() === 'zh';
+  const clock = zh ? d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }) : d.toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' });
+  const month = zh ? d.getMonth() + 1 : d.toLocaleDateString('en', { month: 'short' });
+  return `${d.toDateString() === new Date().toDateString() ? t`今天` : t`${month} 月 ${d.getDate()} 日`} ${clock}`;
 };
 const asked = (chat: Message[]) => chat.filter(m => m.role === 'user').length;
 
@@ -110,7 +113,7 @@ export function Visit({ chat, nameOf }: { chat: Message[]; nameOf: NameOf }) {
   const { name, level, again, time } = chat[0].lesson!;
   return (
     <details className="visit">
-      <summary><b>{nameOf(chat[0].focus!) ?? name}</b> {levelName(level, again)}<small>{asked(chat)} 个提问，{when(time)}</small></summary>
+      <summary><b>{nameOf(chat[0].focus!) ?? name}</b> {levelName(level, again)}<small>{t`${asked(chat)} 个提问，${when(time)}`}</small></summary>
       <div><Talk chat={chat} /></div>
     </details>
   );
@@ -124,9 +127,9 @@ export function History({ chat, concept, nameOf }: { chat: Message[]; concept: s
   if (!visits.length && !onMap.length) return null;
   return (
     <>
-      <h3>提问记录</h3>
+      <h3>{t`提问记录`}</h3>
       <div className="history">
-        {onMap.length > 0 && <details className="visit"><summary><b>课程对话</b><small>{asked(onMap)} 个提问</small></summary><div>{onMap.map((m, i) => <Bubble key={i} m={m} />)}</div></details>}
+        {onMap.length > 0 && <details className="visit"><summary><b>{t`课程对话`}</b><small>{t`${asked(onMap)} 个提问`}</small></summary><div>{onMap.map((m, i) => <Bubble key={i} m={m} />)}</div></details>}
         {visits.map(v => <Visit key={v[0].lesson!.visit} chat={v} nameOf={nameOf} />)}
       </div>
     </>

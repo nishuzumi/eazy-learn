@@ -3,6 +3,7 @@ import { request as http, type IncomingMessage } from 'node:http';
 import { request as https } from 'node:https';
 import { BlockList, isIP, type LookupFunction } from 'node:net';
 import { brotliDecompressSync, gunzipSync, inflateSync } from 'node:zlib';
+import { lang, t } from '../shared/i18n/index.ts';
 import type { Fetched } from '../shared/source.ts';
 import { readHtml, readText } from './html.ts';
 
@@ -34,13 +35,13 @@ type Resolve = (host: string) => Promise<{ address: string; family: number }[]>;
 export type Net = { resolve: Resolve; allowed: (ip: string) => boolean };
 const NET: Net = { resolve: host => lookup(host, { all: true }), allowed: isPublic };
 
-const REFUSED = '无法访问该网址，仅支持公开网页';
+const refused = () => t`无法访问该网址，仅支持公开网页`;
 /** 解析并检查地址，返回可以连的那一个。有一个不是公网的就拒绝。 */
 async function target(url: URL, { resolve, allowed }: Net) {
-  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('网址格式不正确');
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error(t`网址格式不正确`);
   const host = url.hostname.replace(/^\[|\]$/g, '');
-  const found = isIP(host) ? [{ address: host, family: isIP(host) }] : await resolve(host).catch(() => { throw new Error('网址不存在，请检查后重试'); });
-  if (!found.length || !found.every(a => allowed(a.address))) throw new Error(REFUSED);
+  const found = isIP(host) ? [{ address: host, family: isIP(host) }] : await resolve(host).catch(() => { throw new Error(t`网址不存在，请检查后重试`); });
+  if (!found.length || !found.every(a => allowed(a.address))) throw new Error(refused());
   return found[0];
 }
 
@@ -51,13 +52,13 @@ async function open(url: URL, net: Net, signal: AbortSignal): Promise<IncomingMe
   return new Promise((ok, fail) => {
     (url.protocol === 'https:' ? https : http)(url, {
       agent: false, signal, lookup: pinned,
-      headers: { 'user-agent': 'Mozilla/5.0 (compatible; course-reader)', accept: 'text/html,application/xhtml+xml,text/plain,application/pdf;q=0.9', 'accept-language': 'zh-CN,zh;q=0.9,en;q=0.8', 'accept-encoding': 'gzip, deflate, br' },
+      headers: { 'user-agent': 'Mozilla/5.0 (compatible; course-reader)', accept: 'text/html,application/xhtml+xml,text/plain,application/pdf;q=0.9', 'accept-language': lang() === 'zh' ? 'zh-CN,zh;q=0.9,en;q=0.8' : 'en,zh-CN;q=0.5,zh;q=0.4', 'accept-encoding': 'gzip, deflate, br' },
     }, ok).on('error', fail).end();
   });
 }
 
 async function body(res: IncomingMessage, max: number): Promise<Buffer> {
-  const big = new Error(`内容过大，最多 ${Math.round(max / 1024 / 1024)} MB`);
+  const big = new Error(t`内容过大，最多 ${Math.round(max / 1024 / 1024)} MB`);
   if (Number(res.headers['content-length']) > max) throw big;
   const chunks: Buffer[] = [];
   let size = 0;
@@ -71,7 +72,7 @@ async function body(res: IncomingMessage, max: number): Promise<Buffer> {
   try {
     return unzip(raw, { maxOutputLength: max });
   } catch (e) {
-    throw (e as NodeJS.ErrnoException).code === 'ERR_BUFFER_TOO_LARGE' ? big : new Error('网页内容无法读取');
+    throw (e as NodeJS.ErrnoException).code === 'ERR_BUFFER_TOO_LARGE' ? big : new Error(t`网页内容无法读取`);
   }
 }
 
@@ -84,7 +85,7 @@ function decode(raw: Buffer, type: string): string {
 export async function fetchPage(address: string, net: Net = NET): Promise<Fetched> {
   const typed = address.trim();
   let url = URL.parse(/^[a-z][a-z\d+.-]*:/i.test(typed) && !/^[\w.-]+:\d+(\/|$)/.test(typed) ? typed : `https://${typed}`);
-  if (!url) throw new Error('网址格式不正确');
+  if (!url) throw new Error(t`网址格式不正确`);
   const signal = AbortSignal.timeout(TIMEOUT);
   try {
     for (let hop = 0; hop <= MAX_HOPS; hop++) {
@@ -93,26 +94,26 @@ export async function fetchPage(address: string, net: Net = NET): Promise<Fetche
         const status = res.statusCode ?? 0;
         if (status >= 300 && status < 400 && res.headers.location) {
           url = URL.parse(res.headers.location, url);
-          if (!url) throw new Error(REFUSED);
+          if (!url) throw new Error(refused());
           continue;
         }
-        if (status !== 200) throw new Error(status === 401 || status === 403 ? '该网页拒绝访问，可保存为 PDF 后添加' : status === 404 ? '网页不存在，请检查网址' : `网页返回错误（${status}）`);
+        if (status !== 200) throw new Error(status === 401 || status === 403 ? t`该网页拒绝访问，可保存为 PDF 后添加` : status === 404 ? t`网页不存在，请检查网址` : t`网页返回错误（${status}）`);
         url.hash = '';
         const type = (res.headers['content-type'] ?? 'text/html').toLowerCase();
         const name = decodeURIComponent(/[^/]*$/.exec(url.pathname)![0].replace(/%(?![\da-f]{2})/gi, '%25')).slice(0, 200) || url.hostname;
         if (type.startsWith('application/pdf')) return { pdf: (await body(res, MAX_BYTES)).toString('base64'), name, url: url.href };
         if (/^(text\/html|application\/xhtml\+xml)/.test(type)) return { doc: { ...readHtml(decode(await body(res, MAX_HTML), type), url.hostname), kind: 'web', url: url.href } };
         if (/^text\/(plain|markdown)/.test(type)) return { doc: { name, kind: 'web', url: url.href, parts: readText(decode(await body(res, MAX_HTML), type), name) } };
-        throw new Error('仅支持网页、纯文本和 PDF 网址');
+        throw new Error(t`仅支持网页、纯文本和 PDF 网址`);
       } finally {
         res.destroy();
       }
     }
-    throw new Error('网页跳转次数过多');
+    throw new Error(t`网页跳转次数过多`);
   } catch (e) {
-    if (signal.aborted) throw new Error('网页打开超时，请稍后重试');
+    if (signal.aborted) throw new Error(t`网页打开超时，请稍后重试`);
     // 我们自己写的提示没有 code，系统和网络错误才有
-    if ((e as NodeJS.ErrnoException).code) { console.warn(`没有打开 ${url?.hostname}:`, e); throw new Error('网页打开失败，请稍后重试'); }
+    if ((e as NodeJS.ErrnoException).code) { console.warn(`没有打开 ${url?.hostname}:`, e); throw new Error(t`网页打开失败，请稍后重试`); }
     throw e;
   }
 }

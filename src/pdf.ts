@@ -4,6 +4,7 @@
  */
 import * as pdfjs from 'pdfjs-dist';
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { t } from '../shared/i18n/index.ts';
 import { pageText, unreadable } from '../shared/pages.ts';
 import { MAX_IMAGES, type Doc, type Picture } from '../shared/source.ts';
 
@@ -34,12 +35,13 @@ function plain(paint: CanvasRenderingContext2D, { width, height }: HTMLCanvasEle
 export async function readPdf(data: Uint8Array<ArrayBuffer>, name: string, url?: string): Promise<Doc> {
   const task = pdfjs.getDocument({ data, cMapUrl: `${FILES}cmaps/`, standardFontDataUrl: `${FILES}standard_fonts/`, wasmUrl: `${FILES}wasm/`, iccUrl: `${FILES}iccs/` });
   try {
-    const pdf = await task.promise.catch((e: Error) => { throw new Error(e.name === 'PasswordException' ? 'PDF 已加密，请解除密码后添加' : 'PDF 无法读取，文件可能已损坏'); });
-    if (pdf.numPages > 1000) throw new Error('PDF 最多 1000 页，请拆分后添加');
+    const pdf = await task.promise.catch((e: Error) => { throw new Error(e.name === 'PasswordException' ? t`PDF 已加密，请解除密码后添加` : t`PDF 无法读取，文件可能已损坏`); });
+    if (pdf.numPages > 1000) throw new Error(t`PDF 最多 1000 页，请拆分后添加`);
     const parts: Doc['parts'] = [];
     let scanned = 0;
     for (let n = 1; n <= pdf.numPages; n++) {
       const page = await pdf.getPage(n);
+      // 存进资料的出处，cited() 按这个写法认页码，不翻译
       const at = `第 ${n} 页`;
       const text = pageText((await page.getTextContent()).items);
       if (!unreadable(text)) parts.push({ at, text });
@@ -49,13 +51,13 @@ export async function readPdf(data: Uint8Array<ArrayBuffer>, name: string, url?:
         const { canvas, paint } = sheet(viewport.width, viewport.height);
         await page.render({ canvas, canvasContext: paint, viewport }).promise;
         if (!plain(paint, canvas)) {
-          if (++scanned > MAX_IMAGES) throw new Error(`扫描页最多 ${MAX_IMAGES} 页，请拆分后添加`);
+          if (++scanned > MAX_IMAGES) throw new Error(t`扫描页最多 ${MAX_IMAGES} 页，请拆分后添加`);
           parts.push({ at, text: '', image: toPicture(canvas) });
         }
       }
       page.cleanup();
     }
-    if (!parts.length) throw new Error('PDF 中没有可读取的内容');
+    if (!parts.length) throw new Error(t`PDF 中没有可读取的内容`);
     return { name, kind: 'pdf', ...(url && { url }), parts };
   } finally {
     await task.destroy();
@@ -64,7 +66,7 @@ export async function readPdf(data: Uint8Array<ArrayBuffer>, name: string, url?:
 
 /** 缩小并重新编码，顺便去掉照片里的拍摄地点等信息。 */
 export async function readImage(file: Blob, name: string): Promise<Doc> {
-  const bitmap = await createImageBitmap(file).catch(() => { throw new Error('图片无法读取，请使用 JPG、PNG 或 WebP'); });
+  const bitmap = await createImageBitmap(file).catch(() => { throw new Error(t`图片无法读取，请使用 JPG、PNG 或 WebP`); });
   const scale = Math.min(1, EDGE / Math.max(bitmap.width, bitmap.height));
   const { canvas, paint } = sheet(bitmap.width * scale, bitmap.height * scale);
   paint.drawImage(bitmap, 0, 0, canvas.width, canvas.height);

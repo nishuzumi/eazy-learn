@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { allConcepts, LEVELS, PASS, type Again, type Concept, type Course } from '../shared/course.ts';
+import { t } from '../shared/i18n/index.ts';
 
 /** 学习进度和课程文件分开，所以分享课程不会带上进度。浏览器里留一份，再同步到本机文件（本地版）或学习者自己的私有数据（云端版）。 */
 /** levels：每一级最好的首次答对率，学到第几级就有几项；accuracy 是它们的平均。
@@ -11,6 +12,7 @@ export type Memory = { at: number; h: number };
 export type Store = { marks: Record<string, Record<string, Mark>>; again?: Record<string, Record<string, Again>>; memory?: Record<string, Record<string, Memory>>; xp: number; days: string[] };
 
 const KEY = 'shixue:progress:v1';
+const CARRY = 'shixue:carry';
 const EMPTY: Store = { marks: {}, xp: 0, days: [] };
 
 function read(): Store {
@@ -42,7 +44,14 @@ let saving = true;
 export function memoryOnly() {
   saving = false;
   push = undefined;
-  update(EMPTY);
+  // 切换语言要重新加载页面，进度带过去；自己刷新的不留
+  let kept: Store | undefined;
+  try {
+    kept = JSON.parse(sessionStorage.getItem(CARRY) ?? 'null') ?? undefined;
+    sessionStorage.removeItem(CARRY);
+    addEventListener('langswitch', () => sessionStorage.setItem(CARRY, JSON.stringify(store)));
+  } catch { /* 浏览器不给存，就从零开始 */ }
+  update(kept ?? EMPTY);
 }
 
 // 要用 function：文件一加载就会读进度，那时 const 还没有值
@@ -236,7 +245,7 @@ export function streak(days: string[], now = new Date()): number {
 
 export type FruitState = 'done' | 'skipped' | 'open' | 'far';
 
-export const STATE_NAME: Record<FruitState, string> = { done: '已通关', skipped: '已跳过', open: '进行中', far: '未解锁' };
+export const STATE_NAME: Record<FruitState, string> = { done: t`已通关`, skipped: t`已跳过`, open: t`进行中`, far: t`未解锁` };
 
 /** 评级和它的最低首次答对率。 */
 export const GRADES = [['S', 95], ['A', 80], ['B', 60], ['C', 0]] as const;

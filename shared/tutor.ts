@@ -1,10 +1,12 @@
+import { LANGUAGE } from './language.ts';
 import { z } from 'zod';
 import { gives, type Hurdle } from './coach.ts';
 import { Card, NEEDS, bare, finished, masterOf, outlineOf, stampOf, allConcepts, cleanPrereqs, Concept, Course, Keyword, Step, stepProblem, dropBadFigure, readable, unsourced, examName, EXAM_MAX, REVIEW_MAX, LEVELS, setName, type Exam, type Exercise, type Again, type Learned, type Message, type MoreLevels } from './course.ts';
 import { createCrew } from './crew.ts';
+import { langOf, t } from './i18n/index.ts';
 import { askedBefore, recall, type Shelf } from './library.ts';
 import type { Role } from './settings.ts';
-import { catalogue, checkAgainst, cite, material, passages, prepare, SOURCE_LESSON, SOURCE_OUTLINE, toPrepare, type Picture, type Source } from './source.ts';
+import { catalogue, checkAgainst, cite, material, passages, prepare, preparing, SOURCE_LESSON, SOURCE_OUTLINE, toPrepare, type Picture, type Source } from './source.ts';
 import { mergePicks, PLUGINS, usedPlugins } from './plugins.ts';
 
 /**
@@ -173,8 +175,6 @@ ${CURRENT}
 const REMAKE = `- 这次是把一门现成的课改编给新的学习者。讲同一件事的知识点沿用原来的 id；名称、说明、术语和章节都按新学习者的背景改写。
 - 他用不上的内容删掉或换成适合他的，缺的基础补上。课程名要能看出是给谁的。`;
 
-const CONFIRM = '确认大纲后即可生成题目，也可继续提出意见。';
-
 const ADAPT = `这门课改编自另一门课，下面会给出原课这一节的内容。以它为底本，但要面向现在的学习者：
 - 保留核心概念和正确的事实；例子、比方、场景和表达全部按现在的学习者重写，不要照搬。
 - 深浅也按他的基础重定，不只是换例子。他没学过的专业知识、术语、符号和推导不要出现在讲解和题目里，改用他熟悉的画面和日常语言讲同一件事，考他理解没有，不考他没学过的技能；课程就是要教这些时除外。`;
@@ -183,7 +183,8 @@ const EASE = `学习者反映过一些难点。与本节有关的，要照顾到
 - 用他更熟悉的例子，把跨度大的地方拆成小步；有 card 时先把难点讲清楚，没有 card 时在题干里交代必要的背景。
 - 考核标准不变：这一级该考的仍然要考，不要因此出得更简单。`;
 
-export function createTutor(host: Host) {
+export function createTutor(given: Host) {
+  const host: Host = { ...given, generate: o => given.generate({ ...o, instructions: `${o.instructions}\n${LANGUAGE}` }) };
   const crew = createCrew(host.generate);
   const busy = new Map<string, string>();
   /** 正在批量出题的课程。todo 是还在排队的，rush 是学习者点开后插队的。 */
@@ -193,13 +194,13 @@ export function createTutor(host: Host) {
   const isBuilding = (id: string) => running.has(id);
 
   /** 记下用户的话，并在后台让 agent 回应。调用前须确认 thinking(id) 为空。 */
-  const startTurn = (id: string, message: Message) => void inBackground(id, '思考中', () => turn(id, message));
+  const startTurn = (id: string, message: Message) => void inBackground(id, t`思考中`, () => turn(id, message));
   function inBackground(id: string, doing: string, job: () => Promise<unknown>): Promise<unknown> {
     busy.set(id, doing);
     return job()
       .catch(async e => {
         console.error(`[${id}]`, e);
-        await host.appendChat(id, { role: 'agent', text: `操作失败：${text(e)}。请重新发送。` });
+        await host.appendChat(id, { role: 'agent', text: t`操作失败：${text(e)}。请重新发送。` });
       })
       .catch(e => console.error(`[${id}] 对话没有存上:`, e))
       .finally(() => busy.delete(id));
@@ -210,7 +211,7 @@ export function createTutor(host: Host) {
     const source = course.source ? await host.loadSource?.(course.id) : null;
     if (!source) return null;
     for (let doing = toPrepare(source); doing; doing = toPrepare(source)) {
-      busy.set(course.id, doing);
+      busy.set(course.id, preparing(doing));
       await prepare(source, host.generate, () => host.saveSource!(course.id, source));
     }
     return source;
@@ -223,7 +224,7 @@ export function createTutor(host: Host) {
     const course = (await host.load(id))!;
     const source = await sourceOf(course);
     const context = [describe(course, await host.loadChat(id), message.focus), source && catalogue(course.source, source)].filter(Boolean).join('\n\n');
-    busy.set(id, '思考中');
+    busy.set(id, t`思考中`);
 
     const decision = await host.generate({ schema: Turn, instructions: TURN_RULES, prompt: context });
     if (decision.action === 'reply') return host.appendChat(id, { role: 'agent', text: decision.reply });
@@ -232,12 +233,12 @@ export function createTutor(host: Host) {
     const fresh = !!course.from && !allConcepts(course).some(c => c.lesson);
     if (decision.action === 'remake' && course.modules.length && !fresh) {
       await host.appendChat(id, { role: 'agent', text: decision.reply });
-      busy.set(id, '正在改编课程');
+      busy.set(id, t`正在改编课程`);
       const { child, done } = await adapt(course, wish);
-      await host.appendChat(id, { role: 'agent', text: `已另存为子本，原课程不变。\n${await done}`, course: child.id });
+      await host.appendChat(id, { role: 'agent', text: t`已另存为子本，原课程不变。\n${await done}`, course: child.id });
       return;
     }
-    if (isBuilding(id)) return host.appendChat(id, { role: 'agent', text: '题目生成中，暂时无法修改知识图，请在完成后重试。' });
+    if (isBuilding(id)) return host.appendChat(id, { role: 'agent', text: t`题目生成中，暂时无法修改知识图，请在完成后重试。` });
 
     await host.appendChat(id, { role: 'agent', text: decision.reply });
     course.topic = decision.topic || course.topic;
@@ -256,7 +257,7 @@ export function createTutor(host: Host) {
     const source = await sourceOf(course);
     if (source) prompt += `\n\n${material(source)}`;
     else if (first && host.draftOutline) {
-      busy.set(course.id, 'DeepTutor 正在生成大纲');
+      busy.set(course.id, t`DeepTutor 正在生成大纲`);
       try {
         const draft = await host.draftOutline(course.topic, `主题：${course.topic}\n学习者：${course.audience}`);
         course.outlineBy = 'deeptutor';
@@ -266,7 +267,7 @@ export function createTutor(host: Host) {
       }
     }
 
-    busy.set(course.id, first ? '正在生成知识图' : remake ? '正在改编课程' : '正在修改知识图');
+    busy.set(course.id, first ? t`正在生成知识图` : remake ? t`正在改编课程` : t`正在修改知识图`);
     const { title } = course;
     const was = allConcepts(course);
     const outline = await host.generate({ schema: Outline, instructions: [OUTLINE_RULES, source && SOURCE_OUTLINE, remake && REMAKE, host.installedPlugins && pluginRules(await host.installedPlugins())].filter(Boolean).join('\n'), prompt });
@@ -276,15 +277,15 @@ export function createTutor(host: Host) {
     if (!host.installedPlugins) delete course.plugins;
     await host.save(course);
     // 图先给他看，再比对
-    busy.set(course.id, '正在比对学过的知识点');
+    busy.set(course.id, t`正在比对学过的知识点`);
     if (await recall(host, course, was)) await host.save(course);
-    return remake ? `${outline.changes?.trim() || '大纲已修改。'}\n${CONFIRM}` : '';
+    return remake ? [outline.changes?.trim() || t`大纲已修改。`, t`确认大纲后即可生成题目，也可继续提出意见。`].join('\n') : '';
   }
 
   /** 把一门课改编成适合另一个人的版本，另存为新课。先改大纲，等他确认后再参考原课重新出题。
    * wish 是助教定的方案。建好就返回，done 等大纲改完，给出改了什么或失败原因。 */
   async function adapt(source: Course, wish: string): Promise<{ child: Course; done: Promise<string> }> {
-    if (!allConcepts(source).length) throw new Error('知识图未生成');
+    if (!allConcepts(source).length) throw new Error(t`知识图未生成`);
     const kept = new Map(await Promise.all(allConcepts(source).map(async c => {
       const { 2: two, 3: three } = await stored(source, c);
       const basis = { ...c.basis, ...(c.lesson && { 1: c.lesson }), ...(two && { 2: two }), ...(three && { 3: three }) };
@@ -306,12 +307,13 @@ export function createTutor(host: Host) {
     const from = source.source && await host.loadSource?.(source.id);
     if (from) await host.saveSource!(child.id, from);
     await host.save(child);
+    // 这句会当成他说的话给模型看，所以跟方案的语言走，不看界面用哪种
     let result = '';
-    const done = inBackground(child.id, '正在改编课程', async () => {
-      await host.appendChat(child.id, { role: 'user', text: `把「${source.title}」改编为：${wish}` });
+    const done = inBackground(child.id, t`正在改编课程`, async () => {
+      await host.appendChat(child.id, { role: 'user', text: langOf(wish) === 'zh' ? `把「${source.title}」改编为：${wish}` : `Adapt “${source.title}” for: ${wish}` });
       result = await redraw(child, describe(child, await host.loadChat(child.id)), true);
       await host.appendChat(child.id, { role: 'agent', text: result });
-    }).then(() => result || '大纲修改失败，请打开子本重试。');
+    }).then(() => result || t`大纲修改失败，请打开子本重试。`);
     return { child, done };
   }
 
@@ -323,20 +325,20 @@ export function createTutor(host: Host) {
 
   /** 记下学习者对插件的选择，之后出的题照着来。 */
   async function choosePlugins(id: string, picks: Record<string, boolean>) {
-    if (busy.has(id)) throw new Error('知识图修改中，请稍后再试');
+    if (busy.has(id)) throw new Error(t`知识图修改中，请稍后再试`);
     // 正在批量出题时，改的要是它手里那一份，否则会被它存盘时盖掉
     const course = running.get(id)?.course ?? (await host.load(id));
-    if (!course) throw new Error('课程不存在');
+    if (!course) throw new Error(t`课程不存在`);
     course.plugins = course.plugins?.map(p => (Object.hasOwn(picks, p.id) ? { ...p, use: picks[p.id] } : p));
     await host.save(course);
   }
 
   /** 不再把这个知识点当成学过的：no 是用户取消标记，forgot 是复习没通过。 */
   async function unlearn(id: string, conceptId: string, off: NonNullable<Learned['off']>) {
-    if (busy.has(id)) throw new Error('知识图修改中，请稍后再试');
+    if (busy.has(id)) throw new Error(t`知识图修改中，请稍后再试`);
     const course = running.get(id)?.course ?? (await host.load(id));
     const c = course && allConcepts(course).find(x => x.id === conceptId);
-    if (!c?.learned) throw new Error('知识点不存在');
+    if (!c?.learned) throw new Error(t`知识点不存在`);
     c.learned = { ...c.learned, off };
     await host.save(course!);
   }
@@ -365,7 +367,7 @@ export function createTutor(host: Host) {
   function report(course: Course) {
     const skip = running.get(course.id)?.skip;
     const all = allConcepts(course).filter(c => c.lesson || !skip?.has(c.id));
-    course.build = { phase: 'lessons', message: `正在生成题目：${all.filter(c => c.lesson).length}/${all.length}` };
+    course.build = { phase: 'lessons', message: `${all.filter(c => c.lesson).length}/${all.length}` };
     return host.save(course);
   }
 
@@ -383,12 +385,13 @@ export function createTutor(host: Host) {
     // 插队的可能比排队的晚完成
     while (rush.size) await Promise.allSettled([...rush]);
 
-    const failed = allConcepts(course).filter(c => !c.lesson && !skip.has(c.id)).map(c => c.name);
+    const failed = allConcepts(course).filter(c => !c.lesson && !skip.has(c.id));
+    const names = failed.map(c => c.name).join(t`、`);
     course.build = !failed.length
       ? { phase: 'ready', message: '' }
       : stopped
         ? { phase: 'paused', message: stopped }
-        : { phase: 'error', message: `${failed.length} 个知识点生成失败：${failed.join('、')}` };
+        : { phase: 'error', message: t`${failed.length} 个知识点生成失败：${names}` };
     await host.save(course);
   }
 
@@ -457,7 +460,7 @@ export function createTutor(host: Host) {
       const lost = dropBadFigure(s);
       if (lost) console.warn(`${where}: 去掉一张图（${lost}）`);
     }
-    if (good.filter(s => s.kind !== 'card').length < 3) throw new Error('有效题目太少');
+    if (good.filter(s => s.kind !== 'card').length < 3) throw new Error(t`有效题目太少`);
     // 没记上只是以后可能多出一次
     if (needs.length) await editNeeds(course.id, n => { n.made[`${c.id}/${setName(level, retake?.n)}`] = needs.length; }).catch(e => console.warn('没有记下这套题已照顾难点:', text(e)));
     return good;
@@ -497,7 +500,7 @@ export function createTutor(host: Host) {
 
   /** 学习者选了「调整后续题目」：记下难点，之后出的题都照顾到。正在做的这一套不换。 */
   async function adjust(course: Course, q: Omit<Hurdle, 'step'>) {
-    if (!allConcepts(course).some(c => c.id === q.concept)) throw new Error('关卡不存在');
+    if (!allConcepts(course).some(c => c.id === q.concept)) throw new Error(t`关卡不存在`);
     await editNeeds(course.id, n => {
       if (!n.needs.includes(q.hard)) n.needs.push(q.hard);
       n.made[`${q.concept}/${setName(q.level, q.again)}`] = n.needs.length;
@@ -509,7 +512,7 @@ export function createTutor(host: Host) {
     const c = allConcepts(course).find(x => x.id === q.concept);
     const steps = q.level > 1 || q.again ? await level(course, q.concept, q.level, q.again ? { n: q.again, missed: [] } : undefined) : c?.lesson;
     const step = steps?.[q.step];
-    if (!c || !step || step.kind === 'card') throw new Error('题目不存在，请重新进入本节');
+    if (!c || !step || step.kind === 'card') throw new Error(t`题目不存在，请重新进入本节`);
     const known = [...(c.lesson ?? []), ...(steps === c.lesson ? [] : steps!)].flatMap(s => (s.kind === 'card' && (steps !== c.lesson || steps!.indexOf(s) < q.step) ? [`${s.title}：${s.body}${s.code ? `\n${s.code}` : ''}`] : [])).join('\n');
     const installed = (await host.installedPlugins?.()) ?? [];
     const original = await originalOf(course, [c]);
@@ -529,7 +532,7 @@ export function createTutor(host: Host) {
     const first = await make();
     if (first.length) return first;
     const second = await make('\n\n上一次出的题无效，或带出了原题的答案。换一个例子重新出。');
-    if (!second.length) throw new Error('铺垫题生成失败，请重试');
+    if (!second.length) throw new Error(t`铺垫题生成失败，请重试`);
     return second;
   }
 
@@ -561,7 +564,7 @@ export function createTutor(host: Host) {
     if (renew && !again) return renewed(course, conceptId, n);
     const job = running.get(course.id);
     const c = allConcepts(job?.course ?? course).find(x => x.id === conceptId);
-    if (!c || !LEVELS[n - 1]) return Promise.reject(new Error('关卡不存在'));
+    if (!c || !LEVELS[n - 1]) return Promise.reject(new Error(t`关卡不存在`));
     if (n > 1 || again) return once(`${course.id}/${conceptId}/${setName(n, again?.n)}`, () => makeLevel(job?.course ?? course, conceptId, n, again));
     if (c.lesson) return Promise.resolve(c.lesson);
     if (!job) return first(course, c);
@@ -579,7 +582,7 @@ export function createTutor(host: Host) {
   }
   async function makeLevel(course: Course, conceptId: string, n: number, again?: Omit<Again, 'level'>, redo = false) {
     const c = allConcepts(course).find(x => x.id === conceptId);
-    if (!c) throw new Error('关卡不存在');
+    if (!c) throw new Error(t`关卡不存在`);
     // 跳关或摸底放行的关，可能还没出过第 1 级
     c.lesson ??= await level(course, conceptId, 1);
     const lesson = c.lesson;
@@ -603,7 +606,7 @@ export function createTutor(host: Host) {
   function exam(course: Course, ids: string[], review?: number[]): Promise<Exam> {
     const all = allConcepts(course);
     const picked = ids.flatMap(id => all.find(c => c.id === id) ?? []).slice(0, review ? REVIEW_MAX : EXAM_MAX);
-    if (!picked.length) return Promise.reject(new Error('知识点不存在'));
+    if (!picked.length) return Promise.reject(new Error(t`知识点不存在`));
     const per = picked.length === 1 ? 5 : picked.length === 2 || (picked.length === 3 && !review) ? 3 : 2;
     const key = `${course.id}/${examName(picked.map(c => c.id), !!review)}/1`;
     return once(key, async () => {
@@ -641,7 +644,7 @@ ${picked.map((c, i) => [
       const pairs = review
         ? Array.from({ length: per }, (_, n) => picked.flatMap((c, i) => (good[i][n] ? [{ s: good[i][n], id: c.id }] : []))).flat()
         : picked.flatMap((c, i) => good[i].map(s => ({ s, id: c.id })));
-      if (!pairs.length) throw new Error('有效题目太少');
+      if (!pairs.length) throw new Error(t`有效题目太少`);
       // 没记上只是以后可能重复，不影响这次
       await Promise.all(picked.map(async (c, i) => {
         if (!good[i].length) return;
@@ -655,7 +658,7 @@ ${picked.map((c, i) => [
   /** 进程重启或页面关掉后，没跑完的课程不会自己继续，如实告诉界面。 */
   const view = (course: Course): Course =>
     course.build.phase === 'lessons' && !isBuilding(course.id)
-      ? { ...course, build: { phase: 'paused', message: '题目生成已中断' } }
+      ? { ...course, build: { phase: 'paused', message: t`题目生成已中断` } }
       : course;
 
   return { originalOf, thinking, isBuilding, startTurn, startBuild, choosePlugins, unlearn, view, level, exam, levelProgress, adjust, lead, adapt, forOthers };
@@ -680,11 +683,11 @@ export const newCourse = (said: string): Course => ({
 /** 校验别人给的课程，并换上新 id，避免覆盖已有课程。不合格时抛出给用户看的原因。 */
 export function importCopy(raw: unknown): Course {
   const parsed = Course.safeParse(raw);
-  if (!parsed.success) throw new Error('课程文件无效');
+  if (!parsed.success) throw new Error(t`课程文件无效`);
   const course = parsed.data;
-  if (!allConcepts(course).length) throw new Error('课程文件里没有知识点');
+  if (!allConcepts(course).length) throw new Error(t`课程文件里没有知识点`);
   const bad = allConcepts(course).flatMap(k => [k.lesson ?? [], ...Object.values(k.more ?? {})].flat()).find(stepProblem);
-  if (bad) throw new Error(`课程包含无效题目：${stepProblem(bad)}`);
+  if (bad) throw new Error(t`课程包含无效题目：${stepProblem(bad)!}`);
   return {
     ...unsourced(course),
     id: newId(),
@@ -697,15 +700,15 @@ export function importCopy(raw: unknown): Course {
 
 /** 导入大纲后 agent 说的第一句。带题目的课直接能学，不用说。 */
 export const importNote = (course: Course): Message | null => course.build.phase === 'draft'
-  ? { role: 'agent', text: `大纲已导入。${course.prompt ? `\n\n创建提示词：${course.prompt}\n\n` : ''}可直接生成题目，也可先修改大纲。` }
+  ? { role: 'agent', text: course.prompt ? t`大纲已导入。\n\n创建提示词：${course.prompt}\n\n可直接生成题目，也可先修改大纲。` : t`大纲已导入。可直接生成题目，也可先修改大纲。` }
   : null;
 
 /** 换上新的树。内容没变的知识点保留已经出好的题。 */
 export function applyOutline(course: Course, outline: Outline, source?: Source | null) {
   const modules = outline.modules.map(m => ({ ...m, concepts: cite(m.concepts, source) }));
   const concepts = modules.flatMap(m => m.concepts);
-  if (!concepts.length) throw new Error('知识图是空的');
-  if (new Set(concepts.map(c => c.id)).size !== concepts.length) throw new Error('知识图里有重复的知识点');
+  if (!concepts.length) throw new Error(t`知识图是空的`);
+  if (new Set(concepts.map(c => c.id)).size !== concepts.length) throw new Error(t`知识图里有重复的知识点`);
 
   const old = new Map(allConcepts(course).map(c => [c.id, c]));
   course.title = outline.title;

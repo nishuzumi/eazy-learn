@@ -1,5 +1,6 @@
 import { isProbablyReaderable, Readability } from '@mozilla/readability';
 import { parseHTML } from 'linkedom';
+import { t } from '../shared/i18n/index.ts';
 import type { Doc } from '../shared/source.ts';
 
 /** 从网页里取正文，按小标题切段。只解析，不运行网页里的脚本，也不下载别的文件。 */
@@ -97,7 +98,7 @@ export function readHtml(html: string, host: string): Pick<Doc, 'name' | 'parts'
   const length = (p: Parts) => p.reduce((n, x) => n + x.text.length, 0);
   // 正文只认出一小块时，多半是认错了，用整页
   const parts = length(article) >= Math.max(MIN, length(whole) * 0.3) ? article : whole;
-  if (length(parts) < MIN) throw new Error('网页中没有可读取的正文，可保存为 PDF 后添加');
+  if (length(parts) < MIN) throw new Error(t`网页中没有可读取的正文，可保存为 PDF 后添加`);
   return { name: (main?.title?.trim() || title).slice(0, 200), parts };
 }
 
@@ -112,6 +113,6 @@ export function readText(text: string, name: string): Parts {
     else out.at(-1)!.text += `${line}\n`;
   }
   const parts = merge(out.map(p => ({ at: p.at, text: p.text.trim() })));
-  if (!parts.length) throw new Error('网页中没有可读取的正文');
+  if (!parts.length) throw new Error(t`网页中没有可读取的正文`);
   return parts;
 }

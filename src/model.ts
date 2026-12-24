@@ -1,5 +1,5 @@
-import { z } from 'zod';
-import { readJson } from '../shared/json.ts';
+import { t } from '../shared/i18n/index.ts';
+import { jsonOnly, readJson } from '../shared/json.ts';
 import { isAdaptive, reviews, type Protocol, type Settings } from '../shared/settings.ts';
 import { StopError, type Host } from '../shared/tutor.ts';
 import { mendTex } from './math.ts';
@@ -15,16 +15,16 @@ const isLocal = (url: URL) => ['localhost', '127.0.0.1', '[::1]'].includes(url.h
 /** 浏览器不说为什么连不上，只能按地址猜最可能的原因。 */
 export function whyUnreachable(baseUrl: string, page: { protocol: string; origin: string }): string {
   const url = new URL(baseUrl);
-  if (isLocal(url)) return `无法连接 ${url.host}。请确认模型已启动，且允许 ${page.origin} 访问（Ollama 需设置 OLLAMA_ORIGINS），并在浏览器中允许访问本地网络`;
-  if (url.protocol === 'http:' && page.protocol === 'https:') return `浏览器禁止 https 页面访问 http 地址 ${url.host}。请使用 https 地址或本地版轻松学`;
-  return `无法连接 ${url.host}。请检查地址和网络。部分服务不支持网页直接调用，请使用本地版轻松学`;
+  if (isLocal(url)) return t`无法连接 ${url.host}。请确认模型已启动，且允许 ${page.origin} 访问（Ollama 需设置 OLLAMA_ORIGINS），并在浏览器中允许访问本地网络`;
+  if (url.protocol === 'http:' && page.protocol === 'https:') return t`浏览器禁止 https 页面访问 http 地址 ${url.host}。请使用 https 地址或本地版轻松学`;
+  return t`无法连接 ${url.host}。请检查地址和网络。部分服务不支持网页直接调用，请使用本地版轻松学`;
 }
 
 function whyRefused(status: number, detail: string): Error {
-  if (status === 401 || status === 403) return new StopError(`接口拒绝请求，请检查密钥${detail}`);
-  if (status === 404) return new StopError(`接口或模型不存在，请检查地址和模型名称${detail}`);
-  if (status === 429) return new StopError(`请求过于频繁或额度已用尽${detail}`);
-  return new Error(`模型接口错误（${status}）${detail}`);
+  if (status === 401 || status === 403) return new StopError(t`接口拒绝请求，请检查密钥${detail}`);
+  if (status === 404) return new StopError(t`接口或模型不存在，请检查地址和模型名称${detail}`);
+  if (status === 429) return new StopError(t`请求过于频繁或额度已用尽${detail}`);
+  return new Error(t`模型接口错误（${status}）${detail}`);
 }
 
 /** 逐条读出 SSE 里的 JSON。 */
@@ -89,12 +89,12 @@ async function complete(m: Model, system: string, user: string, onText?: (soFar:
       const said = await res.text().catch(() => '');
       let detail = '';
       try { const e = JSON.parse(said).error; detail = typeof e === 'string' ? e : e?.message ?? ''; } catch { /* 不是 JSON 就不显示 */ }
-      throw whyRefused(res.status, detail && `：${detail.slice(0, 200)}`);
+      throw whyRefused(res.status, detail && t`：${detail.slice(0, 200)}`);
     }
     let reply = '';
     let cut = false;
     for await (const e of events(res.body!, alive)) {
-      if (e.error) throw new Error(`模型接口错误：${String(e.error.message ?? e.error).slice(0, 200)}`);
+      if (e.error) throw new Error(t`模型接口错误：${String(e.error.message ?? e.error).slice(0, 200)}`);
       const more = anthropic ? e.delta?.text : e.choices?.[0]?.delta?.content;
       if (more) {
         reply += more;
@@ -102,10 +102,10 @@ async function complete(m: Model, system: string, user: string, onText?: (soFar:
       }
       cut ||= e.choices?.[0]?.finish_reason === 'length' || e.delta?.stop_reason === 'max_tokens';
     }
-    if (cut) throw new Error('模型输出被截断，请更换模型或增大上下文长度');
+    if (cut) throw new Error(t`模型输出被截断，请更换模型或增大上下文长度`);
     return reply;
   } catch (e) {
-    if (stop.signal.aborted) throw new Error('模型响应超时');
+    if (stop.signal.aborted) throw new Error(t`模型响应超时`);
     throw e;
   } finally {
     clearTimeout(timer!);
@@ -114,11 +114,11 @@ async function complete(m: Model, system: string, user: string, onText?: (soFar:
 
 export const generateWith = (m: Model): Host['generate'] => async ({ schema, instructions, prompt, role, onText }) => {
   const use = reviews(role) ? { ...m, model: m.reviewer || m.model, effort: m.reviewEffort ?? m.effort } : m;
-  const reply = await complete(use, instructions, `${prompt}\n\n---\n只回复一个 JSON 对象，不要任何其他文字。它必须符合这个 JSON Schema：\n${JSON.stringify(z.toJSONSchema(schema))}`, onText);
+  const reply = await complete(use, instructions, `${prompt}\n\n---\n${jsonOnly(schema)}`, onText);
   try {
     return schema.parse(mendTex(readJson(reply)));
   } catch (e) {
     console.warn('回复不合格式:', e instanceof Error ? e.message : e, reply.slice(0, 500));
-    throw new Error('模型返回格式错误，请重试或更换模型');
+    throw new Error(t`模型返回格式错误，请重试或更换模型`);
   }
 };

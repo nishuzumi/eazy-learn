@@ -2,7 +2,8 @@
  * 云端版（claude.ai 的 artifact）：和 api.ts 导出同样的函数，但没有后端。
  * agent 用打开网页的人自己的 Claude 额度，数据存在网页自带的数据库里。其余见 browser.ts。
  */
-import { z } from 'zod';
+import { t } from '../shared/i18n/index.ts';
+import { jsonOnly } from '../shared/json.ts';
 import { StopError } from '../shared/tutor.ts';
 import type { Doc } from '../shared/source.ts';
 import type { Found } from '../shared/detect.ts';
@@ -23,14 +24,14 @@ declare global {
 const use = async <T>(name: string) => ((await window.claude?.use(name).catch(() => null)) ?? null) as T | null;
 
 const WHY: Record<string, string> = {
-  not_granted: '未授权使用 Claude，请刷新页面后重新授权',
-  sampling_disabled: '当前账号无法在网页中使用 Claude',
-  session_expired: '登录已过期，请重新登录 Claude',
-  rate_limited: '请求过于频繁或额度已用尽，请稍后再试',
-  refused: '请求被拒绝，请修改内容后重试',
-  prompt_too_large: '内容过长',
-  quota_exceeded: '存储空间不足，请删除部分课程',
-  revoked: '数据库连接已断开，请刷新页面',
+  not_granted: t`未授权使用 Claude，请刷新页面后重新授权`,
+  sampling_disabled: t`当前账号无法在网页中使用 Claude`,
+  session_expired: t`登录已过期，请重新登录 Claude`,
+  rate_limited: t`请求过于频繁或额度已用尽，请稍后再试`,
+  refused: t`请求被拒绝，请修改内容后重试`,
+  prompt_too_large: t`内容过长`,
+  quota_exceeded: t`存储空间不足，请删除部分课程`,
+  revoked: t`数据库连接已断开，请刷新页面`,
 };
 const STOP = ['not_granted', 'sampling_disabled', 'session_expired', 'rate_limited', 'not_declared', 'capability_disabled'];
 
@@ -38,7 +39,7 @@ const STOP = ['not_granted', 'sampling_disabled', 'session_expired', 'rate_limit
 function explain(e: unknown): Error {
   if (e instanceof Error) return e;
   const code = (e as { code?: string })?.code ?? '';
-  const message = WHY[code] ?? '连接异常，请稍后再试';
+  const message = WHY[code] ?? t`连接异常，请稍后再试`;
   return STOP.includes(code) ? new StopError(message) : new Error(message);
 }
 const told = <T>(job: Promise<T>) => job.catch(e => { throw explain(e); });
@@ -54,19 +55,18 @@ const env: Promise<Env> = (async () => {
 const core = createBrowser({
   env: () => env,
   explain,
-  needLogin: '登录 Claude 后可保存课程',
+  needLogin: t`登录 Claude 后可保存课程`,
   async generate({ schema, instructions, prompt, onText }) {
     const { sample } = await env;
-    if (!sample) throw new StopError('登录 Claude 后可使用此功能');
-    const format = JSON.stringify(z.toJSONSchema(schema));
+    if (!sample) throw new StopError(t`登录 Claude 后可使用此功能`);
     const raw = await told(sample.json(
-      `${instructions}\n\n---\n${prompt}\n\n---\n只回复一个 JSON 对象，不要任何其他文字。它必须符合这个 JSON Schema：\n${format}`,
+      `${instructions}\n\n---\n${prompt}\n\n---\n${jsonOnly(schema)}`,
       { cache: false, effort: 'low', ...(onText && { onText: ({ text }: { text: string }) => onText(text) }) },
     ));
     const parsed = schema.safeParse(mendTex(raw));
     if (!parsed.success) {
       console.warn('Claude 的回复不合格式:', parsed.error.message, raw);
-      throw new Error('模型返回格式错误，请重试');
+      throw new Error(t`模型返回格式错误，请重试`);
     }
     return parsed.data;
   },
@@ -75,14 +75,14 @@ export const { getStatus, listCourses, listExamples, getSession, startSession, s
 
 export async function saveFile(filename: string, data: string) {
   const downloads = await use<Downloads>('downloads');
-  if (!downloads) throw new Error('当前环境不支持保存文件');
+  if (!downloads) throw new Error(t`当前环境不支持保存文件`);
   await downloads.save({ filename, data }).catch(e => {
-    throw new Error(e?.code === 'declined' ? '已取消保存' : '文件保存失败');
+    throw new Error(e?.code === 'declined' ? t`已取消保存` : t`文件保存失败`);
   });
 }
 
 /** 云端只能用打开网页的人自己的 Claude，没有可选的；status 里没有 engine，界面也不会显示设置。 */
-const fixed = async (): Promise<never> => { throw new Error('云端版不支持此设置'); };
+const fixed = async (): Promise<never> => { throw new Error(t`云端版不支持此设置`); };
 export const setPlugin = (_id: string, _on: boolean): Promise<string[]> => fixed();
 export const getSettings = (): Promise<SettingsView> => fixed();
 export const saveSettings = (_: SettingsInput): Promise<SettingsView> => fixed();
@@ -97,7 +97,7 @@ export const signOut = async (): Promise<void> => {};
 export const deleteAccount = async (): Promise<void> => {};
 export const login = () => {};
 
-const webOnly = async (): Promise<never> => { throw new Error('仅网站版支持分享码'); };
+const webOnly = async (): Promise<never> => { throw new Error(t`仅网站版支持分享码`); };
 export const getShare = (_id: string): Promise<ShareState> => webOnly();
 export const share = (_id: string): Promise<ShareState> => webOnly();
 export const stopShare = (_id: string): Promise<ShareState> => webOnly();

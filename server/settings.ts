@@ -1,5 +1,6 @@
 import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
+import { t } from '../shared/i18n/index.ts';
 import { CLAUDE_MODELS, EFFORT_DEFAULTS, NO_MODELS, REVIEW_EFFORT_DEFAULTS, Settings, type Endpoint, type SettingsInput, type SettingsView } from '../shared/settings.ts';
 
 const FILE = join(resolve(process.env.DATA_DIR ?? 'data'), 'settings.json');
@@ -13,6 +14,8 @@ const DEFAULTS: Settings = {
   custom: { protocol: 'openai-completions', baseUrl: '' },
 };
 
+/** 设置文件坏了：原因要让用户看到，其他内部错误不给看。 */
+export class BadSettings extends Error {}
 export type Saved = Settings & { apiKey: string };
 
 /** 没设置过就用默认的；文件坏了要报错，不悄悄换成别的 agent。 */
@@ -28,7 +31,7 @@ export async function loadSettings(): Promise<Saved> {
     const data = JSON.parse(raw);
     return { ...Settings.parse(data), apiKey: typeof data.apiKey === 'string' ? data.apiKey : '' };
   } catch {
-    throw new Error('设置文件 settings.json 无法读取，请修正或删除后重试');
+    throw new BadSettings(t`设置文件 settings.json 无法读取，请修正或删除后重试`);
   }
 }
 

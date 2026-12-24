@@ -1,3 +1,4 @@
+import './lang.ts';
 import '@fontsource-variable/nunito/index.css';
 import 'katex/dist/katex.min.css';
 import './styles.css';
@@ -10,13 +11,15 @@ import { Attached, AttachButton, useAttach } from './Attach.tsx';
 import { Composer } from './Chat.tsx';
 import { Fruit } from './Fruit.tsx';
 import { counts, due, setNeed, useProgress } from './progress.ts';
+import { LANGS, switchLang } from './lang.ts';
 import { retry } from './retry.ts';
+import { lang, t } from '../shared/i18n/index.ts';
 import { Library } from './Library.tsx';
 import { Courses } from './Outline.tsx';
 import { applyPlugins, CourseId } from './plugins.ts';
 import { SettingsDialog } from './Settings.tsx';
 import { Study, type View } from './Study.tsx';
-import { BookOpen, FileUp, LibraryBig, Link2, Menu, Ticket, Plus, Settings, X } from 'lucide-react';
+import { BookOpen, FileUp, Languages, LibraryBig, Link2, Menu, Ticket, Plus, Settings, X } from 'lucide-react';
 import { Score } from './Score.tsx';
 import { EnterCode } from './Share.tsx';
 import { Button } from './ui/button.tsx';
@@ -62,8 +65,8 @@ function App() {
   // 权限没读到之前什么都不显示，免得先闪出建课页
   const owner = !!status?.canCreate;
   /** 网站版建课前还差哪一步。入口照样给，进去再提示。 */
-  const need = status?.guest ? { text: '创建课程需登录并配置模型', action: '登录', go: () => login() }
-    : status?.needModel ? { text: '创建课程需配置模型', action: '配置模型', go: () => setSetting(true) } : undefined;
+  const need = status?.guest ? { text: t`创建课程需登录并配置模型`, action: t`登录`, go: () => login() }
+    : status?.needModel ? { text: t`创建课程需配置模型`, action: t`配置模型`, go: () => setSetting(true) } : undefined;
   const making = route.page === 'new' && (owner || !!need) || route.page === 'home' && owner;
   const open = (job: Promise<{ id: string }>) => job.then(r => goCourse(r.id), e => setError(e.message));
   const drop = async (cid: string) => {
@@ -73,17 +76,18 @@ function App() {
 
   const levels = (c: Listed) => counts(progress, c).levels;
   const mine = (courses ?? []).filter(c => c.mine || c.joined);
+  const other = lang() === 'zh' ? 'en' : 'zh';
   const row = (c: Listed) => {
     const n = counts(progress, c);
     const stale = status?.canAsk ? due(progress, c).length : 0;
     return (
       <li key={c.id}>
         {removing === c.id ? (
-          <div className="sure"><span>{c.joined ? '从列表移除' : '删除'}「{c.title}」？{levels(c) > 0 && '知识库中来自本课程的内容将同步移除。'}</span><Button variant="destructive" size="sm" onClick={() => drop(c.id)}>{c.joined ? '移除' : '删除'}</Button><Button variant="outline" size="sm" autoFocus onClick={() => setRemoving(null)}>取消</Button></div>
+          <div className="sure"><span>{c.joined ? t`从列表移除「${c.title}」？` : t`删除「${c.title}」？`}{levels(c) > 0 && t`知识库中来自本课程的内容将同步移除。`}</span><Button variant="destructive" size="sm" onClick={() => drop(c.id)}>{c.joined ? t`移除` : t`删除`}</Button><Button variant="outline" size="sm" autoFocus onClick={() => setRemoving(null)}>{t`取消`}</Button></div>
         ) : (
           <>
-            <Button variant="ghost" size="sm" className="go" aria-current={c.id === id} onClick={() => goCourse(c.id, c.build.phase === 'ready' ? 'read' : 'graph')}><span>{c.title}</span>{c.shared && <Link2 className="size-4 text-muted-foreground" role="img" aria-label="分享中" />}{stale > 0 ? <small className="stale">复习 {stale}</small> : n.total > 0 && <small>{n.done}/{n.total}</small>}</Button>
-            {(c.mine || c.joined) && <Button variant="ghost" size="icon" className="del" aria-label={`${c.joined ? '移除' : '删除'}${c.title}`} onClick={() => setRemoving(c.id)}><X /></Button>}
+            <Button variant="ghost" size="sm" className="go" aria-current={c.id === id} onClick={() => goCourse(c.id, c.build.phase === 'ready' ? 'read' : 'graph')}><span>{c.title}</span>{c.shared && <Link2 className="size-4 text-muted-foreground" role="img" aria-label={t`分享中`} />}{stale > 0 ? <small className="stale">{t`复习 ${stale}`}</small> : n.total > 0 && <small>{n.done}/{n.total}</small>}</Button>
+            {(c.mine || c.joined) && <Button variant="ghost" size="icon" className="del" aria-label={c.joined ? t`移除${c.title}` : t`删除${c.title}`} onClick={() => setRemoving(c.id)}><X /></Button>}
           </>
         )}
       </li>
@@ -92,28 +96,29 @@ function App() {
 
   return (
     <div className={`app ${menu ? 'menu' : ''}`}>
-      <Button variant="ghost" size="icon" className="burger hidden max-[760px]:inline-flex" aria-label="菜单" aria-expanded={menu} onClick={() => setMenu(!menu)}><Menu /></Button>
+      <Button variant="ghost" size="icon" className="burger hidden max-[760px]:inline-flex" aria-label={t`菜单`} aria-expanded={menu} onClick={() => setMenu(!menu)}><Menu /></Button>
       <nav className="side">
-        <button className="logo" onClick={() => go('')}><Fruit state="done" size={28} />轻松学</button>
-        {(owner || need) && <Button variant="outline" size="sm" className="mt-2.5 justify-start" aria-current={making} onClick={() => go('new')}><Plus />新建课程</Button>}
-        <Button variant="ghost" size="sm" className="mt-1.5 justify-start" aria-current={route.page === 'courses' || route.page === 'home' && !!status && !owner} onClick={() => go('courses')}><BookOpen />全部课程</Button>
-        {status && !status.guest && <Button variant="ghost" size="sm" className="mt-1.5 justify-start" aria-current={route.page === 'library'} onClick={() => go('library')}><LibraryBig />知识库</Button>}
-        {status && (!status.guest || mine.length > 0) && <h2>{status.guest ? '最近打开' : '我的课程'}</h2>}
+        <button className="logo" onClick={() => go('')}><Fruit state="done" size={28} />{t`轻松学`}</button>
+        {(owner || need) && <Button variant="outline" size="sm" className="mt-2.5 justify-start" aria-current={making} onClick={() => go('new')}><Plus />{t`新建课程`}</Button>}
+        <Button variant="ghost" size="sm" className="mt-1.5 justify-start" aria-current={route.page === 'courses' || route.page === 'home' && !!status && !owner} onClick={() => go('courses')}><BookOpen />{t`全部课程`}</Button>
+        {status && !status.guest && <Button variant="ghost" size="sm" className="mt-1.5 justify-start" aria-current={route.page === 'library'} onClick={() => go('library')}><LibraryBig />{t`知识库`}</Button>}
+        {status && (!status.guest || mine.length > 0) && <h2>{status.guest ? t`最近打开` : t`我的课程`}</h2>}
         <ul>{mine.map(row)}</ul>
-        {!mine.length && status && !status.guest && !error && <p className="note">{courses ? '暂无课程' : '加载中…'}</p>}
+        {!mine.length && status && !status.guest && !error && <p className="note">{courses ? t`暂无课程` : t`加载中…`}</p>}
         {error && <p className="error" role="alert">{error}</p>}
         <footer>
-          {status?.codes && <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => setEntering(true)}><Ticket />输入分享码</Button>}
-          {(owner || status?.needModel) && <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => file.current!.click()}><FileUp />导入课程</Button>}
+          {status?.codes && <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => setEntering(true)}><Ticket />{t`输入分享码`}</Button>}
+          {(owner || status?.needModel) && <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => file.current!.click()}><FileUp />{t`导入课程`}</Button>}
           {status?.guest && <div className="guest">
-            <p className="note">登录可保存进度、创建课程</p>
-            <Button size="md" onClick={() => login()}>登录</Button>
+            <p className="note">{t`登录可保存进度、创建课程`}</p>
+            <Button size="md" onClick={() => login()}>{t`登录`}</Button>
           </div>}
-          {status?.engine && <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => setSetting(true)}><Settings />设置</Button>}
+          {status?.engine && <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => setSetting(true)}><Settings />{t`设置`}</Button>}
+          <Button variant="ghost" size="sm" className="w-full justify-start" lang={other} onClick={switchLang}><Languages />{LANGS[other]}</Button>
           <input ref={file} type="file" accept="application/json,.json" hidden onChange={e => {
             const f = e.target.files?.[0];
             e.target.value = '';
-            if (f) void open(f.text().then(JSON.parse).catch(() => { throw new Error('课程文件无效'); }).then(importCourse));
+            if (f) void open(f.text().then(JSON.parse).catch(() => { throw new Error(t`课程文件无效`); }).then(importCourse));
           }} />
           {route.page !== 'course' && <Score />}
         </footer>
@@ -123,7 +128,7 @@ function App() {
           : route.page === 'library' ? <Library courses={courses} at={route.at} canReview={!!status?.canAsk} onPick={key => go(key ? `library/${encodeURIComponent(key)}` : 'library')} onOpen={(cid, concept) => go(`read-${cid}/${encodeURIComponent(concept)}`)} />
           : !status ? null
           : !making ? <Courses courses={courses} samples={status.guest || status.needModel} onOpen={cid => goCourse(cid, 'read')}>
-              {need ? <p className="note"><Button variant="link" onClick={() => go('new')}>新建课程</Button></p> : <Examples have={courses} onOpen={open} />}
+              {need ? <p className="note"><Button variant="link" onClick={() => go('new')}>{t`新建课程`}</Button></p> : <Examples have={courses} onOpen={open} />}
             </Courses>
           : <Start need={need} canAttach={!!status.canAttach} onOpen={open} />}
       </main>
@@ -139,12 +144,12 @@ function Start({ need, canAttach, onOpen }: { need?: { text: string; action: str
   const at = useAttach(canAttach);
   return (
     <div className={`center start${at.over ? ' over' : ''}`} {...at.drop}>
-      <h1>想学什么？</h1>
+      <h1>{t`想学什么？`}</h1>
       {/* 换 key：能用了就重新聚焦 */}
-      <Composer key={need ? 'locked' : 'open'} locked={!!need} autoFocus={!need} placeholder={at.docs.length ? '输入现有基础和学习目标，可不填' : canAttach ? '输入学习主题和现有基础，可粘贴网址、PDF 或图片' : '输入学习主题和现有基础'}
+      <Composer key={need ? 'locked' : 'open'} locked={!!need} autoFocus={!need} placeholder={at.docs.length ? t`输入现有基础和学习目标，可不填` : canAttach ? t`输入学习主题和现有基础，可粘贴网址、PDF 或图片` : t`输入学习主题和现有基础`}
         tag={<Attached {...at} />} tools={canAttach && <AttachButton {...at} />} onPaste={at.onPaste} disabled={!!at.reading} ready={at.docs.length > 0}
         onSend={async text => {
-          goCourse((await startSession(text || '学习附上的资料', await at.withLinks(text))).id);
+          goCourse((await startSession(text || t`学习附上的资料`, await at.withLinks(text))).id);
         }} />
       {need && <p className="note">{need.text}<Button variant="link" className="ml-2" onClick={need.go}>{need.action}</Button></p>}
       <Examples onOpen={onOpen} />
@@ -158,7 +163,7 @@ function Examples({ have, onOpen }: { have?: Listed[] | null; onOpen: Open }) {
   useEffect(() => { listExamples().then(setExamples, () => {}); }, []);
   const rest = examples.filter(e => !have?.some(c => c.id === e.id));
   return rest.length > 0 && (
-    <p className="note samples">示例课程{rest.map(e => <Button key={e.id} variant="link" onClick={() => onOpen(openExample(e.id))}>{e.title}</Button>)}</p>
+    <p className="note samples">{t`示例课程`}{rest.map(e => <Button key={e.id} variant="link" onClick={() => onOpen(openExample(e.id))}>{e.title}</Button>)}</p>
   );
 }
 

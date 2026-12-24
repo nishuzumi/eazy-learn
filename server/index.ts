@@ -10,11 +10,13 @@ import { allConcepts, EXAM_MAX, type Course, type Session } from '../shared/cour
 import { Ask, coach, Hurdle, toMessages } from '../shared/coach.ts';
 import { createTutor, importCopy, importNote, newCourse } from '../shared/tutor.ts';
 import { Doc, docsProblem, originsOf, toSource } from '../shared/source.ts';
+import { withLang } from './lang.ts';
+import { ownLangFirst, t } from '../shared/i18n/index.ts';
 import { fetchPage } from './web.ts';
 import { detect, tidyUrl } from '../shared/detect.ts';
-import { Endpoint, oneEach, ENGINES, SettingsInput, settingsProblem, urlProblem } from '../shared/settings.ts';
+import { Endpoint, oneEach, ENGINES, PING, SettingsInput, settingsProblem, urlProblem } from '../shared/settings.ts';
 import { generateObject, generateWith } from './agent.ts';
-import { keyFor, loadSettings, saveSettings, viewSettings, withKey } from './settings.ts';
+import { BadSettings, keyFor, loadSettings, saveSettings, viewSettings, withKey } from './settings.ts';
 import { installedPlugins, setPlugin } from './plugins.ts';
 import { PLUGINS } from '../shared/plugins.ts';
 import { deeptutorConfigured, draftOutline } from './deeptutor.ts';
@@ -41,6 +43,7 @@ const PORT = Number(process.env.PORT ?? 8787);
 const HOST = process.env.HOST ?? '127.0.0.1';
 
 const app = new Hono();
+app.use('*', withLang);
 
 /** 生成课程会消耗你本机 agent 的额度，所以访客只能学习，不能触发生成或写入。 */
 const isOwner = (c: Context) => {
@@ -50,9 +53,9 @@ const isOwner = (c: Context) => {
 
 app.use('/api/*', async (c, next) => {
   if (c.req.method !== 'GET') {
-    if (!isOwner(c)) return c.json({ error: '无权创建或导入课程' }, 403);
+    if (!isOwner(c)) return c.json({ error: t`无权创建或导入课程` }, 403);
     // 强制 JSON 会触发浏览器的跨域预检，挡住其他网站替你发起生成。
-    if (!c.req.header('content-type')?.startsWith('application/json')) return c.json({ error: '需要 JSON' }, 415);
+    if (!c.req.header('content-type')?.startsWith('application/json')) return c.json({ error: t`需要 JSON` }, 415);
   }
   await next();
 });
@@ -67,10 +70,10 @@ const session = async (c: Context, course: Course): Promise<Session> => ({
   chat: isOwner(c) ? await loadChat(course.id) : [],
   thinking: thinking(course.id),
 });
-const MISSING = { error: '课程不存在' };
+const missing = () => ({ error: t`课程不存在` });
 
 app.get('/api/status', async c => {
-  const engine = await loadSettings().then(s => (s.engine === 'custom' ? s.models.custom : ENGINES[s.engine].name), () => '设置无效');
+  const engine = await loadSettings().then(s => (s.engine === 'custom' ? s.models.custom : ENGINES[s.engine].name), () => t`设置无效`);
   return c.json({ canCreate: isOwner(c), canAsk: isOwner(c), canPublish: false, planner: deeptutorConfigured ? 'DeepTutor' : engine, plugins: await installedPlugins(), canInstall: isOwner(c), canAttach: isOwner(c) && isLocalhost(c), ...(isOwner(c) && { engine }) });
 });
 
@@ -82,21 +85,21 @@ const isLocalhost = (c: Context) => ['localhost', '127.0.0.1', '[::1]'].includes
  * 否则别的网站可以把自己的域名指到 127.0.0.1，冒充主人改命令。
  */
 app.use('/api/settings/*', async (c, next) => {
-  if (!isOwner(c) || !isLocalhost(c)) return c.json({ error: '仅支持通过 localhost 修改设置' }, 403);
+  if (!isOwner(c) || !isLocalhost(c)) return c.json({ error: t`仅支持通过 localhost 修改设置` }, 403);
   await next();
 });
 /** 安装或卸载插件，对打开这个页面的所有人生效。 */
 app.put('/api/settings/plugins/:id', async c => {
   const id = c.req.param('id');
   const q = z.object({ on: z.boolean() }).safeParse(await c.req.json().catch(() => null));
-  if (!q.success || !PLUGINS.some(p => p.id === id)) return c.json({ error: '插件不存在' }, 400);
+  if (!q.success || !PLUGINS.some(p => p.id === id)) return c.json({ error: t`插件不存在` }, 400);
   return c.json({ installed: await setPlugin(id, q.data.on) });
 });
 app.get('/api/settings', async c => c.json(viewSettings(await loadSettings())));
 
 const readSettings = async (c: Context) => {
   const s = SettingsInput.safeParse(await c.req.json().catch(() => null));
-  if (!s.success) return { error: '设置格式错误' };
+  if (!s.success) return { error: t`设置格式错误` };
   const error = settingsProblem(s.data);
   return error ? { error } : { settings: await withKey(s.data) };
 };
@@ -110,12 +113,12 @@ app.put('/api/settings', async c => {
 /** 认出接口的协议，取回模型列表。 */
 app.post('/api/settings/detect', async c => {
   const q = Endpoint.safeParse(await c.req.json().catch(() => null));
-  if (!q.success) return c.json({ error: '设置的格式不对' }, 400);
+  if (!q.success) return c.json({ error: t`设置的格式不对` }, 400);
   const baseUrl = tidyUrl(q.data.baseUrl);
   const error = urlProblem(baseUrl);
   if (error) return c.json({ error }, 400);
   try {
-    return c.json(await detect(baseUrl, await keyFor({ ...q.data, baseUrl }), url => `无法连接 ${new URL(url).host}，请检查地址和服务状态`));
+    return c.json(await detect(baseUrl, await keyFor({ ...q.data, baseUrl }), url => t`无法连接 ${new URL(url).host}，请检查地址和服务状态`));
   } catch (e) {
     return c.json({ error: e instanceof Error ? e.message : String(e) }, 502);
   }
@@ -127,7 +130,7 @@ app.post('/api/settings/test', async c => {
   if (!settings) return c.json({ error }, 400);
   const since = Date.now();
   try {
-    await Promise.all(oneEach(settings).map(role => generateWith(settings, { schema: z.object({ ok: z.boolean() }), instructions: '你在做连接测试。', prompt: '回复 ok 为 true。', role })));
+    await Promise.all(oneEach(settings).map(role => generateWith(settings, { ...PING, role })));
     return c.json({ ms: Date.now() - since });
   } catch (e) {
     return c.json({ error: e instanceof Error ? e.message : String(e) }, 502);
@@ -151,14 +154,14 @@ const Progress = z.object({
 });
 app.put('/api/progress', async c => {
   const p = Progress.safeParse(await c.req.json().catch(() => null));
-  if (!p.success) return c.json({ error: '进度格式错误' }, 400);
+  if (!p.success) return c.json({ error: t`进度格式错误` }, 400);
   await saveProgress(p.data);
   return c.json({ ok: true });
 });
 
 /** 全部数据，给网站版导入。 */
 app.get('/api/backup', async c => {
-  if (!isOwner(c)) return c.json({ error: '无权导出' }, 403);
+  if (!isOwner(c)) return c.json({ error: t`无权导出` }, 403);
   const courses = await list();
   const each = async <T>(get: (id: string) => Promise<T>) => Object.fromEntries(await Promise.all(courses.map(async k => [k.id, await get(k.id)] as const)));
   return c.json({ shixue: 'backup', courses, chats: await each(loadChat), levels: await each(allLevels), progress: await loadProgress() });
@@ -168,16 +171,16 @@ app.get('/api/courses', async c => c.json(await Promise.all((await list()).map(a
 
 app.get('/api/courses/:id', async c => {
   const course = await load(c.req.param('id'));
-  return course ? c.json(await session(c, course)) : c.json(MISSING, 404);
+  return course ? c.json(await session(c, course)) : c.json(missing(), 404);
 });
 
 const Say = z.object({ text: z.string().trim().min(1).max(4000), focus: z.string().max(80).optional() });
 
 /** 抓学习者给的网址。会替他访问外面的网站，所以和设置一样严。 */
 app.post('/api/fetch', async c => {
-  if (!isLocalhost(c)) return c.json({ error: '仅支持通过 localhost 添加网址' }, 403);
+  if (!isLocalhost(c)) return c.json({ error: t`仅支持通过 localhost 添加网址` }, 403);
   const q = z.object({ url: z.string().trim().min(1).max(2000) }).safeParse(await c.req.json().catch(() => null));
-  if (!q.success) return c.json({ error: '网址格式不正确' }, 400);
+  if (!q.success) return c.json({ error: t`网址格式不正确` }, 400);
   try {
     return c.json(await fetchPage(q.data.url));
   } catch (e) {
@@ -187,10 +190,10 @@ app.post('/api/fetch', async c => {
 /** 浏览器读 PDF 要用的字体编码表和解码器。 */
 app.use('/api/pdfjs/*', serveStatic({ root: './node_modules/pdfjs-dist', rewriteRequestPath: p => p.replace('/api/pdfjs', '') }));
 
-const tooBig = bodyLimit({ maxSize: 64 * 1024 * 1024, onError: c => c.json({ error: '资料过大，请拆分后添加' }, 413) });
+const tooBig = bodyLimit({ maxSize: 64 * 1024 * 1024, onError: c => c.json({ error: t`资料过大，请拆分后添加` }, 413) });
 app.post('/api/courses', tooBig, async c => {
   const said = Say.extend({ docs: z.array(Doc).default([]) }).safeParse(await c.req.json().catch(() => null));
-  if (!said.success) return c.json({ error: '请输入内容，最多 4000 字' }, 400);
+  if (!said.success) return c.json({ error: t`请输入内容，最多 4000 字` }, 400);
   const { docs } = said.data;
   const problem = docs.length ? docsProblem(docs) : null;
   if (problem) return c.json({ error: problem }, 400);
@@ -207,9 +210,9 @@ app.post('/api/courses', tooBig, async c => {
 app.post('/api/courses/:id/chat', async c => {
   const id = c.req.param('id');
   const said = Say.safeParse(await c.req.json().catch(() => null));
-  if (!said.success) return c.json({ error: '请输入内容，最多 4000 字' }, 400);
-  if (!(await load(id))) return c.json(MISSING, 404);
-  if (thinking(id)) return c.json({ error: '请等待回复完成后再发送' }, 409);
+  if (!said.success) return c.json({ error: t`请输入内容，最多 4000 字` }, 400);
+  if (!(await load(id))) return c.json(missing(), 404);
+  if (thinking(id)) return c.json({ error: t`请等待回复完成后再发送` }, 409);
   startTurn(id, { role: 'user', ...said.data });
   return c.json({ id });
 });
@@ -219,9 +222,9 @@ app.get('/api/courses/:id/making', c => c.json({ making: levelProgress(c.req.par
 /** 取第 n 级的题，没有就现出。 */
 app.post('/api/courses/:id/levels', async c => {
   const course = await load(c.req.param('id'));
-  if (!course) return c.json(MISSING, 404);
+  if (!course) return c.json(missing(), 404);
   const q = z.object({ concept: z.string().max(80), level: z.number().int().min(1).max(3), again: z.object({ n: z.number().int().min(1).max(99), missed: z.array(z.number().int().min(0)).max(30) }).optional(), renew: z.boolean().optional() }).safeParse(await c.req.json().catch(() => null));
-  if (!q.success) return c.json({ error: '等级不存在' }, 400);
+  if (!q.success) return c.json({ error: t`等级不存在` }, 400);
   try {
     return c.json({ steps: await level(course, q.data.concept, q.data.level, q.data.again, q.data.renew) });
   } catch (e) {
@@ -233,9 +236,9 @@ app.post('/api/courses/:id/levels', async c => {
 /** 跳关测试或复习：现出一份。 */
 app.post('/api/courses/:id/exam', async c => {
   const course = await load(c.req.param('id'));
-  if (!course) return c.json(MISSING, 404);
+  if (!course) return c.json(missing(), 404);
   const q = z.object({ concepts: z.array(z.string().max(80)).min(1).max(EXAM_MAX), review: z.array(z.number().int().min(1).max(3)).max(EXAM_MAX).optional() }).safeParse(await c.req.json().catch(() => null));
-  if (!q.success) return c.json({ error: `每次最多测试 ${EXAM_MAX} 关` }, 400);
+  if (!q.success) return c.json({ error: t`每次最多测试 ${EXAM_MAX} 关` }, 400);
   try {
     return c.json(await exam(course, q.data.concepts, q.data.review));
   } catch (e) {
@@ -247,9 +250,9 @@ app.post('/api/courses/:id/exam', async c => {
 /** 上课时问助教。问答记进这门课的对话；没记上也照样把回复给他，由界面说明。 */
 app.post('/api/courses/:id/ask', async c => {
   const course = await load(c.req.param('id'));
-  if (!course) return c.json(MISSING, 404);
+  if (!course) return c.json(missing(), 404);
   const q = Ask.safeParse(await c.req.json().catch(() => null));
-  if (!q.success) return c.json({ error: '请输入内容，最多 4000 字' }, 400);
+  if (!q.success) return c.json({ error: t`请输入内容，最多 4000 字` }, 400);
   try {
     const { concept, level: n, again, visit } = q.data;
     const steps = n > 1 || again ? await level(course, concept, n, again ? { n: again, missed: [] } : undefined) : undefined;
@@ -265,28 +268,28 @@ app.post('/api/courses/:id/ask', async c => {
 
 app.post('/api/courses/:id/export', async c => {
   const course = await load(c.req.param('id'));
-  if (!course) return c.json(MISSING, 404);
+  if (!course) return c.json(missing(), 404);
   const q = z.object({ prompt: z.string().max(4000) }).safeParse(await c.req.json().catch(() => null));
-  if (!q.success) return c.json({ error: '创建提示词最多 4000 字' }, 400);
+  if (!q.success) return c.json({ error: t`创建提示词最多 4000 字` }, 400);
   return c.json(await forOthers(course, (await marks())[course.id], q.data.prompt));
 });
 
 /** 改编成新课，原课不动。 */
 app.post('/api/courses/:id/adapt', async c => {
   const course = await load(c.req.param('id'));
-  if (!course) return c.json(MISSING, 404);
+  if (!course) return c.json(missing(), 404);
   const q = z.object({ text: z.string().trim().min(1).max(1000) }).safeParse(await c.req.json().catch(() => null));
-  if (!q.success) return c.json({ error: '请输入改编要求，最多 1000 字' }, 400);
-  if (!allConcepts(course).length) return c.json({ error: '知识图未生成' }, 409);
+  if (!q.success) return c.json({ error: t`请输入改编要求，最多 1000 字` }, 400);
+  if (!allConcepts(course).length) return c.json({ error: t`知识图未生成` }, 409);
   return c.json({ id: (await adapt(course, q.data.text)).child.id }, 201);
 });
 
 /** 学习者觉得太难：lead 给这道题出铺垫题，adjust 调整后面的题。 */
 app.post('/api/courses/:id/:act{lead|adjust}', async c => {
   const course = await load(c.req.param('id'));
-  if (!course) return c.json(MISSING, 404);
+  if (!course) return c.json(missing(), 404);
   const q = Hurdle.safeParse(await c.req.json().catch(() => null));
-  if (!q.success) return c.json({ error: '难点格式错误' }, 400);
+  if (!q.success) return c.json({ error: t`难点格式错误` }, 400);
   try {
     if (c.req.param('act') === 'lead') return c.json({ steps: await lead(course, q.data) });
     await adjust(course, q.data);
@@ -300,10 +303,10 @@ app.post('/api/courses/:id/:act{lead|adjust}', async c => {
 /** 学习者选了用不用课程建议的插件。 */
 app.post('/api/courses/:id/plugins', async c => {
   const id = c.req.param('id');
-  if (!(await load(id))) return c.json(MISSING, 404);
+  if (!(await load(id))) return c.json(missing(), 404);
   const picks = z.record(z.string().max(40), z.boolean()).safeParse(await c.req.json().catch(() => null));
-  if (!picks.success) return c.json({ error: '插件格式错误' }, 400);
-  if (thinking(id)) return c.json({ error: '知识图修改中，请稍后再试' }, 409);
+  if (!picks.success) return c.json({ error: t`插件格式错误` }, 400);
+  if (thinking(id)) return c.json({ error: t`知识图修改中，请稍后再试` }, 409);
   await choosePlugins(id, picks.data);
   return c.json({ id });
 });
@@ -312,10 +315,10 @@ app.post('/api/courses/:id/plugins', async c => {
 app.post('/api/courses/:id/unlearn', async c => {
   const id = c.req.param('id');
   const course = await load(id);
-  if (!course) return c.json(MISSING, 404);
+  if (!course) return c.json(missing(), 404);
   const q = z.object({ concept: z.string().max(80), off: z.enum(['no', 'forgot']) }).safeParse(await c.req.json().catch(() => null));
-  if (!q.success || !allConcepts(course).find(k => k.id === q.data.concept)?.learned) return c.json({ error: '知识点不存在' }, 400);
-  if (thinking(id)) return c.json({ error: '知识图修改中，请稍后再试' }, 409);
+  if (!q.success || !allConcepts(course).find(k => k.id === q.data.concept)?.learned) return c.json({ error: t`知识点不存在` }, 400);
+  if (thinking(id)) return c.json({ error: t`知识图修改中，请稍后再试` }, 409);
   await unlearn(id, q.data.concept, q.data.off);
   return c.json({ id });
 });
@@ -323,9 +326,9 @@ app.post('/api/courses/:id/unlearn', async c => {
 /** 学习者确认知识图后才出题；中断后再次调用会接着做。 */
 app.post('/api/courses/:id/build', async c => {
   const course = await load(c.req.param('id'));
-  if (!course) return c.json(MISSING, 404);
-  if (!course.modules.length) return c.json({ error: '知识图未生成' }, 409);
-  if (thinking(course.id)) return c.json({ error: '知识图修改中，请稍后再试' }, 409);
+  if (!course) return c.json(missing(), 404);
+  if (!course.modules.length) return c.json({ error: t`知识图未生成` }, 409);
+  if (thinking(course.id)) return c.json({ error: t`知识图修改中，请稍后再试` }, 409);
   const skip = z.object({ skip: z.array(z.string().max(80)).max(200).optional() }).safeParse(await c.req.json().catch(() => null));
   if (allConcepts(course).some(k => !k.lesson)) await startBuild(course, skip.data?.skip);
   return c.json({ id: course.id });
@@ -333,17 +336,17 @@ app.post('/api/courses/:id/build', async c => {
 
 app.delete('/api/courses/:id', async c => {
   const id = c.req.param('id');
-  if (!(await load(id))) return c.json(MISSING, 404);
-  if (thinking(id) || isBuilding(id)) return c.json({ error: '课程处理中，请稍后再删除' }, 409);
+  if (!(await load(id))) return c.json(missing(), 404);
+  if (thinking(id) || isBuilding(id)) return c.json({ error: t`课程处理中，请稍后再删除` }, 409);
   await remove(id);
   return c.json({ id });
 });
 
-app.get('/api/examples', async c => c.json((await listExamples()).map(({ id, title, audience }) => ({ id, title, audience }))));
+app.get('/api/examples', async c => c.json(ownLangFirst(await listExamples()).map(({ id, title, audience }) => ({ id, title, audience }))));
 
 app.post('/api/examples/:id', async c => {
   const example = (await listExamples()).find(e => e.id === c.req.param('id'));
-  if (!example) return c.json(MISSING, 404);
+  if (!example) return c.json(missing(), 404);
   if (!(await load(example.id))) await save({ ...example, createdAt: new Date().toISOString() });
   return c.json({ id: example.id }, 201);
 });
@@ -363,7 +366,7 @@ app.post('/api/import', async c => {
 
 app.onError((e, c) => {
   console.error(e);
-  return c.json({ error: e.message.startsWith('设置文件') ? e.message : '服务器错误，请查看终端日志' }, 500);
+  return c.json({ error: e instanceof BadSettings ? e.message : t`服务器错误，请查看终端日志` }, 500);
 });
 
 if (existsSync('dist')) app.use('*', serveStatic({ root: './dist' }));

@@ -1,4 +1,5 @@
 import { useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
+import { t } from '../shared/i18n/index.ts';
 import { docsProblem, linksIn, MAX_DOCS, soleLink, type Doc } from '../shared/source.ts';
 import { attachFile, attachUrl } from './api.ts';
 import { FileText, Link, Plus, X } from 'lucide-react';
@@ -24,7 +25,7 @@ export function useAttach(on: boolean) {
     try {
       for (const { name, read, link } of jobs) {
         if (link && now.current.includes(links.current.get(link)!)) continue;
-        if (now.current.length >= MAX_DOCS) throw new Error(`最多添加 ${MAX_DOCS} 份资料`);
+        if (now.current.length >= MAX_DOCS) throw new Error(t`最多添加 ${MAX_DOCS} 份资料`);
         setReading(name);
         const doc = await read();
         const next = [...now.current, doc];
@@ -44,12 +45,12 @@ export function useAttach(on: boolean) {
     queue.current = job;
     return job;
   };
-  const web = (link: string): Job => ({ name: link, link, read: () => attachUrl(link).catch(e => { throw new Error(`${link}：${text(e)}`); }) });
+  const web = (link: string): Job => ({ name: link, link, read: () => attachUrl(link).catch(e => { throw new Error(t`${link}：${text(e)}`); }) });
   const show = (job: Promise<unknown>) => void job.catch(e => setError(text(e)));
   const files = (list: Iterable<File>) => show(add([...list].map(f => ({
     name: f.name,
     read: async () => {
-      if (!/^(image\/|application\/pdf$)/.test(f.type) && !/\.pdf$/i.test(f.name)) throw new Error('仅支持 PDF 和图片');
+      if (!/^(image\/|application\/pdf$)/.test(f.type) && !/\.pdf$/i.test(f.name)) throw new Error(t`仅支持 PDF 和图片`);
       return attachFile(f);
     },
   }))));
@@ -86,18 +87,18 @@ type Attach = ReturnType<typeof useAttach>;
 export function Attached({ docs, reading, remove }: Attach) {
   if (!docs.length && !reading) return null;
   return (
-    <ul className="docs" aria-label="资料">
+    <ul className="docs" aria-label={t`资料`}>
       {docs.map((d, i) => {
         const image = d.kind === 'image' && d.parts[0].image;
         return (
           <li key={i} className={image ? 'picture' : undefined}>
             {image ? <img src={`data:${image.mediaType};base64,${image.data}`} alt={d.name} /> : <>{d.kind === 'pdf' ? <FileText /> : <Link />}<span title={d.name}>{d.name}</span></>}
-            {d.kind === 'pdf' && <small>{d.parts.length} 页</small>}
-            <button type="button" aria-label={`移除${d.name}`} onClick={() => remove(d)}><X /></button>
+            {d.kind === 'pdf' && <small>{t`${d.parts.length} 页`}</small>}
+            <button type="button" aria-label={t`移除${d.name}`} onClick={() => remove(d)}><X /></button>
           </li>
         );
       })}
-      {reading && <li className="reading" role="status"><span>正在读取：{reading}</span></li>}
+      {reading && <li className="reading" role="status"><span>{t`正在读取：${reading}`}</span></li>}
     </ul>
   );
 }
@@ -106,7 +107,7 @@ export function AttachButton({ files, error }: Attach) {
   const file = useRef<HTMLInputElement>(null);
   return (
     <div className="attach">
-      <Button type="button" variant="ghost" size="icon" aria-label="添加 PDF 或图片" title="添加 PDF 或图片" onClick={() => file.current!.click()}><Plus /></Button>
+      <Button type="button" variant="ghost" size="icon" aria-label={t`添加 PDF 或图片`} title={t`添加 PDF 或图片`} onClick={() => file.current!.click()}><Plus /></Button>
       <input ref={file} type="file" accept="application/pdf,image/jpeg,image/png,image/webp" multiple hidden onChange={e => {
         files([...e.target.files ?? []]);
         e.target.value = '';

@@ -61,9 +61,9 @@ def assigned(node):
     return list(dict.fromkeys(names))
 
 
-def explain(error):
+def explain(error, lang):
     if isinstance(error, SyntaxError):
-        where = f"第 {error.lineno} 行，" if error.lineno else ""
+        where = "" if not error.lineno else f"Line {error.lineno}, " if lang == "en" else f"第 {error.lineno} 行，"
         return f"{where}{type(error).__name__}: {error.msg}"
     # Pyodide 会在找不到模块时附上几行安装说明，只留第一行
     return clip("".join(traceback.format_exception_only(error)).strip().split("\n")[0])
@@ -96,7 +96,8 @@ def limit(seconds):
 
 
 class Session:
-    def __init__(self, code, before):
+    def __init__(self, code, before, lang="zh"):
+        self.lang = lang  # 界面语言，出错说明用它
         self.space = {"__name__": "__main__"}
         self.missing = None
         for earlier in before:
@@ -149,7 +150,7 @@ class Session:
                             if name in self.space:
                                 values.append([name, clip(repr(self.space[name]))])
         except BaseException as e:  # 包括 SystemExit
-            error = explain(e)
+            error = explain(e, self.lang)
             if isinstance(e, ModuleNotFoundError):
                 missing = self.missing = (e.name or "").split(".")[0]
             elif isinstance(e, NameError):

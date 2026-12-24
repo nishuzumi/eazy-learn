@@ -1,8 +1,9 @@
 /** 网站版：和 api.ts 导出同样的函数。不登录能学现成的课；登录后数据存在网站的数据库，出题由浏览器直接连用户自己的模型。 */
+import { lang, t } from '../shared/i18n/index.ts';
 import type { Doc as Material } from '../shared/source.ts';
 import { isBackup } from '../shared/backup.ts';
 import { detect, tidyUrl, type Found } from '../shared/detect.ts';
-import { EFFORT_DEFAULTS, ENGINES, oneEach, REVIEW_EFFORT_DEFAULTS, settingsProblem, urlProblem, type Endpoint, type SettingsInput, type SettingsView, NO_MODELS } from '../shared/settings.ts';
+import { EFFORT_DEFAULTS, ENGINES, oneEach, PING, REVIEW_EFFORT_DEFAULTS, settingsProblem, urlProblem, type Endpoint, type SettingsInput, type SettingsView, NO_MODELS } from '../shared/settings.ts';
 import { StopError } from '../shared/tutor.ts';
 import { z } from 'zod';
 import type { Listed } from '../shared/course.ts';
@@ -18,10 +19,10 @@ type User = { id: string; email: string };
 let user: User | null = null;
 
 async function call<T>(method: string, path: string, body?: unknown, ok: number[] = []): Promise<T> {
-  const res = await fetch(`/api${path}`, method === 'GET' ? {} : { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) })
-    .catch(() => { throw new Error('网络连接失败，请检查网络'); });
+  const res = await fetch(`/api${path}`, method === 'GET' ? { headers: { 'x-lang': lang() } } : { method, headers: { 'x-lang': lang(), 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) })
+    .catch(() => { throw new Error(t`网络连接失败，请检查网络`); });
   const data = await res.json().catch(() => null);
-  if (!res.ok && !ok.includes(res.status)) throw new Error(data?.error ?? `请求失败（${res.status}）`);
+  if (!res.ok && !ok.includes(res.status)) throw new Error(data?.error ?? t`请求失败（${res.status}）`);
   return data as T;
 }
 
@@ -56,7 +57,7 @@ const db: Db = {
           const theirs = r.data as Partial<Store> | null;
           if (theirs) { mine = merge(mine, { marks: {}, xp: 0, days: [], ...theirs }); absorb(theirs); }
         }
-        throw new Error('进度同步冲突，稍后自动重试');
+        throw new Error(t`进度同步冲突，稍后自动重试`);
       },
       delete: () => call('DELETE', url),
     };
@@ -117,7 +118,7 @@ const view = (m: Model | null): SettingsView => ({
 export const getSettings = async (): Promise<SettingsView> => view(loadModel());
 export async function saveSettings(s: SettingsInput): Promise<SettingsView> {
   const m = toModel(s);
-  try { localStorage.setItem(MODEL, JSON.stringify(m)); } catch { throw new Error('浏览器禁止保存数据，请检查是否为无痕模式'); }
+  try { localStorage.setItem(MODEL, JSON.stringify(m)); } catch { throw new Error(t`浏览器禁止保存数据，请检查是否为无痕模式`); }
   return view(m);
 }
 export async function detectModels(q: Endpoint): Promise<Found> {
@@ -129,7 +130,7 @@ export async function detectModels(q: Endpoint): Promise<Found> {
 export async function testSettings(s: SettingsInput): Promise<{ ms: number }> {
   const since = Date.now();
   const generate = generateWith(toModel(s));
-  await Promise.all(oneEach(s).map(role => generate({ schema: z.object({ ok: z.boolean() }), instructions: '你在做连接测试。', prompt: '回复 ok 为 true。', role })));
+  await Promise.all(oneEach(s).map(role => generate({ ...PING, role })));
   return { ms: Date.now() - since };
 }
 
@@ -140,7 +141,7 @@ export const setPlugin = async (id: string, on: boolean) => {
   return plugins.installed;
 };
 
-const NEED_MODEL = '未配置模型，请先在「设置」中填写';
+const NEED_MODEL = t`未配置模型，请先在「设置」中填写`;
 
 const core = createBrowser({
   async env() {
@@ -152,13 +153,13 @@ const core = createBrowser({
     return { db: user && db, uid: user?.id ?? null, status: { ...status, plugins: plugins.installed, canInstall: plugins.admin } };
   },
   generate(o) {
-    if (!user) throw new StopError('登录后可生成课程和提问');
+    if (!user) throw new StopError(t`登录后可生成课程和提问`);
     const m = loadModel();
     if (!m) throw new StopError(NEED_MODEL);
     return generateWith(m)(o);
   },
   explain: e => (e instanceof Error ? e : new Error(String(e))),
-  needLogin: '登录后可保存课程',
+  needLogin: t`登录后可保存课程`,
   fetchShared,
   installedPlugins: () => plugins.installed,
 });
@@ -178,7 +179,7 @@ export const startSession = withModel(core.startSession);
 export const adapt = withModel(core.adapt);
 
 /** 附资料只有本地版支持；status 里没有 canAttach，界面也不显示入口。 */
-const localOnly = async (): Promise<never> => { throw new Error('仅本地版支持添加资料'); };
+const localOnly = async (): Promise<never> => { throw new Error(t`仅本地版支持添加资料`); };
 export const attachFile = (_: File): Promise<Material> => localOnly();
 export const attachUrl = (_: string): Promise<Material> => localOnly();
 
@@ -195,13 +196,13 @@ export const getShare = (id: string) => call<ShareState>('GET', `/share/${id}`);
 export const share = async (id: string) => { await core.flush(); return call<ShareState>('POST', `/share/${id}`); };
 export const stopShare = (id: string) => call<ShareState>('DELETE', `/share/${id}`);
 export async function removeCourse(id: string) {
-  if (!codeOf(id) && (await getShare(id)).code) throw new Error('课程正在分享，请先停用分享码');
+  if (!codeOf(id) && (await getShare(id)).code) throw new Error(t`课程正在分享，请先停用分享码`);
   return core.removeCourse(id);
 }
 
 /** 单门课程，或本地版导出的全部数据。 */
 export const importCourse = (raw: unknown) => (isBackup(raw) ? core.restore(raw) : core.importCourse(raw));
-export const backup = async (): Promise<string> => { throw new Error('网站版暂不支持导出全部数据'); };
+export const backup = async (): Promise<string> => { throw new Error(t`网站版暂不支持导出全部数据`); };
 
 /* 登录 */
 export const loginWays = () => call<{ google: boolean; github: boolean; email: boolean }>('GET', '/login');
@@ -220,11 +221,11 @@ export const useLink = (token: string) => { location.href = `/api/auth/magic-lin
 export const loggedIn = () => fetch('/api/auth/get-session').then(r => r.json()).then(s => !!s, () => false);
 
 async function auth<T>(path: string, body: object): Promise<T> {
-  const res = await fetch(`/api/auth${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
-    .catch(() => { throw new Error('网络连接失败，请检查网络'); });
+  const res = await fetch(`/api/auth${path}`, { method: 'POST', headers: { 'x-lang': lang(), 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    .catch(() => { throw new Error(t`网络连接失败，请检查网络`); });
   const data = await res.json().catch(() => null);
-  if (res.status === 429) throw new Error('操作过于频繁，请 1 分钟后再试');
-  if (!res.ok) throw new Error(data?.code === 'INVALID_EMAIL' || res.status === 400 ? '邮箱地址无效' : '操作失败，请稍后再试');
+  if (res.status === 429) throw new Error(t`操作过于频繁，请 1 分钟后再试`);
+  if (!res.ok) throw new Error(data?.code === 'INVALID_EMAIL' || res.status === 400 ? t`邮箱地址无效` : t`操作失败，请稍后再试`);
   return data;
 }
 
@@ -272,11 +273,11 @@ export function boot(start: () => void) {
     start();
     // 登录链接贴进已经开着的页面时，只有 # 后面变，页面不会自己重新加载
     addEventListener('hashchange', () => {
-      const t = takeLink();
-      if (t) login('', t);
+      const link = takeLink();
+      if (link) login('', link);
     });
-    const problem = session === undefined ? '网络连接失败，请刷新页面重试'
-      : error === 'INVALID_TOKEN' ? '登录链接已失效，请重新获取' : error ? '登录失败，请重试' : '';
+    const problem = session === undefined ? t`网络连接失败，请刷新页面重试`
+      : error === 'INVALID_TOKEN' ? t`登录链接已失效，请重新获取` : error ? t`登录失败，请重试` : '';
     if (token || problem) login(problem, token);
   })();
 }

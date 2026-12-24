@@ -3,6 +3,7 @@ import { createClaudeCode } from '@ai-sdk/harness-claude-code';
 import { createCodex } from '@ai-sdk/harness-codex';
 import { createOpenCode } from '@ai-sdk/harness-opencode';
 import { createPi } from '@ai-sdk/harness-pi';
+import { t } from '../shared/i18n/index.ts';
 import { isAdaptive } from '../shared/settings.ts';
 import { StopError } from '../shared/tutor.ts';
 import type { Saved } from './settings.ts';
@@ -68,17 +69,17 @@ function custom({ custom: c, models, efforts, apiKey }: Saved): Setup {
 }
 
 const LOGIN = {
-  claude: 'Claude Code 未登录或登录已过期，请在终端运行 claude auth login',
-  codex: 'Codex 未登录或登录已过期，请在终端运行 codex login',
-  opencode: 'OpenCode 未登录或登录已过期，请在终端运行 opencode auth login',
-  pi: 'Pi 未登录或登录已过期，请在终端运行 pi，再输入 /login',
-  custom: '密钥无效，请在「设置」中检查',
+  claude: () => t`Claude Code 未登录或登录已过期，请在终端运行 claude auth login`,
+  codex: () => t`Codex 未登录或登录已过期，请在终端运行 codex login`,
+  opencode: () => t`OpenCode 未登录或登录已过期，请在终端运行 opencode auth login`,
+  pi: () => t`Pi 未登录或登录已过期，请在终端运行 pi，再输入 /login`,
+  custom: () => t`密钥无效，请在「设置」中检查`,
 };
 
 /** 登录失效再试也没用，直接说怎么办；其他失败照原话。 */
 export function explain(s: Saved, e: unknown): Error {
   const message = e instanceof Error ? e.message : String(e);
   return /\b401\b|unauthori[sz]ed|failed to authenticate|not logged in|auth login|invalid.{0,12}api.?key|invalid_grant|refresh.{0,30}token|no .{0,40}(api key|credential|login).{0,20} found/i.test(message)
-    ? new StopError(`${LOGIN[s.engine]}（${message.slice(0, 200)}）`)
+    ? new StopError(t`${LOGIN[s.engine]()}（${message.slice(0, 200)}）`)
     : e instanceof Error ? e : new Error(message);
 }

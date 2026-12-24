@@ -8,6 +8,7 @@
  *   data/users/<我>/progress           我的学习进度，只有我能读
  *   library/<id>                       课程库，能打开网页的人都能读
  */
+import { ownLangFirst, t } from '../shared/i18n/index.ts';
 import { Backup } from '../shared/backup.ts';
 import { allConcepts, levelId, Course, type Again, type Listed, type Message, type MoreLevels, type Session } from '../shared/course.ts';
 import { coach, toMessages, type Ask, type Hurdle } from '../shared/coach.ts';
@@ -156,7 +157,7 @@ const { thinking, isBuilding, startTurn, startBuild, choosePlugins: choose, unle
 const Shared = z.object({ course: Course });
 const own = (id: string) => {
   const c = mine.get(id);
-  if (!c) throw new Error('课程不存在');
+  if (!c) throw new Error(t`课程不存在`);
   return c;
 };
 
@@ -164,7 +165,7 @@ const getStatus = async (): Promise<Status> => (await platform.env()).status;
 /** 网站版没登录或没填模型时，示例课直接列出来；已经存成自己的就不重复。 */
 const shownSamples = async () => {
   const { guest, needModel } = await getStatus();
-  return guest || needModel ? samples.filter(c => !mine.has(c.id)) : [];
+  return guest || needModel ? ownLangFirst(samples).filter(c => !mine.has(c.id)) : [];
 };
 
 async function listCourses(): Promise<Listed[]> {
@@ -178,7 +179,7 @@ async function listCourses(): Promise<Listed[]> {
   ];
 }
 
-const listExamples = async (): Promise<Example[]> => samples.map(({ id, title, audience }) => ({ id, title, audience }));
+const listExamples = async (): Promise<Example[]> => ownLangFirst(samples).map(({ id, title, audience }) => ({ id, title, audience }));
 
 /** 正在取的分享课，免得同一门同时取几次。 */
 const fetching = new Map<string, Promise<Course>>();
@@ -204,7 +205,7 @@ const others = async (id: string): Promise<Course> => {
     return fetching.get(id)!;
   }
   const c = library.get(id) ?? samples.find(s => s.id === id);
-  if (!c) throw new Error('课程不存在或未发布');
+  if (!c) throw new Error(t`课程不存在或未发布`);
   return c;
 };
 
@@ -226,7 +227,7 @@ async function startSession(text: string) {
 
 async function say(id: string, text: string, focus?: string) {
   own(id);
-  if (thinking(id)) throw new Error('请等待回复完成后再发送');
+  if (thinking(id)) throw new Error(t`请等待回复完成后再发送`);
   startTurn(id, { role: 'user', text, focus });
   return { id };
 }
@@ -256,7 +257,7 @@ async function getLevel(id: string, concept: string, n: number, again?: Again, r
   await ready();
   const course = mine.get(id) ?? await others(id);
   // 别人课程里缺的第 1 级，这里没有地方存
-  if (n === 1 && !mine.has(id) && !allConcepts(course).find(c => c.id === concept)?.lesson) throw new Error('本关题目未生成，请先保存为副本');
+  if (n === 1 && !mine.has(id) && !allConcepts(course).find(c => c.id === concept)?.lesson) throw new Error(t`本关题目未生成，请先保存为副本`);
   return level(course, concept, n, again, renew);
 }
 
@@ -281,7 +282,7 @@ async function unlearn(id: string, concept: string, off: 'no' | 'forgot') {
 
 async function build(id: string, skip: string[] = []) {
   const course = structuredClone(own(id));
-  if (thinking(id)) throw new Error('知识图修改中，请稍后再试');
+  if (thinking(id)) throw new Error(t`知识图修改中，请稍后再试`);
   if (allConcepts(course).some(k => !k.lesson)) await startBuild(course, skip);
   return { id };
 }
@@ -289,7 +290,7 @@ async function build(id: string, skip: string[] = []) {
 /** 打开分享码，或整条分享链接。 */
 async function openCode(text: string) {
   const code = readCode(text);
-  if (!code) throw new Error('分享码格式错误，应为 8 位字母和数字');
+  if (!code) throw new Error(t`分享码格式错误，应为 8 位字母和数字`);
   await ready();
   const id = sharedId(code);
   await others(id);
@@ -305,8 +306,8 @@ async function removeCourse(id: string) {
     return { id };
   }
   own(id);
-  if (thinking(id) || isBuilding(id)) throw new Error('课程处理中，请稍后再删除');
-  if (library.has(id)) throw new Error('课程已发布，请先在「分享」中取消发布');
+  if (thinking(id) || isBuilding(id)) throw new Error(t`课程处理中，请稍后再删除`);
+  if (library.has(id)) throw new Error(t`课程已发布，请先在「分享」中取消发布`);
   const { db, at } = await home();
   await told(Promise.all([db.doc(`${at}/courses/${id}`).delete(), db.doc(`${at}/chats/${id}`).delete()]));
   mine.delete(id);
@@ -321,7 +322,7 @@ async function removeCourse(id: string) {
 async function openExample(id: string) {
   await ready();
   const sample = samples.find(s => s.id === id);
-  if (!sample) throw new Error('课程不存在');
+  if (!sample) throw new Error(t`课程不存在`);
   if ((await platform.env()).status.canCreate && !mine.has(id)) await host.save({ ...sample, createdAt: new Date().toISOString() });
   return { id };
 }
@@ -361,10 +362,10 @@ async function publish(id: string, on: boolean) {
 /** 导入本地版导出的全部数据：已有的课不动，进度两边合并。 */
 async function restore(raw: unknown) {
   const b = Backup.safeParse(raw);
-  if (!b.success) throw new Error('备份文件无效');
+  if (!b.success) throw new Error(t`备份文件无效`);
   await ready();
   const { courses, chats: said, levels: more, progress } = b.data;
-  if (!courses.length) throw new Error('备份文件中没有课程');
+  if (!courses.length) throw new Error(t`备份文件中没有课程`);
   for (const course of courses) {
     if (mine.has(course.id)) continue;
     // 课程放在最后写：中途断了，再导入一次还能补全
