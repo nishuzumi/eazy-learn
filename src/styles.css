@@ -120,6 +120,7 @@ li:hover .del, .del:focus-visible { opacity: 1; }
 .login, .login form { display: grid; gap: 14px; }
 .textlink { justify-self: start; font-size: 14px; font-weight: 700; color: var(--act); text-decoration: underline; text-underline-offset: 4px; }
 .code { font-size: 34px; font-weight: 900; letter-spacing: .06em; text-align: center; font-variant-numeric: tabular-nums; user-select: all; }
+.seen { display: flex; align-items: center; gap: 8px; font-weight: 800; } .seen svg, .tags svg { width: 1.15em; height: 1.15em; flex: none; } .tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .guest { display: grid; gap: 10px; padding: 0 12px 8px; }
 .center { height: 100%; display: grid; align-content: center; justify-items: center; gap: 24px; padding: 24px; }
 .start { align-content: start; padding-top: clamp(80px, 24vh, 240px); } .start .composer { border-width: 2px; border-radius: 20px; padding: 16px 62px 16px 20px; }

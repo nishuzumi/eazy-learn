@@ -16,7 +16,7 @@ import { Courses } from './Outline.tsx';
 import { applyPlugins, CourseId } from './plugins.ts';
 import { SettingsDialog } from './Settings.tsx';
 import { Study, type View } from './Study.tsx';
-import { BookOpen, FileUp, LibraryBig, Menu, Ticket, Plus, Settings, X } from 'lucide-react';
+import { BookOpen, FileUp, LibraryBig, Link2, Menu, Ticket, Plus, Settings, X } from 'lucide-react';
 import { Score } from './Score.tsx';
 import { EnterCode } from './Share.tsx';
 import { Button } from './ui/button.tsx';
@@ -81,7 +81,7 @@ function App() {
           <div className="sure"><span>{c.joined ? '从列表移除' : '删除'}「{c.title}」？{levels(c) > 0 && '知识库中来自本课程的内容将同步移除。'}</span><Button variant="destructive" size="sm" onClick={() => drop(c.id)}>{c.joined ? '移除' : '删除'}</Button><Button variant="outline" size="sm" autoFocus onClick={() => setRemoving(null)}>取消</Button></div>
         ) : (
           <>
-            <Button variant="ghost" size="sm" className="go" aria-current={c.id === id} onClick={() => goCourse(c.id, c.build.phase === 'ready' ? 'read' : 'graph')}><span>{c.title}</span>{stale > 0 ? <small className="stale">复习 {stale}</small> : n.total > 0 && <small>{n.done}/{n.total}</small>}</Button>
+            <Button variant="ghost" size="sm" className="go" aria-current={c.id === id} onClick={() => goCourse(c.id, c.build.phase === 'ready' ? 'read' : 'graph')}><span>{c.title}</span>{c.shared && <Link2 className="size-4 text-muted-foreground" role="img" aria-label="分享中" />}{stale > 0 ? <small className="stale">复习 {stale}</small> : n.total > 0 && <small>{n.done}/{n.total}</small>}</Button>
             {(c.mine || c.joined) && <Button variant="ghost" size="icon" className="del" aria-label={`${c.joined ? '移除' : '删除'}${c.title}`} onClick={() => setRemoving(c.id)}><X /></Button>}
           </>
         )}

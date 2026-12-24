@@ -7,7 +7,7 @@ import { counts, courseGrade, fruitState, gradeOf, levelsOf, nextConcept, unskip
 import { Code } from './Code.tsx';
 import { Figure } from './Figure.tsx';
 import { Rich } from './Rich.tsx';
-import { Lock } from 'lucide-react';
+import { Link2, Lock } from 'lucide-react';
 import { Button } from './ui/button.tsx';
 import { Badge, Card } from './ui/surface.tsx';
 
@@ -189,7 +189,7 @@ function Question({ step: s, answers, before }: { step: Exercise; answers: boole
 /** 全部课程：自己的和课程库里的，一眼看到进度和评级。 */
 export function Courses({ courses, samples, onOpen, children }: { /** 网站版没登录或没填模型：别人的课只有示例课。 */ samples?: boolean; courses: Listed[] | null; onOpen: (id: string) => void; children?: ReactNode }) {
   const built = (courses ?? []).filter(c => c.modules.length);
-  const card = (c: Course) => <CourseCard key={c.id} course={c} onOpen={() => onOpen(c.id)} />;
+  const card = (c: Listed) => <CourseCard key={c.id} course={c} onOpen={() => onOpen(c.id)} />;
   const mine = built.filter(c => c.mine);
   const joined = built.filter(c => c.joined);
   const others = built.filter(c => !c.mine && !c.joined);
@@ -207,7 +207,7 @@ export function Courses({ courses, samples, onOpen, children }: { /** 网站版�
 
 const PHASE: Record<Course['build']['phase'], string> = { empty: '', draft: '待生成题目', lessons: '题目生成中', ready: '', paused: '题目未完成', error: '题目未完成' };
 
-function CourseCard({ course: c, onOpen }: { course: Course; onOpen: () => void }) {
+function CourseCard({ course: c, onOpen }: { course: Listed; onOpen: () => void }) {
   const n = counts(useProgress(), c);
   return (
     <Card asChild><button className="course" onClick={onOpen}>
@@ -215,7 +215,7 @@ function CourseCard({ course: c, onOpen }: { course: Course; onOpen: () => void 
       <span className="head"><span><b>{c.title}</b><small>{c.subtitle}</small></span><Grade course={c} /></span>
       <Cells course={c} />
       <small>{n.done} / {n.total} 已掌握{n.skipped > 0 && `，已跳过 ${n.skipped}`}</small>
-      {PHASE[c.build.phase] && <Badge variant="secondary">{PHASE[c.build.phase]}</Badge>}
+      {(c.shared || PHASE[c.build.phase]) && <span className="tags">{c.shared && <Badge variant="secondary" className="gap-1"><Link2 />分享中</Badge>}{PHASE[c.build.phase] && <Badge variant="secondary">{PHASE[c.build.phase]}</Badge>}</span>}
       <small>{c.modules.map((m: Module) => m.name).join('、')}</small>
     </button></Card>
   );

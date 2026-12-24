@@ -194,6 +194,9 @@ export function createSite({ dialect, url, secret, github, google, sendLink, ipH
   }
   const shareOf = (uid: string, id: string) => db.selectFrom('shares').where('user_id', '=', uid).where('course_id', '=', id);
 
+  /** 自己有哪些课正在分享，列表里要标出来。 */
+  app.get('/api/share', async c => c.json({ ids: (await db.selectFrom('shares').where('user_id', '=', c.var.uid).select('course_id').orderBy('course_id').execute()).map(s => s.course_id) }));
+
   /** stale：分享之后课程又改过，别人看到的还是旧的。 */
   app.get('/api/share/:id', async c => {
     const id = c.req.param('id');

@@ -5,6 +5,7 @@ import { detect, tidyUrl, type Found } from '../shared/detect.ts';
 import { EFFORT_DEFAULTS, ENGINES, oneEach, REVIEW_EFFORT_DEFAULTS, settingsProblem, urlProblem, type Endpoint, type SettingsInput, type SettingsView, NO_MODELS } from '../shared/settings.ts';
 import { StopError } from '../shared/tutor.ts';
 import { z } from 'zod';
+import type { Listed } from '../shared/course.ts';
 import type { ShareState, Status } from './api.ts';
 import { codeOf } from '../shared/share.ts';
 import { createBrowser, type Db, type Doc, type Snap } from './browser.ts';
@@ -166,7 +167,7 @@ export async function getStatus(): Promise<Status> {
   plugins = await call<typeof plugins>('GET', '/plugins').catch(() => plugins);
   return core.getStatus();
 }
-export const { listCourses, listExamples, getSession, say, ask, getLead, adjust, getLevel, getExam, getMaking, choosePlugins, unlearn, build, openExample, exportCourse, publish, openCode } = core;
+export const { listExamples, getSession, say, ask, getLead, adjust, getLevel, getExam, getMaking, choosePlugins, unlearn, build, openExample, exportCourse, publish, openCode } = core;
 
 /** 网站只作展示，不提供模型：没填自己的就不建课，免得留下一门空课。 */
 const withModel = <A extends unknown[], R>(make: (...a: A) => Promise<R>) => async (...a: A): Promise<R> => {
@@ -182,6 +183,14 @@ export const attachFile = (_: File): Promise<Material> => localOnly();
 export const attachUrl = (_: string): Promise<Material> => localOnly();
 
 /* 分享码 */
+/** 自己的课标上是否在分享。读不到就不标，不影响列表。 */
+export async function listCourses(): Promise<Listed[]> {
+  const [courses, shared] = await Promise.all([
+    core.listCourses(),
+    user ? call<{ ids: string[] }>('GET', '/share').then(r => new Set(r.ids), () => null) : null,
+  ]);
+  return shared ? courses.map(c => (c.mine && shared.has(c.id) ? { ...c, shared: true } : c)) : courses;
+}
 export const getShare = (id: string) => call<ShareState>('GET', `/share/${id}`);
 export const share = async (id: string) => { await core.flush(); return call<ShareState>('POST', `/share/${id}`); };
 export const stopShare = (id: string) => call<ShareState>('DELETE', `/share/${id}`);

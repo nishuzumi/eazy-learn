@@ -244,6 +244,13 @@ test('网站：登录了没填模型，能看示例课和导入，不能新建�
     await web.importCourse(sample);
     assert.equal((await (await api('GET', '/docs/courses')).json()).docs.length, 1);
     disk.set('shixue:model', JSON.stringify({ protocol: 'openai-completions', baseUrl: 'https://m.test/v1', model: 'm', apiKey: 'test' }));
+    const [copy] = (await web.listCourses()).filter(c => c.mine);
+    assert.equal(copy.shared, undefined, '默认只有自己能看');
+    const sharing = async () => (await web.listCourses()).filter(c => c.shared).map(c => c.id);
+    await web.share(copy.id);
+    assert.deepEqual(await sharing(), [copy.id], '分享后列表里标出来');
+    await web.stopShare(copy.id);
+    assert.deepEqual(await sharing(), []);
     const now = await web.getStatus();
     assert.deepEqual([now.canCreate, now.canAsk, now.needModel], [true, true, undefined]);
     assert.ok((await web.startSession('学吉他')).id);
@@ -265,6 +272,7 @@ test('分享码：不登录就能取，没学完只有大纲，学完才带题�
   assert.deepEqual(await body(a('GET', '/share/mine1')), { code: null, stale: false });
   const { code } = await body(a('POST', '/share/mine1', {}));
   assert.match(code, /^[A-HJ-NP-Z2-9]{8}$/);
+  assert.deepEqual([await body(a('GET', '/share')), await body(b('GET', '/share')), (await send('GET', '/share')).status], [{ ids: ['mine1'] }, { ids: [] }, 401], '只列自己的');
   const [status, got] = await anyone(code.toLowerCase());
   assert.equal(status, 200);
   assert.equal(got.course.title, course.title);
@@ -300,6 +308,7 @@ test('分享码：不登录就能取，没学完只有大纲，学完才带题�
 
   await a('DELETE', '/share/mine1');
   assert.equal((await anyone(code))[0], 404);
+  assert.deepEqual(await body(a('GET', '/share')), { ids: [] });
   const again = (await body(a('POST', '/share/mine1', {}))).code;
   assert.notEqual(again, code, '重新分享是新码');
   await a('DELETE', '/docs/courses/mine1');

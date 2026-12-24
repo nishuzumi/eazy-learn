@@ -1,3 +1,4 @@
+import { Link2, Lock } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { finished, promptOf, type Session } from '../shared/course.ts';
 import { codeOf, showCode } from '../shared/share.ts';
@@ -16,11 +17,15 @@ export function Share({ session: { course, mine, published, chat }, status, onCh
   const full = finished(course, progress.marks[course.id]);
   const { done, total } = counts(progress, course);
   const theirs = codeOf(course.id);
+  const coded = mine && !!status?.codes;
+  const [now, setNow] = useState<ShareState | null>(null);
+  useEffect(() => { if (coded) getShare(course.id).then(setNow, e => setSaid(e.message)); }, []);
   return (
     <Dialog title="分享课程" onClose={onClose}>
-        <p>{full ? '已学完全部内容，将分享完整课程和各级题目，可作为母本供他人改编。' : '当前仅分享大纲，对方使用自己的模型生成题目。全部通关后可分享完整课程。'}</p>
+        {now && <p className="seen" role="status">{now.code ? <><Link2 />持有分享码的人可见</> : <><Lock />仅自己可见</>}</p>}
+        <p>{full ? '已学完全部内容，将分享完整课程和各级题目，可作为母本供他人改编。' : '目前只能分享大纲，对方使用自己的模型生成题目。全部通关后可分享完整课程。'}</p>
         <p className="note">{full ? '' : `已通关 ${done} / ${total}，跳过的不计入。`}不含对话和学习进度。</p>
-        {status?.codes && mine && <MyCode id={course.id} act={act} say={setSaid} />}
+        {coded && now && <MyCode id={course.id} now={now} act={act} onNow={s => { setNow(s); onChanged(); }} />}
         {status?.codes && !mine && theirs && <Code code={theirs} act={act} />}
         {mine && status?.canPublish && (published
           ? <>
@@ -56,17 +61,14 @@ function Code({ code, act }: { code: string; act: Act }) {
 }
 
 /** 自己的课：生成、更新、停用。 */
-function MyCode({ id, act, say }: { id: string; act: Act; say: (text: string) => void }) {
-  const [now, setNow] = useState<ShareState | null>(null);
+function MyCode({ id, now, act, onNow }: { id: string; now: ShareState; act: Act; onNow: (s: ShareState) => void }) {
   const [busy, setBusy] = useState(false);
   const [stopping, setStopping] = useState(false);
-  useEffect(() => { getShare(id).then(setNow, e => say(e.message)); }, []);
   const run = (job: Promise<ShareState>, done: string) => {
     setBusy(true);
     setStopping(false);
-    void act(job.then(setNow), done).then(() => setBusy(false));
+    void act(job.then(onNow), done).then(() => setBusy(false));
   };
-  if (!now) return null;
   if (!now.code) return <Button autoFocus disabled={busy} onClick={() => run(share(id), '')}>生成分享码</Button>;
   return (
     <>

@@ -155,7 +155,7 @@ export type Message = { role: 'user' | 'agent'; text: string; focus?: string; le
 export const stepLabel = (steps: Step[], i: number) => (steps[i].kind === 'card' ? '讲解' : `第 ${steps.slice(0, i + 1).filter(s => s.kind !== 'card').length} 题`);
 /** 界面打开的一次学习。mine 为假时是别人的课：能学，不能改，也看不到对话。thinking 非空表示 agent 正在忙什么。 */
 export type Session = { course: Course; mine: boolean; published?: boolean; chat: Message[]; thinking: string | null };
-export type Listed = Course & { mine: boolean; /** 凭分享码打开的。 */ joined?: boolean };
+export type Listed = Course & { mine: boolean; /** 凭分享码打开的。 */ joined?: boolean; /** 自己的课，分享码有效。 */ shared?: boolean };
 
 export const allConcepts = (c: Course) => c.modules.flatMap(m => m.concepts);
 
