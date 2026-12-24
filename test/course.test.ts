@@ -261,7 +261,7 @@ test('公式：示例课程里的式子都写成 LaTeX 而且排得出来，写�
 
 test('示意图：示例课程的图都画得出来；脚本、外链、任意颜色和坏掉的图不收，读到的属性都在白名单里', () => {
   let figures = 0;
-  for (const c of allConcepts(Course.parse(JSON.parse(readFileSync('examples/quantum-101.json', 'utf8'))))) for (const s of c.lesson!) if (s.kind === 'card' && s.figure) { figures++; assert.equal(figureProblem(s.figure), null, s.title); }
+  for (const f of readdirSync('examples').filter(f => f.endsWith('.json'))) for (const c of allConcepts(Course.parse(JSON.parse(readFileSync(`examples/${f}`, 'utf8'))))) for (const s of c.lesson!) if (s.kind === 'card' && s.figure) { figures++; assert.equal(figureProblem(s.figure), null, s.title); }
   assert.ok(figures > 0);
 
   const wrap = (inner: string) => `<svg viewBox='0 0 320 200'><title>图</title>${inner}</svg>`;

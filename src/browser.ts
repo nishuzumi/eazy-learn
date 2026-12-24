@@ -8,7 +8,6 @@
  *   data/users/<我>/progress           我的学习进度，只有我能读
  *   library/<id>                       课程库，能打开网页的人都能读
  */
-import example from '../examples/quantum-101.json';
 import { Backup } from '../shared/backup.ts';
 import { allConcepts, levelId, Course, type Again, type Listed, type Message, type MoreLevels, type Session } from '../shared/course.ts';
 import { coach, toMessages, type Ask, type Hurdle } from '../shared/coach.ts';
@@ -16,6 +15,7 @@ import { codeOf, readCode, sharedId } from '../shared/share.ts';
 import { createTutor, importCopy, importNote, newCourse, type Host } from '../shared/tutor.ts';
 import type { Answer, Example, Status } from './api.ts';
 import { absorb, connect, marksOf, type Store } from './progress.ts';
+import { samples } from './samples.ts';
 import { z } from 'zod';
 
 export type Snap = { id: string; exists: boolean; data(): Record<string, unknown> | undefined; metadata: { fromCache: boolean } };
@@ -153,7 +153,6 @@ const host: Host = {
 };
 const { thinking, isBuilding, startTurn, startBuild, choosePlugins: choose, unlearn: forget, view, level, exam, levelProgress, adjust: note, lead, adapt: remake, forOthers } = createTutor(host);
 
-const quantum = Course.parse(example);
 const Shared = z.object({ course: Course });
 const own = (id: string) => {
   const c = mine.get(id);
@@ -163,9 +162,9 @@ const own = (id: string) => {
 
 const getStatus = async (): Promise<Status> => (await platform.env()).status;
 /** 网站版没登录或没填模型时，示例课直接列出来；已经存成自己的就不重复。 */
-const showsSample = async () => {
+const shownSamples = async () => {
   const { guest, needModel } = await getStatus();
-  return (guest || needModel) && !mine.has(quantum.id);
+  return guest || needModel ? samples.filter(c => !mine.has(c.id)) : [];
 };
 
 async function listCourses(): Promise<Listed[]> {
@@ -175,11 +174,11 @@ async function listCourses(): Promise<Listed[]> {
     ...[...mine.values()].sort(newest).map(c => ({ ...view(c), mine: true })),
     ...[...library.values()].filter(c => !mine.has(c.id)).sort(newest).map(c => ({ ...c, mine: false, joined: !!codeOf(c.id) })),
     // 不能建课的人也有得看
-    ...(await showsSample() ? [{ ...quantum, mine: false }] : []),
+    ...(await shownSamples()).map(c => ({ ...c, mine: false })),
   ];
 }
 
-const listExamples = async (): Promise<Example[]> => [quantum].map(({ id, title, audience }) => ({ id, title, audience }));
+const listExamples = async (): Promise<Example[]> => samples.map(({ id, title, audience }) => ({ id, title, audience }));
 
 /** 正在取的分享课，免得同一门同时取几次。 */
 const fetching = new Map<string, Promise<Course>>();
@@ -204,7 +203,7 @@ const others = async (id: string): Promise<Course> => {
     }
     return fetching.get(id)!;
   }
-  const c = library.get(id) ?? (id === quantum.id ? quantum : null);
+  const c = library.get(id) ?? samples.find(s => s.id === id);
   if (!c) throw new Error('课程不存在或未发布');
   return c;
 };
@@ -321,7 +320,9 @@ async function removeCourse(id: string) {
 
 async function openExample(id: string) {
   await ready();
-  if ((await platform.env()).status.canCreate && !mine.has(id)) await host.save({ ...quantum, createdAt: new Date().toISOString() });
+  const sample = samples.find(s => s.id === id);
+  if (!sample) throw new Error('课程不存在');
+  if ((await platform.env()).status.canCreate && !mine.has(id)) await host.save({ ...sample, createdAt: new Date().toISOString() });
   return { id };
 }
 

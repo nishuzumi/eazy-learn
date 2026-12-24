@@ -1,0 +1,928 @@
+{
+  "format": "shixue-course@1",
+  "id": "music-101",
+  "title": "乐理入门：听懂流行歌",
+  "subtitle": "弄懂节奏、音高、音阶、音程与和弦，能看懂一首流行歌的简单谱子",
+  "topic": "乐理入门：从流行歌学懂节奏、音高与和弦",
+  "audience": "零基础，不会看五线谱，喜欢听流行歌。目标是弄懂节奏、音高、音阶、音程与和弦，能看懂简单的谱子。希望课程精简：2-3 章，共 8 个知识点左右，多用流行歌举例。",
+  "createdAt": "2026-12-24T13:02:36.388Z",
+  "outlineBy": "agent",
+  "modules": [
+    {
+      "id": "module-1",
+      "name": "跟上节奏",
+      "objective": "能跟着流行歌稳定打拍子、数出小节，并按谱上的音符时值拍出节奏",
+      "concepts": [
+        {
+          "id": "beat-meter",
+          "name": "拍子与小节",
+          "type": "concept",
+          "summary": "歌里均匀的脉搏叫拍，按强弱每几拍分成一组就是小节",
+          "prereqs": [],
+          "keywords": [
+            {
+              "term": "拍",
+              "def": "听歌时你会跟着点头或跺脚的那个均匀脉搏"
+            },
+            {
+              "term": "小节",
+              "def": "按强弱规律把几拍分成的一组，谱上用竖线隔开"
+            },
+            {
+              "term": "4/4 拍",
+              "def": "以四分音符为一拍，每小节四拍，流行歌最常用"
+            },
+            {
+              "term": "BPM",
+              "def": "每分钟有多少拍，数字越大歌越快"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "跟着点头的，就是拍",
+              "body": "听歌时你会不自觉地点头、跺脚，跟着的那个均匀脉搏就叫[[拍]]。歌词有时唱得密，有时拖长音，但拍照样匀速往前走。歌的快慢用 [[BPM]] 表示，也就是每分钟有多少拍：数字越大，歌越快。",
+              "analogy": "拍像歌的心跳，BPM 像心率；不过心跳会忽快忽慢，多数流行歌的拍从头到尾基本稳定。",
+              "figure": "<svg viewBox='0 0 320 216'><title>歌词有密有长，拍始终一样匀</title><g><line x1='40' y1='92' x2='40' y2='130' stroke='line' stroke-width='3'/><line x1='88' y1='92' x2='88' y2='130' stroke='line' stroke-width='3'/><line x1='136' y1='92' x2='136' y2='130' stroke='line' stroke-width='3'/><line x1='184' y1='92' x2='184' y2='130' stroke='line' stroke-width='3'/><line x1='232' y1='92' x2='232' y2='130' stroke='line' stroke-width='3'/><line x1='280' y1='92' x2='280' y2='130' stroke='line' stroke-width='3'/></g><text x='87' y='34' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>唱得密</text><text x='208' y='34' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>拖长音</text><g fill='blue-deep'><rect x='40' y='50' width='20' height='38' rx='10'/><rect x='64' y='50' width='20' height='38' rx='10'/><rect x='88' y='50' width='20' height='38' rx='10'/><rect x='112' y='50' width='20' height='38' rx='10'/><rect x='136' y='50' width='144' height='38' rx='12'/></g><g fill='blue'><rect x='40' y='46' width='20' height='38' rx='10'/><rect x='64' y='46' width='20' height='38' rx='10'/><rect x='88' y='46' width='20' height='38' rx='10'/><rect x='112' y='46' width='20' height='38' rx='10'/><rect x='136' y='46' width='144' height='38' rx='12'/></g><g fill='main-deep'><circle cx='40' cy='142' r='16'/><circle cx='88' cy='142' r='16'/><circle cx='136' cy='142' r='16'/><circle cx='184' cy='142' r='16'/><circle cx='232' cy='142' r='16'/><circle cx='280' cy='142' r='16'/></g><g fill='main'><circle cx='40' cy='138' r='16'/><circle cx='88' cy='138' r='16'/><circle cx='136' cy='138' r='16'/><circle cx='184' cy='138' r='16'/><circle cx='232' cy='138' r='16'/><circle cx='280' cy='138' r='16'/></g><line x1='24' y1='174' x2='296' y2='174' stroke='soft' stroke-width='3' marker-end='arrow'/><text x='160' y='200' font-size='16' font-weight='700' text-anchor='middle' fill='main'>拍：匀速往前走</text></svg>"
+            },
+            {
+              "kind": "judge",
+              "statement": "一句歌词有 7 个字，这句就一定正好占 7 拍。",
+              "answer": false,
+              "explain": "拍是背后均匀的脉搏，和字数无关：一拍里可以挤进好几个字，一个字也可以拖好几拍。"
+            },
+            {
+              "kind": "slider",
+              "prompt": "一首歌的速度是 120 BPM。跟着它跺脚，每拍跺一下，10 秒要跺多少下？",
+              "min": 5,
+              "max": 60,
+              "step": 1,
+              "unit": "下",
+              "answer": 20,
+              "tolerance": 0,
+              "explain": "120 BPM 是每分钟 120 拍，也就是每秒 2 拍，10 秒就是 $2 \\times 10 = 20$ 拍。"
+            },
+            {
+              "kind": "card",
+              "title": "几拍一组，就是小节",
+              "body": "拍有强有弱，按强弱规律把几拍分成一组，就是一个[[小节]]，谱上用竖线隔开。流行歌最常用 [[4/4 拍]]：以四分音符为一拍，每小节四拍。传统的强弱是“强、弱、次强、弱”，数作“1 2 3 4”，数完再从 1 开始。",
+              "analogy": "小节像歌词里的断句，把连续的拍隔成一段段；但一句歌词常常跨好几个小节，两者并不等长。",
+              "figure": "<svg viewBox='0 0 320 232'><title>每四拍一小节，数完再从 1 开始</title><g fill='main-deep'><rect x='25.5' y='64' width='24' height='90' rx='10'/><rect x='165.5' y='64' width='24' height='90' rx='10'/></g><g fill='main'><rect x='25.5' y='60' width='24' height='90' rx='10'/><rect x='165.5' y='60' width='24' height='90' rx='10'/></g><g fill='plum-deep'><rect x='95.5' y='94' width='24' height='60' rx='10'/><rect x='235.5' y='94' width='24' height='60' rx='10'/></g><g fill='plum'><rect x='95.5' y='90' width='24' height='60' rx='10'/><rect x='235.5' y='90' width='24' height='60' rx='10'/></g><g fill='blue-deep'><rect x='60.5' y='120' width='24' height='34' rx='10'/><rect x='130.5' y='120' width='24' height='34' rx='10'/><rect x='200.5' y='120' width='24' height='34' rx='10'/><rect x='270.5' y='120' width='24' height='34' rx='10'/></g><g fill='blue'><rect x='60.5' y='116' width='24' height='34' rx='10'/><rect x='130.5' y='116' width='24' height='34' rx='10'/><rect x='200.5' y='116' width='24' height='34' rx='10'/><rect x='270.5' y='116' width='24' height='34' rx='10'/></g><g stroke='ink' stroke-width='4' stroke-linecap='round'><line x1='20' y1='28' x2='20' y2='158'/><line x1='160' y1='28' x2='160' y2='158'/><line x1='300' y1='28' x2='300' y2='158'/></g><g font-size='16' font-weight='700' text-anchor='middle'><text x='37.5' y='50' fill='main'>强</text><text x='72.5' y='106' fill='blue'>弱</text><text x='107.5' y='80' fill='plum'>次强</text><text x='142.5' y='106' fill='blue'>弱</text></g><g font-size='18' font-weight='700' text-anchor='middle' fill='ink'><text y='178'><tspan x='37.5'>1</tspan><tspan x='72.5'>2</tspan><tspan x='107.5'>3</tspan><tspan x='142.5'>4</tspan></text><text y='178'><tspan x='177.5'>1</tspan><tspan x='212.5'>2</tspan><tspan x='247.5'>3</tspan><tspan x='282.5'>4</tspan></text></g><rect x='24' y='188' width='132' height='28' rx='12' fill='main-bg'/><rect x='164' y='188' width='132' height='28' rx='12' fill='main-bg'/><g font-size='16' font-weight='700' text-anchor='middle' fill='ink'><text x='90' y='208'>一个小节</text><text x='230' y='208'>一个小节</text></g></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "把每个术语和它的意思连起来",
+              "pairs": [
+                {
+                  "left": "拍",
+                  "right": "均匀的脉搏"
+                },
+                {
+                  "left": "小节",
+                  "right": "按强弱分成的一组拍"
+                },
+                {
+                  "left": "BPM",
+                  "right": "每分钟的拍数"
+                },
+                {
+                  "left": "谱上的竖线",
+                  "right": "隔开相邻的小节"
+                }
+              ],
+              "explain": "拍是最小的脉搏，几拍合成小节，竖线把小节隔开；BPM 只管快慢，不管怎么分组。"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "说清 4/4 拍的两个“4”各管什么",
+              "text": "4/4 拍里，上面的 4 表示每小节有四___，下面的 4 表示以___音符为一拍。",
+              "answers": [
+                "拍",
+                "四分"
+              ],
+              "distractors": [
+                "小节",
+                "四个",
+                "秒"
+              ],
+              "explain": "上面的数字管每小节几拍，下面的数字管哪种音符算一拍。它不表示快慢，快慢要看 BPM。"
+            },
+            {
+              "kind": "choice",
+              "prompt": "两首歌都是 4/4 拍，甲是 70 BPM，乙是 140 BPM。下面哪句话对？",
+              "options": [
+                "乙每小节的拍数是甲的两倍",
+                "两首歌每小节的时长一样",
+                "乙每小节的时长是甲的一半",
+                "甲每小节的时长是乙的一半"
+              ],
+              "answer": 2,
+              "explain": "两首歌每小节都是四拍，但乙的拍快一倍，所以数完一小节只需甲一半的时间。BPM 改变快慢，不改变每小节的拍数。"
+            }
+          ]
+        },
+        {
+          "id": "note-values",
+          "name": "音符时值",
+          "type": "concept",
+          "summary": "音符的样子表示它唱多久：全、二分、四分、八分依次减半",
+          "prereqs": [
+            "beat-meter"
+          ],
+          "keywords": [
+            {
+              "term": "四分音符",
+              "def": "实心符头加符干，在 4/4 拍里唱一拍"
+            },
+            {
+              "term": "八分音符",
+              "def": "比四分音符多一条符尾，在 4/4 拍里唱半拍"
+            },
+            {
+              "term": "休止符",
+              "def": "表示这段时间不出声，但拍子照样要数"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "音符的样子，就是它的长短",
+              "body": "在 4/4 拍里，[[四分音符]]是实心符头加一根符干，唱一拍。往长走：二分音符是空心符头加符干，唱两拍；全音符只有空心符头、没有符干，唱四拍。从全音符到二分、再到四分，时值**依次减半**。",
+              "analogy": "像听歌跟着拍手：四分音符是拍一下手唱一个字，全音符是一个字拖满四下拍手，不过真正的歌手会稍稍提前或拖后，不会像谱面这么整齐。",
+              "figure": "<svg viewBox='0 0 320 232'><title>全音符到二分、四分，长度依次减半</title><ellipse cx='42' cy='52' rx='16' ry='10.5' fill='none' stroke='ink' stroke-width='6'/><text x='90' y='30' font-size='15' fill='ink'>全音符</text><rect x='90' y='42' width='212' height='28' rx='10' fill='main-deep'/><rect x='90' y='38' width='212' height='28' rx='10' fill='main'/><text x='196' y='58' font-size='16' text-anchor='middle' fill='on'>四拍</text><line x1='53' y1='126' x2='53' y2='86' stroke='ink' stroke-width='5' stroke-linecap='round'/><ellipse cx='41' cy='130' rx='12.5' ry='8.5' transform='rotate(-20 41 130)' fill='none' stroke='ink' stroke-width='5'/><text x='90' y='102' font-size='15' fill='ink'>二分音符</text><rect x='198' y='110' width='50' height='28' rx='10' fill='line'/><rect x='252' y='110' width='50' height='28' rx='10' fill='line'/><rect x='90' y='114' width='104' height='28' rx='10' fill='blue-deep'/><rect x='90' y='110' width='104' height='28' rx='10' fill='blue'/><text x='142' y='130' font-size='16' text-anchor='middle' fill='on'>两拍</text><line x1='53' y1='198' x2='53' y2='158' stroke='ink' stroke-width='5' stroke-linecap='round'/><ellipse cx='41' cy='202' rx='15' ry='11' transform='rotate(-20 41 202)' fill='ink'/><text x='90' y='174' font-size='15' fill='ink'>四分音符</text><rect x='144' y='182' width='50' height='28' rx='10' fill='line'/><rect x='198' y='182' width='50' height='28' rx='10' fill='line'/><rect x='252' y='182' width='50' height='28' rx='10' fill='line'/><rect x='90' y='186' width='50' height='28' rx='10' fill='leaf-deep'/><rect x='90' y='182' width='50' height='28' rx='10' fill='leaf'/><text x='115' y='202' font-size='16' text-anchor='middle' fill='on'>一拍</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "在 4/4 拍里，把音符的样子和它的长度连起来",
+              "pairs": [
+                {
+                  "left": "空心符头，无符干",
+                  "right": "四拍"
+                },
+                {
+                  "left": "空心符头，有符干",
+                  "right": "两拍"
+                },
+                {
+                  "left": "实心符头，有符干",
+                  "right": "一拍"
+                }
+              ],
+              "explain": "依次是全音符、二分音符、四分音符。加上符干、再把符头涂实，每走一步时值就减半。"
+            },
+            {
+              "kind": "judge",
+              "statement": "在 4/4 拍里，一个二分音符唱的时间，等于两个四分音符加起来的时间。",
+              "answer": true,
+              "explain": "二分音符唱两拍，四分音符唱一拍，所以两个四分音符正好等于一个二分音符。"
+            },
+            {
+              "kind": "card",
+              "title": "再减半，还有不出声的拍子",
+              "body": "四分音符的符干上多一条符尾，就成了[[八分音符]]，唱半拍。两个八分音符挨在一起时，符尾常连成一条横杠，长度不变。[[休止符]]表示这段时间不出声，但拍子照样要数；它也分长短，四分休止符就停一拍。",
+              "analogy": "像副歌前突然安静的那一下：歌手没唱，你心里的拍子却没停，只是歌里那一刻可能还有伴奏在响，休止符只管它所在的那个声部。",
+              "figure": "<svg viewBox='0 0 320 204'><title>两个八分音符占一拍，休止符不出声也占拍</title><text x='52' y='30' font-size='14' text-anchor='middle' fill='ink'>四分音符</text><line x1='60' y1='101' x2='60' y2='50' stroke='ink' stroke-width='4' stroke-linecap='round'/><ellipse cx='50' cy='104' rx='12' ry='9' transform='rotate(-20 50 104)' fill='ink'/><text x='126' y='30' font-size='14' text-anchor='middle' fill='main'>符尾</text><line x1='111' y1='101' x2='111' y2='50' stroke='ink' stroke-width='4' stroke-linecap='round'/><ellipse cx='102' cy='104' rx='11' ry='8' transform='rotate(-20 102 104)' fill='ink'/><path d='M111 48 C113 62 128 66 121 86 C120 76 115 72 111 70 Z' fill='main' stroke='main' stroke-width='2' stroke-linejoin='round'/><line x1='147' y1='101' x2='147' y2='50' stroke='ink' stroke-width='4' stroke-linecap='round'/><ellipse cx='138' cy='104' rx='11' ry='8' transform='rotate(-20 138 104)' fill='ink'/><path d='M147 48 C149 62 164 66 157 86 C156 76 151 72 147 70 Z' fill='main' stroke='main' stroke-width='2' stroke-linejoin='round'/><text x='201' y='30' font-size='14' text-anchor='middle' fill='main'>横杠</text><line x1='183' y1='101' x2='183' y2='52' stroke='ink' stroke-width='4'/><ellipse cx='174' cy='104' rx='11' ry='8' transform='rotate(-20 174 104)' fill='ink'/><line x1='219' y1='101' x2='219' y2='52' stroke='ink' stroke-width='4'/><ellipse cx='210' cy='104' rx='11' ry='8' transform='rotate(-20 210 104)' fill='ink'/><rect x='181' y='47' width='40' height='10' fill='main'/><text x='268' y='30' font-size='14' text-anchor='middle' fill='ink'>四分休止符</text><path d='M260 48 L277 71 C268 79 268 86 280 99 C268 94 262 99 270 111 C253 102 255 89 268 91 L256 76 C266 68 266 60 260 48 Z' fill='ink' stroke='ink' stroke-width='2' stroke-linejoin='round'/><rect x='18' y='132' width='68' height='32' rx='10' fill='blue-deep'/><rect x='18' y='128' width='68' height='32' rx='10' fill='blue'/><rect x='90' y='132' width='32' height='32' rx='10' fill='main-deep'/><rect x='90' y='128' width='32' height='32' rx='10' fill='main'/><rect x='126' y='132' width='32' height='32' rx='10' fill='main-deep'/><rect x='126' y='128' width='32' height='32' rx='10' fill='main'/><rect x='162' y='132' width='32' height='32' rx='10' fill='main-deep'/><rect x='162' y='128' width='32' height='32' rx='10' fill='main'/><rect x='198' y='132' width='32' height='32' rx='10' fill='main-deep'/><rect x='198' y='128' width='32' height='32' rx='10' fill='main'/><rect x='236' y='130' width='64' height='32' rx='10' fill='none' stroke='soft' stroke-width='3' stroke-dasharray='6 5'/><text x='52' y='187' font-size='15' text-anchor='middle' fill='ink'>唱一拍</text><text x='124' y='187' font-size='15' text-anchor='middle' fill='ink'>各半拍</text><text x='196' y='187' font-size='15' text-anchor='middle' fill='ink'>各半拍</text><text x='268' y='187' font-size='15' text-anchor='middle' fill='ink'>停一拍</text></svg>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "一句歌词有四个字，每个字都用一个八分音符，在 4/4 拍里一共唱几拍？",
+              "options": [
+                "一拍",
+                "两拍",
+                "四拍",
+                "八拍"
+              ],
+              "answer": 1,
+              "explain": "每个八分音符唱半拍，四个就是 $4 \\times \\frac{1}{2} = 2$ 拍。别把音符的个数当成拍数，“八分”也不是八拍。"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "歌手在 4/4 拍里遇到一个四分休止符，该怎么做",
+              "text": "遇到四分休止符时，歌手___，同时心里的拍子___。",
+              "answers": [
+                "不出声",
+                "继续数"
+              ],
+              "distractors": [
+                "拖长前一个字",
+                "暂停不数"
+              ],
+              "explain": "休止符占着实实在在的时间，四分休止符占一拍。如果停下不数，后面的字就会进错位置；拖长前一个字则没有真正休止。"
+            },
+            {
+              "kind": "slider",
+              "prompt": "4/4 拍的一个小节里，已经有一个二分音符和一个四分休止符。剩下的时间全用八分音符填满，需要几个？",
+              "min": 0,
+              "max": 8,
+              "step": 1,
+              "unit": "个",
+              "answer": 2,
+              "tolerance": 0,
+              "explain": "二分音符占两拍，四分休止符也占一拍，还剩 $4 - 2 - 1 = 1$ 拍。八分音符每个半拍，所以要两个；如果答四个，多半是漏算了休止符。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "module-2",
+      "name": "认识音高",
+      "objective": "能在键盘上找到音、排出大调音阶、数出音程，并认出五线谱上的音",
+      "concepts": [
+        {
+          "id": "pitch-keyboard",
+          "name": "音名与半音",
+          "type": "concept",
+          "summary": "音有高低，用 C 到 B 七个字母命名，键盘上紧邻的两键差半音",
+          "prereqs": [],
+          "keywords": [
+            {
+              "term": "音名",
+              "def": "音的名字，用 C D E F G A B 七个字母循环表示"
+            },
+            {
+              "term": "半音",
+              "def": "键盘上紧挨着的两个键的距离，黑键也算"
+            },
+            {
+              "term": "全音",
+              "def": "两个半音加起来的距离，比如 C 到 D"
+            },
+            {
+              "term": "升降号",
+              "def": "♯ 把音升高半音，♭ 把音降低半音"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "七个字母，循环使用",
+              "body": "音有高有低。人们用 C D E F G A B 七个字母给音起名，这就是[[音名]]。数到 B 之后，再往上又回到 C，只是这个 C 更高。钢琴键盘上越往右，音越高，这七个音名对应的都是**白键**。",
+              "analogy": "像一周七天，周日过完又是周一；不过新的 C 和旧的 C 听起来很像、只是更高，这一点星期比不出来。",
+              "figure": "<svg viewBox='0 0 320 202'><title>七个音名数到 B 又回到 C，越往右音越高</title><path d='M35 52 Q159 -4 279 48' fill='none' stroke='main' stroke-width='4' stroke-linecap='round' marker-end='arrow'/><rect x='14' y='64' width='291' height='124' rx='12' fill='dark'/><rect x='18' y='68' width='33.5' height='112' rx='10' fill='main-deep'/><rect x='18' y='68' width='33.5' height='108' rx='10' fill='main'/><rect x='53.5' y='68' width='33.5' height='112' rx='10' fill='white'/><rect x='89' y='68' width='33.5' height='112' rx='10' fill='white'/><rect x='124.5' y='68' width='33.5' height='112' rx='10' fill='white'/><rect x='160' y='68' width='33.5' height='112' rx='10' fill='white'/><rect x='195.5' y='68' width='33.5' height='112' rx='10' fill='white'/><rect x='231' y='68' width='33.5' height='112' rx='10' fill='white'/><rect x='266.5' y='68' width='33.5' height='112' rx='10' fill='main-deep'/><rect x='266.5' y='68' width='33.5' height='108' rx='10' fill='main'/><rect x='42.5' y='64' width='20' height='66' rx='5' fill='dark'/><rect x='78' y='64' width='20' height='66' rx='5' fill='dark'/><rect x='149' y='64' width='20' height='66' rx='5' fill='dark'/><rect x='184.5' y='64' width='20' height='66' rx='5' fill='dark'/><rect x='220' y='64' width='20' height='66' rx='5' fill='dark'/><g font-size='18' font-weight='700' text-anchor='middle'><text x='34.75' y='162' fill='on'>C</text><text x='70.25' y='162' fill='dark'>D</text><text x='105.75' y='162' fill='dark'>E</text><text x='141.25' y='162' fill='dark'>F</text><text x='176.75' y='162' fill='dark'>G</text><text x='212.25' y='162' fill='dark'>A</text><text x='247.75' y='162' fill='dark'>B</text><text x='283.25' y='162' fill='on'>C</text></g></svg>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "你跟着一首流行歌的旋律，在白键上从 A 开始往右一个一个弹。A、B 之后的下一个白键是什么？",
+              "options": [
+                "H，按字母表继续",
+                "C，字母重新循环",
+                "G，往回退一个",
+                "A，从 A 重新开始"
+              ],
+              "answer": 1,
+              "explain": "这里的音名只用七个字母，B 之后回到 C，而且这个 C 比刚才的 A、B 都高。"
+            },
+            {
+              "kind": "card",
+              "title": "最小的一步：半音",
+              "body": "键盘上紧挨着的两个键，距离是一个[[半音]]，黑键也算。两个半音合起来是一个[[全音]]。C 和 D 之间夹着一个黑键，所以 C 到 D 是全音。但 E 和 F、B 和 C 之间**没有黑键**，它们只差半音。",
+              "analogy": "像爬楼梯：每个键是一级台阶，走一级是半音，走两级是全音。",
+              "figure": "<svg viewBox='0 0 320 230'><title>C 到 D 要走两步，E 到 F 只走一步</title><path d='M40 40 V32 H130 V40' fill='none' stroke='main' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><text x='85' y='24' font-size='16' font-weight='700' text-anchor='middle' fill='main'>全音</text><g font-size='14' font-weight='700' text-anchor='middle' fill='blue'><text x='61' y='56'>半音</text><text x='110' y='56'>半音</text><text x='230' y='56'>半音</text></g><g fill='none' stroke='blue' stroke-width='3' stroke-linecap='round'><path d='M40 82 Q62 46 82 78' marker-end='arrow'/><path d='M92 82 Q110 46 126 78' marker-end='arrow'/><path d='M204 82 Q231 46 256 78' marker-end='arrow'/></g><rect x='14' y='88' width='290' height='128' rx='12' fill='dark'/><rect x='18' y='92' width='69' height='116' rx='10' fill='white'/><rect x='89' y='92' width='69' height='116' rx='10' fill='white'/><rect x='160' y='92' width='69' height='116' rx='10' fill='white'/><rect x='231' y='92' width='69' height='116' rx='10' fill='white'/><rect x='68' y='88' width='40' height='68' rx='8' fill='dark'/><rect x='139' y='88' width='40' height='68' rx='8' fill='dark'/><path d='M302 92 H282 V148 Q282 156 290 156 H302 Z' fill='dark'/><g font-size='18' font-weight='700' text-anchor='middle' fill='dark'><text x='52.5' y='192'>C</text><text x='123.5' y='192'>D</text><text x='194.5' y='192'>E</text><text x='265.5' y='192'>F</text></g></svg>"
+            },
+            {
+              "kind": "judge",
+              "statement": "相邻的两个白键之间，距离都是全音。",
+              "answer": false,
+              "explain": "E 到 F、B 到 C 中间没有黑键，两个键紧挨着，只差半音。其余相邻白键之间夹着一个黑键，才是全音。"
+            },
+            {
+              "kind": "slider",
+              "prompt": "一句旋律从 C 往上走到最近的 E。从 C 到 E 一共是几个半音？（记得把黑键也数进去）",
+              "min": 1,
+              "max": 8,
+              "step": 1,
+              "unit": "个半音",
+              "answer": 4,
+              "tolerance": 0,
+              "explain": "C 到 D 是 2 个半音，D 到 E 也是 2 个半音，合起来 4 个。只数白键会误得 2，把起点 C 也算进去会误得 5。"
+            },
+            {
+              "kind": "card",
+              "title": "黑键叫什么：升降号",
+              "body": "黑键借旁边白键的名字，再加上[[升降号]]：♯ 把音升高半音，♭ 把音降低半音。C 右边紧邻的黑键比 C 高半音，叫 C♯；它又比 D 低半音，所以也叫 D♭。在钢琴上，这**两个名字是同一个键**。",
+              "analogy": "像唱 K 时按升降调键：按一下升，通常高半音；不过那是整首歌一起移，♯ 和 ♭ 改的是单个音。",
+              "figure": "<svg viewBox='0 0 320 230'><title>C 升半音和 D 降半音，落在同一个黑键上</title><text x='160' y='32' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>同一个键</text><line x1='160' y1='40' x2='160' y2='58' stroke='ink' stroke-width='2' stroke-linecap='round'/><rect x='40' y='62' width='240' height='154' rx='14' fill='dark'/><rect x='44' y='66' width='114' height='142' rx='12' fill='white'/><rect x='162' y='66' width='114' height='142' rx='12' fill='white'/><rect x='122' y='62' width='76' height='100' rx='10' fill='dark'/><g font-size='18' font-weight='700' text-anchor='middle' fill='white'><text x='160' y='104'>C♯</text><text x='160' y='138'>D♭</text></g><path d='M70 170 Q70 128 114 126' fill='none' stroke='main' stroke-width='4' stroke-linecap='round' marker-end='arrow'/><path d='M250 170 Q250 128 206 126' fill='none' stroke='blue' stroke-width='4' stroke-linecap='round' marker-end='arrow'/><g font-size='14' font-weight='700' text-anchor='middle' fill='dark'><text x='83' y='102'>升半音</text><text x='237' y='102'>降半音</text></g><g font-size='18' font-weight='700' text-anchor='middle' fill='dark'><text x='70' y='196'>C</text><text x='250' y='196'>D</text></g></svg>"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "给 F 和 G 之间的那个黑键起名",
+              "text": "这个黑键比 F 高一个___，可以叫 ___；它又比 G 低同样的距离，所以也可以叫 ___。",
+              "answers": [
+                "半音",
+                "F♯",
+                "G♭"
+              ],
+              "distractors": [
+                "全音",
+                "F♭",
+                "G♯"
+              ],
+              "explain": "♯ 是升高半音，从 F 升上来叫 F♯；♭ 是降低半音，从 G 降下来叫 G♭。两个名字指同一个键。"
+            },
+            {
+              "kind": "match",
+              "prompt": "从左边的音出发，在钢琴上会落到哪个键？",
+              "pairs": [
+                {
+                  "left": "E 升高半音",
+                  "right": "F"
+                },
+                {
+                  "left": "B 降低半音",
+                  "right": "B♭"
+                },
+                {
+                  "left": "G 升高全音",
+                  "right": "A"
+                },
+                {
+                  "left": "C 降低半音",
+                  "right": "B"
+                }
+              ],
+              "explain": "E 和 F、B 和 C 都紧挨着，所以走半音就到另一个白键。G 到 A 隔着一个黑键，是全音；B 降半音落在它左边的黑键 B♭。"
+            }
+          ]
+        },
+        {
+          "id": "major-scale",
+          "name": "大调音阶",
+          "type": "concept",
+          "summary": "从主音起按“全全半全全全半”排出的七个音，就是 do re mi",
+          "prereqs": [
+            "pitch-keyboard"
+          ],
+          "keywords": [
+            {
+              "term": "主音",
+              "def": "音阶的起点，也是旋律听起来“回到家”的那个音"
+            },
+            {
+              "term": "C 大调",
+              "def": "以 C 为主音的大调，正好全用白键"
+            },
+            {
+              "term": "调",
+              "def": "一首歌以哪个主音和哪套音为中心"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "do re mi 的排队规则",
+              "body": "从一个音出发，按“全全半全全全半”往上走，就得到[[大调音阶]]，唱出来就是 do re mi fa sol la si，最后回到高音 do。“全”是全音，等于 2 个半音；“半”是 1 个半音。起点那个音叫[[主音]]，旋律停在它上面，听起来像**回到家**。",
+              "analogy": "主音像很多流行歌的最后一个音，一落下去就觉得唱完了；不过也有歌故意不停在主音上，留点悬念。",
+              "figure": "<svg viewBox='0 0 320 232'><title>mi 到 fa、si 到 do 只升半音，其余都升全音</title><g><rect x='16' y='176' width='34' height='40' rx='10' fill='main-deep'/><rect x='52' y='156' width='34' height='60' rx='10' fill='blue-deep'/><rect x='88' y='136' width='34' height='80' rx='10' fill='blue-deep'/><rect x='124' y='126' width='34' height='90' rx='10' fill='blue-deep'/><rect x='160' y='106' width='34' height='110' rx='10' fill='blue-deep'/><rect x='196' y='86' width='34' height='130' rx='10' fill='blue-deep'/><rect x='232' y='66' width='34' height='150' rx='10' fill='blue-deep'/><rect x='268' y='56' width='34' height='160' rx='10' fill='main-deep'/></g><g><rect x='16' y='172' width='34' height='40' rx='10' fill='main'/><rect x='52' y='152' width='34' height='60' rx='10' fill='blue'/><rect x='88' y='132' width='34' height='80' rx='10' fill='blue'/><rect x='124' y='122' width='34' height='90' rx='10' fill='blue'/><rect x='160' y='102' width='34' height='110' rx='10' fill='blue'/><rect x='196' y='82' width='34' height='130' rx='10' fill='blue'/><rect x='232' y='62' width='34' height='150' rx='10' fill='blue'/><rect x='268' y='52' width='34' height='160' rx='10' fill='main'/></g><text y='199' font-size='15' font-weight='700' text-anchor='middle' fill='on'><tspan x='33'>do</tspan><tspan x='69'>re</tspan><tspan x='105'>mi</tspan><tspan x='141'>fa</tspan><tspan x='177'>sol</tspan><tspan x='213'>la</tspan><tspan x='249'>si</tspan><tspan x='285'>do</tspan></text><g font-size='16' font-weight='700' text-anchor='middle'><text x='69' y='143' fill='ink'>全</text><text x='105' y='123' fill='ink'>全</text><text x='141' y='113' fill='main'>半</text><text x='177' y='93' fill='ink'>全</text><text x='213' y='73' fill='ink'>全</text><text x='249' y='53' fill='ink'>全</text><text x='285' y='43' fill='main'>半</text></g></svg>"
+            },
+            {
+              "kind": "judge",
+              "statement": "大调音阶里，相邻两个音之间的距离都一样大。",
+              "answer": false,
+              "explain": "距离有大有小：排列是“全全半全全全半”，其中第 3、4 音之间和第 7 音到高音主音之间只有半音。"
+            },
+            {
+              "kind": "slider",
+              "prompt": "把“全全半全全全半”的每一步加起来，从主音走到高八度的主音，一共是多少个半音？",
+              "min": 5,
+              "max": 16,
+              "step": 1,
+              "unit": "个半音",
+              "answer": 12,
+              "tolerance": 0,
+              "explain": "5 个全音是 10 个半音，再加 2 个半音，共 12 个，正好是一个八度。"
+            },
+            {
+              "kind": "card",
+              "title": "为什么 C 大调全是白键",
+              "body": "从 C 出发套用规则，得到 C D E F G A B，再回到 C，这就是[[C 大调]]。钢琴上 E 和 F、B 和 C 之间没有黑键，本来就只差半音，正好对上规则里的两个“半”，所以全用白键。换个起点，往往就要用到黑键。",
+              "analogy": "音阶规则像一段固定舞步，从 C 起跳，每一步刚好都踩在白键上。",
+              "figure": "<svg viewBox='0 0 320 210'><title>E 和 F、B 和 C 之间没有黑键，正好是两个“半”</title><rect x='12' y='54' width='296' height='142' rx='12' fill='dark'/><g><rect x='17' y='58' width='34' height='132' rx='10' fill='white'/><rect x='53' y='58' width='34' height='132' rx='10' fill='white'/><rect x='89' y='58' width='34' height='132' rx='10' fill='gold'/><rect x='125' y='58' width='34' height='132' rx='10' fill='gold'/><rect x='161' y='58' width='34' height='132' rx='10' fill='white'/><rect x='197' y='58' width='34' height='132' rx='10' fill='white'/><rect x='233' y='58' width='34' height='132' rx='10' fill='gold'/><rect x='269' y='58' width='34' height='132' rx='10' fill='gold'/></g><g fill='dark'><rect x='41' y='56' width='22' height='78' rx='6'/><rect x='77' y='56' width='22' height='78' rx='6'/><rect x='149' y='56' width='22' height='78' rx='6'/><rect x='185' y='56' width='22' height='78' rx='6'/><rect x='221' y='56' width='22' height='78' rx='6'/></g><text y='174' font-size='18' font-weight='700' text-anchor='middle' fill='dark'><tspan x='34'>C</tspan><tspan x='70'>D</tspan><tspan x='106'>E</tspan><tspan x='142'>F</tspan><tspan x='178'>G</tspan><tspan x='214'>A</tspan><tspan x='250'>B</tspan><tspan x='286'>C</tspan></text><g fill='none' stroke='soft' stroke-width='3' stroke-linecap='round'><path d='M37 47 Q52 29 67 47'/><path d='M73 47 Q88 29 103 47'/><path d='M145 47 Q160 29 175 47'/><path d='M181 47 Q196 29 211 47'/><path d='M217 47 Q232 29 247 47'/></g><g fill='none' stroke='main' stroke-width='5' stroke-linecap='round'><path d='M109 47 Q124 29 139 47'/><path d='M253 47 Q268 29 283 47'/></g><g font-size='16' font-weight='700' text-anchor='middle'><text x='52' y='29' fill='ink'>全</text><text x='88' y='29' fill='ink'>全</text><text x='124' y='29' fill='main'>半</text><text x='160' y='29' fill='ink'>全</text><text x='196' y='29' fill='ink'>全</text><text x='232' y='29' fill='ink'>全</text><text x='268' y='29' fill='main'>半</text></g></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "在 C 大调里，把唱名和音名配成对。",
+              "pairs": [
+                {
+                  "left": "do",
+                  "right": "C"
+                },
+                {
+                  "left": "mi",
+                  "right": "E"
+                },
+                {
+                  "left": "fa",
+                  "right": "F"
+                },
+                {
+                  "left": "la",
+                  "right": "A"
+                }
+              ],
+              "explain": "C 大调从 C 开始唱 do，依次是 C D E F G A B，对应 do re mi fa sol la si。"
+            },
+            {
+              "kind": "card",
+              "title": "调：一首歌的“家”",
+              "body": "[[调]]说的是一首歌以哪个主音、哪套音为中心。以 G 为主音、用大调音阶，就是 G 大调。KTV 里按“升调”，是把所有音一起抬高同样的距离：主音换了，音与音的间隔没变，所以还是**同一首歌**，只是唱起来更高。",
+              "analogy": "升调像把整首歌搬到更高的楼层，屋里家具的摆法不变，只是家的位置变了。",
+              "figure": "<svg viewBox='0 0 320 214'><title>升调后主音变高，旋律的形状一点没变</title><line x1='154' y1='188' x2='304' y2='188' stroke='line' stroke-width='3' stroke-dasharray='6 6'/><g fill='none' stroke='soft' stroke-width='3' stroke-linejoin='round'><polyline points='30,188 56,148 82,118 108,148 134,188'/><polyline points='188,138 214,98 240,68 266,98 292,138'/></g><g><rect x='18' y='184' width='24' height='16' rx='8' fill='main-deep'/><rect x='44' y='144' width='24' height='16' rx='8' fill='blue-deep'/><rect x='70' y='114' width='24' height='16' rx='8' fill='blue-deep'/><rect x='96' y='144' width='24' height='16' rx='8' fill='blue-deep'/><rect x='122' y='184' width='24' height='16' rx='8' fill='main-deep'/><rect x='176' y='134' width='24' height='16' rx='8' fill='main-deep'/><rect x='202' y='94' width='24' height='16' rx='8' fill='blue-deep'/><rect x='228' y='64' width='24' height='16' rx='8' fill='blue-deep'/><rect x='254' y='94' width='24' height='16' rx='8' fill='blue-deep'/><rect x='280' y='134' width='24' height='16' rx='8' fill='main-deep'/></g><g><rect x='18' y='180' width='24' height='16' rx='8' fill='main'/><rect x='44' y='140' width='24' height='16' rx='8' fill='blue'/><rect x='70' y='110' width='24' height='16' rx='8' fill='blue'/><rect x='96' y='140' width='24' height='16' rx='8' fill='blue'/><rect x='122' y='180' width='24' height='16' rx='8' fill='main'/><rect x='176' y='130' width='24' height='16' rx='8' fill='main'/><rect x='202' y='90' width='24' height='16' rx='8' fill='blue'/><rect x='228' y='60' width='24' height='16' rx='8' fill='blue'/><rect x='254' y='90' width='24' height='16' rx='8' fill='blue'/><rect x='280' y='130' width='24' height='16' rx='8' fill='main'/></g><line x1='188' y1='185' x2='188' y2='156' stroke='main' stroke-width='3' marker-end='arrow'/><line x1='292' y1='185' x2='292' y2='156' stroke='main' stroke-width='3' marker-end='arrow'/><g font-weight='700' text-anchor='middle'><text x='82' y='94' font-size='18' fill='ink'>原来</text><text x='240' y='44' font-size='18' fill='ink'>升调</text><text x='82' y='194' font-size='16' fill='main'>主音</text><text x='240' y='144' font-size='16' fill='main'>主音</text><text x='240' y='176' font-size='15' fill='ink'>一起抬高</text></g></svg>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "一首 C 大调的歌，在 KTV 里整体升高 2 个半音，它变成了什么调？",
+              "options": [
+                "还是 C 大调，只是声音更高",
+                "D 大调，主音从 C 移到 D",
+                "E 大调，因为升了两个音名",
+                "B 大调，主音从 C 移到 B"
+              ],
+              "answer": 1,
+              "explain": "C 往上 2 个半音是 D，所有音一起平移，间隔不变，所以是 D 大调。升 2 个半音只等于一个全音，还到不了 E。"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "从 G 出发，用规则推出 G 大调的最后几步。",
+              "text": "G 大调前六个音是 G A B C D E。从 E 往上走一个 ___，得到第七个音 ___，再走一个半音就回到主音 ___。",
+              "answers": [
+                "全音",
+                "升F",
+                "G"
+              ],
+              "distractors": [
+                "半音",
+                "F",
+                "C"
+              ],
+              "explain": "规则最后两步是“全、半”：E 往上 2 个半音是升F，再走半音回到 G。如果用 F，它离 E 只有半音，就不合规则了。"
+            }
+          ]
+        },
+        {
+          "id": "intervals",
+          "name": "音程",
+          "type": "concept",
+          "summary": "两个音之间的距离，用度数命名，再用半音数分出大小",
+          "prereqs": [
+            "pitch-keyboard"
+          ],
+          "keywords": [
+            {
+              "term": "度数",
+              "def": "从低音到高音数几个音名，头尾都算，C 到 E 是三度"
+            },
+            {
+              "term": "大三度",
+              "def": "相距四个半音，比如 C 到 E，听起来较明亮"
+            },
+            {
+              "term": "小三度",
+              "def": "相距三个半音，比如 A 到 C，听起来较柔和"
+            },
+            {
+              "term": "纯五度",
+              "def": "相距七个半音，比如 C 到 G，听起来很稳"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "先数度数",
+              "body": "两个音之间的距离叫音程，先用[[度数]]命名：从低音到高音数音名，**头尾都算**。C 到 E 数 C、D、E，是三度；C 到 G 数 C、D、E、F、G，是五度。同一个音到自己是一度，不是零度。",
+              "analogy": "像数一句歌词从第几个字唱到第几个字，首尾两个字都要算进去；不过度数只数音名，不管实际隔了多远。",
+              "figure": "<svg viewBox='0 0 320 240'><title>从 C 数起，头尾都算：到 E 三度，到 G 五度</title><rect x='20' y='20' width='168' height='26' rx='12' fill='blue-deep'/><rect x='20' y='16' width='168' height='26' rx='12' fill='blue'/><text x='104' y='35' font-size='16' font-weight='700' text-anchor='middle' fill='on'>C 到 E 三度</text><rect x='20' y='58' width='280' height='128' rx='10' fill='line'/><g fill='white' stroke='line' stroke-width='2'><rect x='20' y='54' width='56' height='128' rx='10'/><rect x='76' y='54' width='56' height='128' rx='10'/><rect x='132' y='54' width='56' height='128' rx='10'/><rect x='188' y='54' width='56' height='128' rx='10'/><rect x='244' y='54' width='56' height='128' rx='10'/></g><g fill='dark'><rect x='60' y='54' width='32' height='68' rx='6'/><rect x='116' y='54' width='32' height='68' rx='6'/><rect x='228' y='54' width='32' height='68' rx='6'/></g><g font-size='18' font-weight='700' text-anchor='middle' fill='dark'><text x='48' y='146'><tspan x='48' y='146'>C</tspan><tspan x='48' y='170'>1</tspan></text><text x='104' y='146'><tspan x='104' y='146'>D</tspan><tspan x='104' y='170'>2</tspan></text><text x='160' y='146'><tspan x='160' y='146'>E</tspan><tspan x='160' y='170'>3</tspan></text><text x='216' y='146'><tspan x='216' y='146'>F</tspan><tspan x='216' y='170'>4</tspan></text><text x='272' y='146'><tspan x='272' y='146'>G</tspan><tspan x='272' y='170'>5</tspan></text></g><rect x='20' y='200' width='280' height='26' rx='12' fill='main-deep'/><rect x='20' y='196' width='280' height='26' rx='12' fill='main'/><text x='160' y='215' font-size='16' font-weight='700' text-anchor='middle' fill='on'>C 到 G 五度</text></svg>"
+            },
+            {
+              "kind": "slider",
+              "prompt": "一句旋律从 D 往上跳到最近的 A，这个音程是几度？",
+              "min": 1,
+              "max": 8,
+              "step": 1,
+              "unit": "度",
+              "answer": 5,
+              "tolerance": 0,
+              "explain": "头尾都算：D、E、F、G、A，一共 5 个音名，所以是五度。数成 4 是漏掉了起点。"
+            },
+            {
+              "kind": "card",
+              "title": "三度也分大小",
+              "body": "度数相同，半音数可能不同。C 到 E 相距 4 个半音，是[[大三度]]，听起来较明亮；A 到 C 相距 3 个半音，是[[小三度]]，听起来较柔和。数半音时**起点不算**，从起点每走一步算 1 个。",
+              "analogy": "像两首歌都叫“慢歌”，细听速度还有差别；但音程的大小不靠感觉，数半音就能确定。",
+              "figure": "<svg viewBox='0 0 320 224'><title>同样是三度，大三度走 4 步，小三度只走 3 步</title><text x='82' y='32' font-size='18' font-weight='700' text-anchor='middle' fill='main'>大三度</text><text x='82' y='54' font-size='15' text-anchor='middle' fill='ink'>4 个半音</text><text x='238' y='32' font-size='18' font-weight='700' text-anchor='middle' fill='blue'>小三度</text><text x='238' y='54' font-size='15' text-anchor='middle' fill='ink'>3 个半音</text><rect x='16' y='102' width='132' height='104' rx='10' fill='line'/><rect x='16' y='102' width='44' height='104' rx='10' fill='main-deep'/><rect x='104' y='102' width='44' height='104' rx='10' fill='main-deep'/><rect x='60' y='98' width='44' height='104' rx='10' fill='white' stroke='line' stroke-width='2'/><rect x='16' y='98' width='44' height='104' rx='10' fill='main'/><rect x='104' y='98' width='44' height='104' rx='10' fill='main'/><rect x='47' y='98' width='26' height='58' rx='5' fill='dark'/><rect x='91' y='98' width='26' height='58' rx='5' fill='dark'/><path d='M32 88 Q46 56 60 88 Q71 56 82 88 Q93 56 104 88 Q118 56 132 88' fill='none' stroke='main' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><circle cx='32' cy='88' r='5' fill='soft'/><g fill='main'><circle cx='60' cy='88' r='5'/><circle cx='82' cy='88' r='5'/><circle cx='104' cy='88' r='5'/><circle cx='132' cy='88' r='5'/></g><text x='38' y='186' font-size='18' font-weight='700' text-anchor='middle' fill='on'>C</text><text x='126' y='186' font-size='18' font-weight='700' text-anchor='middle' fill='on'>E</text><rect x='172' y='102' width='132' height='104' rx='10' fill='line'/><rect x='172' y='102' width='44' height='104' rx='10' fill='blue-deep'/><rect x='260' y='102' width='44' height='104' rx='10' fill='blue-deep'/><rect x='216' y='98' width='44' height='104' rx='10' fill='white' stroke='line' stroke-width='2'/><rect x='172' y='98' width='44' height='104' rx='10' fill='blue'/><rect x='260' y='98' width='44' height='104' rx='10' fill='blue'/><rect x='203' y='98' width='26' height='58' rx='5' fill='dark'/><path d='M188 88 Q202 56 216 88 Q230 56 245 88 Q263 56 282 88' fill='none' stroke='blue' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><circle cx='188' cy='88' r='5' fill='soft'/><g fill='blue'><circle cx='216' cy='88' r='5'/><circle cx='245' cy='88' r='5'/><circle cx='282' cy='88' r='5'/></g><text x='194' y='186' font-size='18' font-weight='700' text-anchor='middle' fill='on'>A</text><text x='282' y='186' font-size='18' font-weight='700' text-anchor='middle' fill='on'>C</text></svg>"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "判断 E 到 G 是哪种三度",
+              "text": "E 到上方最近的 G，数音名是 ___ 度，相距 ___ 个半音，所以是 ___ 三度。",
+              "answers": [
+                "三",
+                "3",
+                "小"
+              ],
+              "distractors": [
+                "二",
+                "4",
+                "大"
+              ],
+              "explain": "音名数 E、F、G，是三度；半音走 E→F→F♯→G，共 3 步，所以是小三度。"
+            },
+            {
+              "kind": "judge",
+              "statement": "C 到 E 和 D 到 F 都是三度，所以它们相距的半音数一样多。",
+              "answer": false,
+              "explain": "C 到 E 是 4 个半音（大三度），D 到 F 是 3 个半音（小三度）。E 和 F 之间只有一个半音，所以度数相同，距离也可能不同。"
+            },
+            {
+              "kind": "card",
+              "title": "很稳的纯五度",
+              "body": "C 到 G 是五度，相距 7 个半音，叫[[纯五度]]，听起来很稳。摇滚吉他常用的“强力和弦”，核心就是根音加它上方的纯五度。判断音程分两步：先数音名定度数，再数半音定类型。",
+              "analogy": "像歌里鼓和贝斯搭出的稳固底子；不过这只是形容听感，纯五度说的是两个音的距离，和用什么乐器无关。",
+              "figure": "<svg viewBox='0 0 320 240'><title>C 到 G：五个音名、七个半音，就是纯五度</title><text x='160' y='32' font-size='16' font-weight='700' text-anchor='middle' fill='blue'>再数半音：7 个</text><rect x='20' y='88' width='280' height='98' rx='10' fill='line'/><rect x='20' y='88' width='56' height='98' rx='10' fill='main-deep'/><rect x='244' y='88' width='56' height='98' rx='10' fill='main-deep'/><g fill='white' stroke='line' stroke-width='2'><rect x='76' y='84' width='56' height='98' rx='10'/><rect x='132' y='84' width='56' height='98' rx='10'/><rect x='188' y='84' width='56' height='98' rx='10'/></g><rect x='20' y='84' width='56' height='98' rx='10' fill='main'/><rect x='244' y='84' width='56' height='98' rx='10' fill='main'/><g fill='dark'><rect x='60' y='84' width='32' height='56' rx='6'/><rect x='116' y='84' width='32' height='56' rx='6'/><rect x='228' y='84' width='32' height='56' rx='6'/></g><path d='M40 74 Q58 38 76 74 Q90 38 104 74 Q118 38 132 74 Q150 38 168 74 Q188 38 208 74 Q226 38 244 74 Q262 38 280 74' fill='none' stroke='blue' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><circle cx='40' cy='74' r='5' fill='soft'/><g fill='blue'><circle cx='76' cy='74' r='5'/><circle cx='104' cy='74' r='5'/><circle cx='132' cy='74' r='5'/><circle cx='168' cy='74' r='5'/><circle cx='208' cy='74' r='5'/><circle cx='244' cy='74' r='5'/><circle cx='280' cy='74' r='5'/></g><g font-size='18' font-weight='700' text-anchor='middle'><text x='48' y='168' fill='on'>C</text><text x='104' y='168' fill='dark'>D</text><text x='160' y='168' fill='dark'>E</text><text x='216' y='168' fill='dark'>F</text><text x='272' y='168' fill='on'>G</text></g><rect x='20' y='200' width='280' height='26' rx='12' fill='main-deep'/><rect x='20' y='196' width='280' height='26' rx='12' fill='main'/><text x='160' y='215' font-size='16' font-weight='700' text-anchor='middle' fill='on'>先数音名：五度</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "把每组音（从低到高，取最近的）和它的音程配对",
+              "pairs": [
+                {
+                  "left": "F 到 A",
+                  "right": "大三度"
+                },
+                {
+                  "left": "B 到 D",
+                  "right": "小三度"
+                },
+                {
+                  "left": "G 到 D",
+                  "right": "纯五度"
+                }
+              ],
+              "explain": "F 到 A 是三度、4 个半音；B 到 D 是三度、3 个半音；G 到 D 是五度、7 个半音。"
+            },
+            {
+              "kind": "choice",
+              "prompt": "吉他手想在 A 上方加一个音，组成纯五度。应该选哪个音？",
+              "options": [
+                "D，相距 5 个半音",
+                "E，相距 7 个半音",
+                "F，相距 8 个半音",
+                "C，相距 3 个半音"
+              ],
+              "answer": 1,
+              "explain": "A、B、C、D、E 正好五个音名，A 到 E 又相距 7 个半音，所以是纯五度。选 D 是少数了一个音名，选 F 则多数了一个。"
+            }
+          ]
+        },
+        {
+          "id": "treble-staff",
+          "name": "高音谱表认音",
+          "type": "procedure",
+          "summary": "五条线和四个间各代表一个音，从 G 线出发逐级数出音名",
+          "prereqs": [
+            "pitch-keyboard"
+          ],
+          "keywords": [
+            {
+              "term": "五线谱",
+              "def": "用五条横线记录音高的谱子，位置越高音越高"
+            },
+            {
+              "term": "高音谱号",
+              "def": "谱子开头的花形符号，标出从下数第二线是 G"
+            },
+            {
+              "term": "加线",
+              "def": "音超出五条线时临时补的短线，中央 C 就在下加一线"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "五条线，四个间",
+              "body": "[[五线谱]]用五条横线记录音高，线与线之间的空白叫“间”。线和间都**从下往上数**：第一线、第一间、第二线、第二间……音符的符头可以压在线上，也可以待在间里。位置越高，音越高。",
+              "analogy": "像 KTV 里的音高提示条：条的位置越高，你就要唱得越高；不过五线谱的每一格都对应一个确定的音名。",
+              "figure": "<svg viewBox='0 0 320 230'><title>线和间从下往上数，位置越高音越高</title><rect x='64' y='148' width='196' height='32' fill='blue-bg'/><rect x='64' y='116' width='196' height='32' fill='blue-bg'/><g stroke='ink' stroke-width='4' stroke-linecap='round'><line x1='66' y1='52' x2='258' y2='52'/><line x1='66' y1='84' x2='258' y2='84'/><line x1='66' y1='116' x2='258' y2='116'/><line x1='66' y1='148' x2='258' y2='148'/><line x1='66' y1='180' x2='258' y2='180'/></g><line x1='133' y1='176' x2='133' y2='98' stroke='main' stroke-width='5' stroke-linecap='round'/><ellipse cx='115' cy='184' rx='20' ry='14' fill='main-deep' transform='rotate(-15 115 184)'/><ellipse cx='115' cy='180' rx='20' ry='14' fill='main' transform='rotate(-15 115 180)'/><line x1='187' y1='72' x2='187' y2='150' stroke='blue' stroke-width='5' stroke-linecap='round'/><ellipse cx='205' cy='72' rx='20' ry='13' fill='blue-deep' transform='rotate(-15 205 72)'/><ellipse cx='205' cy='68' rx='20' ry='13' fill='blue' transform='rotate(-15 205 68)'/><g font-size='14' font-weight='700'><text x='14' y='185' fill='main'>第一线</text><text x='14' y='169' fill='blue'>第一间</text><text x='14' y='153' fill='main'>第二线</text><text x='14' y='137' fill='blue'>第二间</text><text x='115' y='215' fill='main' text-anchor='middle'>压在线上</text><text x='205' y='36' fill='blue' text-anchor='middle'>待在间里</text><text x='285' y='36' fill='ink' text-anchor='middle'>音越高</text></g><line x1='285' y1='180' x2='285' y2='54' stroke='ink' stroke-width='5' stroke-linecap='round' marker-end='arrow'/></svg>"
+            },
+            {
+              "kind": "judge",
+              "statement": "五线谱上，最靠上的那条线叫第一线。",
+              "answer": false,
+              "explain": "线从下往上数，最下面的才是第一线，最上面的是第五线。"
+            },
+            {
+              "kind": "card",
+              "title": "从 G 线出发，一级一级数",
+              "body": "开头的花形符号是[[高音谱号]]，它的花心绕着第二线，告诉你：这条线是 G。从这里出发，每到相邻的线或间，音名就走一级：往上是 A、B、C……往下是 F、E、D……注意 G 之后回到 A。",
+              "analogy": "像歌单里认准一首歌的位置，再往上往下一首首数；只是音名只有七个，数完会循环。",
+              "figure": "<svg viewBox='0 0 320 228'><title>花心绕着 G 线，一线一间挨着数音名</title><g stroke='line' stroke-width='4' stroke-linecap='round'><line x1='16' y1='52' x2='268' y2='52'/><line x1='16' y1='84' x2='268' y2='84'/><line x1='16' y1='116' x2='216' y2='116'/><line x1='238' y1='116' x2='268' y2='116'/><line x1='16' y1='180' x2='108' y2='180'/><line x1='130' y1='180' x2='268' y2='180'/></g><g stroke='main' stroke-width='6' stroke-linecap='round'><line x1='16' y1='148' x2='161' y2='148'/><line x1='185' y1='148' x2='268' y2='148'/></g><path d='M46 160 C34 158 32 140 46 134 C62 128 74 144 70 160 C66 178 50 182 40 179 C22 174 14 156 20 138 C26 118 44 106 54 90 C62 76 62 50 54 36 C50 30 44 36 42 46 C39 60 42 76 44 90 L54 186 C56 204 46 212 38 208' fill='none' stroke='ink' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/><circle cx='37' cy='203' r='6' fill='ink'/><g fill='plum-deep'><ellipse cx='92' cy='200' rx='13' ry='12'/><ellipse cx='119' cy='184' rx='13' ry='12'/><ellipse cx='146' cy='168' rx='13' ry='12'/></g><g fill='plum'><ellipse cx='92' cy='196' rx='13' ry='12'/><ellipse cx='119' cy='180' rx='13' ry='12'/><ellipse cx='146' cy='164' rx='13' ry='12'/></g><ellipse cx='173' cy='152' rx='13' ry='12' fill='main-deep'/><ellipse cx='173' cy='148' rx='13' ry='12' fill='main'/><g fill='blue-deep'><ellipse cx='200' cy='136' rx='13' ry='12'/><ellipse cx='227' cy='120' rx='13' ry='12'/><ellipse cx='254' cy='104' rx='13' ry='12'/></g><g fill='blue'><ellipse cx='200' cy='132' rx='13' ry='12'/><ellipse cx='227' cy='116' rx='13' ry='12'/><ellipse cx='254' cy='100' rx='13' ry='12'/></g><g font-size='15' font-weight='700' fill='on' text-anchor='middle'><text x='92' y='201'>D</text><text x='119' y='185'>E</text><text x='146' y='169'>F</text><text x='173' y='153'>G</text><text x='200' y='137'>A</text><text x='227' y='121'>B</text><text x='254' y='105'>C</text></g><text x='275' y='153' font-size='14' font-weight='700' fill='main'>G 线</text></svg>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "第二线是 G。紧挨在它上方的第二间是什么音？",
+              "options": [
+                "A",
+                "B",
+                "F",
+                "H"
+              ],
+              "answer": 0,
+              "explain": "线到相邻的间只走一级，G 往上一级是 A。选 B 是漏数了间，选 F 是数反了方向，而这里的音名只用 A 到 G，没有 H。"
+            },
+            {
+              "kind": "order",
+              "prompt": "从第二线 G 出发往上数，把这些位置按音从低到高排好。",
+              "items": [
+                "第二间 A",
+                "第三线 B",
+                "第三间 C",
+                "第四线 D"
+              ],
+              "explain": "线和间交替上升，每步走一级：G 之后依次是 A、B、C、D。"
+            },
+            {
+              "kind": "match",
+              "prompt": "把高音谱表上的位置和音名配对。",
+              "pairs": [
+                {
+                  "left": "第一线",
+                  "right": "E"
+                },
+                {
+                  "left": "第一间",
+                  "right": "F"
+                },
+                {
+                  "left": "第四间",
+                  "right": "E（高八度）"
+                },
+                {
+                  "left": "第五线",
+                  "right": "F（高八度）"
+                }
+              ],
+              "explain": "从 G 往下数是第一间 F、第一线 E；往上数过 A、B、C、D，就到第四间的 E 和第五线的 F，比下面那对高八度。"
+            },
+            {
+              "kind": "card",
+              "title": "线不够用？临时加一条",
+              "body": "音太高或太低，超出五条线时，就给它补一条短线，叫[[加线]]。从第一线 E 往下数：紧贴第一线下方的是 D，再往下一级就到下加一线，这个音是**中央 C**。加线只画在需要的音符那里，不会贯穿整行。",
+              "analogy": "像演唱会座位坐满后临时加的椅子，来一位加一把；不过加线的位置固定，不能随便放。",
+              "figure": "<svg viewBox='0 0 320 240'><title>从 E 往下数两级，就到加线上的中央 C</title><g stroke='ink' stroke-width='4' stroke-linecap='round'><line x1='16' y1='36' x2='304' y2='36'/><line x1='16' y1='62' x2='304' y2='62'/><line x1='16' y1='88' x2='304' y2='88'/><line x1='16' y1='114' x2='304' y2='114'/><line x1='16' y1='140' x2='118' y2='140'/><line x1='142' y1='140' x2='304' y2='140'/></g><g transform='translate(6 -6.25) scale(0.8125)'><path d='M46 160 C34 158 32 140 46 134 C62 128 74 144 70 160 C66 178 50 182 40 179 C22 174 14 156 20 138 C26 118 44 106 54 90 C62 76 62 50 54 36 C50 30 44 36 42 46 C39 60 42 76 44 90 L54 186 C56 204 46 212 38 208' fill='none' stroke='ink' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/><circle cx='37' cy='203' r='6' fill='ink'/></g><g stroke='main' stroke-width='6' stroke-linecap='round'><line x1='232' y1='166' x2='247' y2='166'/><line x1='273' y1='166' x2='288' y2='166'/></g><ellipse cx='130' cy='144' rx='16' ry='12' fill='blue-deep'/><ellipse cx='130' cy='140' rx='16' ry='12' fill='blue'/><ellipse cx='195' cy='157' rx='16' ry='12' fill='blue-deep'/><ellipse cx='195' cy='153' rx='16' ry='12' fill='blue'/><ellipse cx='260' cy='170' rx='16' ry='12' fill='main-deep'/><ellipse cx='260' cy='166' rx='16' ry='12' fill='main'/><g font-size='15' font-weight='700' fill='on' text-anchor='middle'><text x='130' y='145'>E</text><text x='195' y='158'>D</text><text x='260' y='171'>C</text></g><g font-size='14' font-weight='700' text-anchor='middle'><text x='130' y='178' fill='blue'>第一线</text><text x='195' y='192' fill='blue'>紧贴下方</text><text x='260' y='205' fill='main'>下加一线</text><text x='260' y='225' font-size='16' fill='main'>中央 C</text></g></svg>"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "从第一线往下数到中央 C",
+              "text": "第一线是 E，紧贴它下方的音是 ___，再往下一级，落在下加一线上的音是 ___。",
+              "answers": [
+                "D",
+                "C"
+              ],
+              "distractors": [
+                "F",
+                "B"
+              ],
+              "explain": "往下数时音名倒着走：E、D、C。D 挂在第一线下方，不需要加线；中央 C 才需要一条加线。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "module-3",
+      "name": "和弦与读谱",
+      "objective": "能拼出常见的大小三和弦，并看懂一段带和弦标记的流行歌谱",
+      "concepts": [
+        {
+          "id": "triads",
+          "name": "大小三和弦",
+          "type": "concept",
+          "summary": "从根音往上叠两个三度得到三个音，先大后小是大和弦，反之是小和弦",
+          "prereqs": [
+            "intervals"
+          ],
+          "keywords": [
+            {
+              "term": "根音",
+              "def": "和弦由它开始往上叠，和弦也用它命名"
+            },
+            {
+              "term": "大三和弦",
+              "def": "下面大三度、上面小三度，如 C-E-G，听感明亮"
+            },
+            {
+              "term": "小三和弦",
+              "def": "下面小三度、上面大三度，如 A-C-E，听感偏忧伤"
+            },
+            {
+              "term": "和弦标记",
+              "def": "写在旋律上方的字母，C 是大和弦，Am 是小和弦"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "叠两个三度，就是和弦",
+              "body": "从一个音出发，往上叠一个三度，再叠一个三度，三个音一起响，就是三和弦。最下面的出发音叫[[根音]]，和弦用它命名。先大三度（4 个半音）后小三度（3 个半音），就是[[大三和弦]]，如 C-E-G，听感明亮。",
+              "analogy": "像歌曲编曲叠音轨：先铺根音，再叠两层，声音就从单薄变丰满；不过和弦叠的是音高，不是乐器。",
+              "figure": "<svg viewBox='0 0 320 230'><title>从 C 往上数 4 个半音到 E，再数 3 个到 G</title><text x='78' y='24' font-size='15' text-anchor='middle' fill='main'>大三度</text><text x='78' y='43' font-size='14' text-anchor='middle' fill='main'>4 个半音</text><text x='164' y='24' font-size='15' text-anchor='middle' fill='blue'>小三度</text><text x='164' y='43' font-size='14' text-anchor='middle' fill='blue'>3 个半音</text><path d='M40 78 Q78 32 115 77' fill='none' stroke='main' stroke-width='4' stroke-linecap='round' marker-end='arrow'/><path d='M127 78 Q164 32 200 77' fill='none' stroke='blue' stroke-width='4' stroke-linecap='round' marker-end='arrow'/><rect x='14' y='84' width='292' height='112' rx='12' fill='dark'/><rect x='21' y='90' width='38' height='100' rx='10' fill='main-deep'/><rect x='21' y='90' width='38' height='96' rx='10' fill='main'/><rect x='61' y='90' width='38' height='100' rx='10' fill='white'/><rect x='101' y='90' width='38' height='100' rx='10' fill='main-deep'/><rect x='101' y='90' width='38' height='96' rx='10' fill='main'/><rect x='141' y='90' width='38' height='100' rx='10' fill='white'/><rect x='181' y='90' width='38' height='100' rx='10' fill='main-deep'/><rect x='181' y='90' width='38' height='96' rx='10' fill='main'/><rect x='221' y='90' width='38' height='100' rx='10' fill='white'/><rect x='261' y='90' width='38' height='100' rx='10' fill='white'/><rect x='48' y='86' width='24' height='62' rx='5' fill='dark'/><rect x='88' y='86' width='24' height='62' rx='5' fill='dark'/><rect x='168' y='86' width='24' height='62' rx='5' fill='dark'/><rect x='208' y='86' width='24' height='62' rx='5' fill='dark'/><rect x='248' y='86' width='24' height='62' rx='5' fill='dark'/><text x='40' y='175' font-size='18' font-weight='bold' text-anchor='middle' fill='on'>C</text><text x='120' y='175' font-size='18' font-weight='bold' text-anchor='middle' fill='on'>E</text><text x='200' y='175' font-size='18' font-weight='bold' text-anchor='middle' fill='on'>G</text><text x='40' y='215' font-size='15' text-anchor='middle' fill='ink'>根音</text></svg>"
+            },
+            {
+              "kind": "slider",
+              "prompt": "大三和弦 C-E-G 里，从根音 C 到最上面的 G，一共有几个半音？",
+              "min": 3,
+              "max": 12,
+              "step": 1,
+              "unit": "个半音",
+              "answer": 7,
+              "tolerance": 0,
+              "explain": "C 到 E 是大三度 4 个半音，E 到 G 是小三度 3 个半音，$4+3=7$。"
+            },
+            {
+              "kind": "card",
+              "title": "顺序一换，情绪就变",
+              "body": "把顺序反过来，先小三度后大三度，就是[[小三和弦]]，如 A-C-E，听感常偏忧伤。歌谱旋律上方的字母是[[和弦标记]]：单写 C 是 C 大三和弦，加小写 m 的 Am 是 A 小三和弦。明亮或忧伤只是大致倾向，速度、歌词和编曲也会影响情绪。",
+              "analogy": "像同一首歌的原版和伤感版：根音没变，只动中间那个音，味道就不同了；但真正的改编通常不止改这一处。",
+              "figure": "<svg viewBox='0 0 320 236'><title>同样两块三度，大的在下是大三和弦，小的在下是小三和弦</title><text x='90' y='36' font-size='16' font-weight='bold' text-anchor='middle' fill='ink'>C 大三和弦</text><text x='230' y='36' font-size='16' font-weight='bold' text-anchor='middle' fill='ink'>Am 小三和弦</text><rect x='40' y='120' width='100' height='76' rx='12' fill='main-deep'/><rect x='40' y='116' width='100' height='76' rx='12' fill='main'/><rect x='40' y='60' width='100' height='56' rx='12' fill='blue-deep'/><rect x='40' y='56' width='100' height='56' rx='12' fill='blue'/><rect x='180' y='140' width='100' height='56' rx='12' fill='blue-deep'/><rect x='180' y='136' width='100' height='56' rx='12' fill='blue'/><rect x='180' y='60' width='100' height='76' rx='12' fill='main-deep'/><rect x='180' y='56' width='100' height='76' rx='12' fill='main'/><g stroke='on' stroke-width='3' stroke-linecap='round'><line x1='122' y1='76' x2='134' y2='76'/><line x1='122' y1='96' x2='134' y2='96'/><line x1='122' y1='136' x2='134' y2='136'/><line x1='122' y1='156' x2='134' y2='156'/><line x1='122' y1='176' x2='134' y2='176'/><line x1='262' y1='76' x2='274' y2='76'/><line x1='262' y1='96' x2='274' y2='96'/><line x1='262' y1='116' x2='274' y2='116'/><line x1='262' y1='156' x2='274' y2='156'/><line x1='262' y1='176' x2='274' y2='176'/></g><text x='82' y='90' font-size='16' text-anchor='middle' fill='on'>小三度</text><text x='82' y='160' font-size='16' text-anchor='middle' fill='on'>大三度</text><text x='222' y='100' font-size='16' text-anchor='middle' fill='on'>大三度</text><text x='222' y='170' font-size='16' text-anchor='middle' fill='on'>小三度</text><text x='90' y='219' font-size='16' text-anchor='middle' fill='ink'>C-E-G</text><text x='230' y='219' font-size='16' text-anchor='middle' fill='ink'>A-C-E</text></svg>"
+            },
+            {
+              "kind": "judge",
+              "statement": "大三和弦和小三和弦的区别，在于大三和弦的音更多。",
+              "answer": false,
+              "explain": "两者都是三个音。区别在两个三度的顺序：先大后小是大三和弦，先小后大是小三和弦。"
+            },
+            {
+              "kind": "match",
+              "prompt": "把歌谱上会见到的内容和它的含义配对",
+              "pairs": [
+                {
+                  "left": "C",
+                  "right": "C 大三和弦"
+                },
+                {
+                  "left": "Am",
+                  "right": "A 小三和弦"
+                },
+                {
+                  "left": "和弦里的根音",
+                  "right": "给和弦命名的音"
+                },
+                {
+                  "left": "和弦标记",
+                  "right": "旋律上方的字母"
+                }
+              ],
+              "explain": "字母告诉你根音是谁，后面有没有小写 m 告诉你是小三和弦还是大三和弦。"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "从 A 开始，搭出 Am 和弦",
+              "text": "从根音 A 往上数 3 个半音到 ___，再往上数 4 个半音到 ___，就得到 Am。",
+              "answers": [
+                "C",
+                "E"
+              ],
+              "distractors": [
+                "C♯",
+                "D",
+                "F"
+              ],
+              "explain": "A 往上 3 个半音是 C，C 往上 4 个半音是 E。如果第一步数了 4 个半音，就会到 C♯，变成 A 大三和弦。"
+            },
+            {
+              "kind": "choice",
+              "prompt": "歌谱上写着 C，你想把它改成 Cm，让这一句暗一点。C-E-G 该怎么改？",
+              "options": [
+                "把 E 降低半音",
+                "把 G 降低半音",
+                "把 C 降低半音",
+                "三个音都降半音"
+              ],
+              "answer": 0,
+              "explain": "降低 E 后，下面变成 3 个半音，上面变成 4 个半音，正好是先小后大。三个音一起降，间距不变，仍是大三和弦。"
+            }
+          ]
+        },
+        {
+          "id": "read-lead-sheet",
+          "name": "看懂流行歌谱",
+          "type": "procedure",
+          "summary": "先看调号拍号，再读旋律的节奏和音高，最后对上和弦标记",
+          "prereqs": [
+            "note-values",
+            "treble-staff",
+            "triads"
+          ],
+          "keywords": [
+            {
+              "term": "旋律和弦谱",
+              "def": "只写旋律、歌词和和弦标记的简单歌谱"
+            },
+            {
+              "term": "拍号",
+              "def": "谱子开头的上下两个数字，说明每小节几拍、以什么为一拍"
+            },
+            {
+              "term": "调号",
+              "def": "谱号后面的升降号，说明哪些音整首都要升或降"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "先看开头：谱号、调号、拍号",
+              "body": "流行歌常用[[旋律和弦谱]]：只写旋律、歌词和和弦标记。拿到谱先看开头，从左到右是谱号、[[调号]]、[[拍号]]。调号里的升降号管整首歌里所有同名的音，不分高低八度；拍号上面的数字是每小节几拍，下面的数字说明以什么音符为一拍，4 就是四分音符。",
+              "analogy": "就像点开一首歌先看歌名和歌手，再听内容；不过调号拍号不只是介绍，它们会直接决定后面每个音怎么唱、怎么数。",
+              "figure": "<svg viewBox='0 0 320 212'><title>从左到右依次看谱号、调号、拍号</title><rect x='14' y='18' width='292' height='180' rx='16' fill='line'/><rect x='14' y='14' width='292' height='180' rx='16' fill='paper'/><rect x='28' y='44' width='56' height='120' rx='12' fill='blue-bg'/><rect x='94' y='44' width='48' height='120' rx='12' fill='main-bg'/><rect x='152' y='44' width='48' height='120' rx='12' fill='plum-bg'/><g stroke='ink' stroke-width='2'><line x1='24' y1='70' x2='200' y2='70'/><line x1='24' y1='86' x2='200' y2='86'/><line x1='24' y1='102' x2='200' y2='102'/><line x1='24' y1='118' x2='200' y2='118'/><line x1='24' y1='134' x2='200' y2='134'/></g><path d='M56 126 C48 126 46 112 57 110 C70 108 76 124 68 131 C58 140 36 134 36 114 C36 94 66 84 66 62 C66 50 58 46 54 56 C50 68 58 110 62 144 C64 158 50 160 47 151' fill='none' stroke='blue' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><circle cx='49' cy='150' r='5' fill='blue'/><g stroke='main' stroke-linecap='round'><line x1='113' y1='54' x2='113' y2='90' stroke-width='4'/><line x1='123' y1='50' x2='123' y2='86' stroke-width='4'/><line x1='106' y1='66' x2='130' y2='59' stroke-width='6'/><line x1='106' y1='81' x2='130' y2='74' stroke-width='6'/></g><g fill='none' stroke='plum' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'><path d='M177 73 L164 91 H188 M181 82 V99'/><path d='M177 105 L164 123 H188 M181 114 V131'/></g><g font-size='16' font-weight='700' text-anchor='middle'><text x='56' y='36' fill='blue'>谱号</text><text x='118' y='36' fill='main'>调号</text><text x='176' y='36' fill='plum'>拍号</text></g><g font-size='15' fill='ink'><text x='207' y='92'>每小节4拍</text><text x='207' y='124'>四分音符一拍</text></g><line x1='34' y1='179' x2='194' y2='179' stroke='soft' stroke-width='3' stroke-linecap='round' marker-end='arrow'/><text x='207' y='184' font-size='15' fill='soft'>从左到右</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "把谱子上的标记和它告诉你的事连起来",
+              "pairs": [
+                {
+                  "left": "拍号上面的数字",
+                  "right": "每小节有几拍"
+                },
+                {
+                  "left": "拍号下面的数字",
+                  "right": "以什么音符为一拍"
+                },
+                {
+                  "left": "调号",
+                  "right": "哪些音整首要升或降"
+                },
+                {
+                  "left": "谱号",
+                  "right": "各条线间对应什么音"
+                }
+              ],
+              "explain": "拍号管节奏，谱号和调号管音高。先弄清这几样，后面的音符才读得准。"
+            },
+            {
+              "kind": "judge",
+              "statement": "调号里只有一个升号，写在 F 的位置（最上面那条线）。那么下方第一间的 F 不用升，因为升号没有写在那里。",
+              "answer": false,
+              "explain": "调号对所有同名的音都有效，不分高低八度。所以高音 F 和低音 F 都要升成 F♯，除非音符前另有临时记号。"
+            },
+            {
+              "kind": "card",
+              "title": "再读旋律：先节奏，后音高",
+              "body": "初学时建议把旋律拆成两遍读。第一遍只管节奏：按[[拍号]]数拍子，用“哒”念出每个音的长短。第二遍再认音高：看音符在第几线、第几间，并记得带上[[调号]]里的升降。两样都熟了，再合起来唱。",
+              "analogy": "像学唱一首新歌，先跟着鼓点把歌词念顺，再加上旋律。",
+              "figure": "<svg viewBox='0 0 320 232'><title>同一段旋律读两遍：先念长短，再认高低</title><text x='24' y='30' font-size='16' font-weight='700' fill='main'>第一遍：节奏</text><g fill='main-deep'><rect x='40' y='46' width='56' height='36' rx='12'/><rect x='102' y='46' width='56' height='36' rx='12'/><rect x='164' y='46' width='118' height='36' rx='12'/></g><g fill='main'><rect x='40' y='42' width='56' height='36' rx='12'/><rect x='102' y='42' width='56' height='36' rx='12'/><rect x='164' y='42' width='118' height='36' rx='12'/></g><g font-size='18' font-weight='700' fill='on' text-anchor='middle'><text x='68' y='66'>哒</text><text x='130' y='66'>哒</text><text x='192' y='66'>哒</text></g><line x1='210' y1='60' x2='266' y2='60' stroke='on' stroke-width='5' stroke-linecap='round'/><text x='24' y='116' font-size='16' font-weight='700' fill='blue'>第二遍：音高</text><g stroke='ink' stroke-width='2' stroke-linecap='round'><line x1='24' y1='134' x2='296' y2='134'/><line x1='24' y1='148' x2='296' y2='148'/><line x1='24' y1='162' x2='296' y2='162'/><line x1='24' y1='176' x2='296' y2='176'/><line x1='24' y1='190' x2='296' y2='190'/></g><g stroke='blue' stroke-width='4' stroke-linecap='round'><line x1='76' y1='188' x2='76' y2='146'/><line x1='138' y1='181' x2='138' y2='139'/><line x1='200' y1='174' x2='200' y2='132'/></g><ellipse cx='68' cy='190' rx='10' ry='7' fill='blue' transform='rotate(-20 68 190)'/><ellipse cx='130' cy='183' rx='10' ry='7' fill='blue' transform='rotate(-20 130 183)'/><ellipse cx='192' cy='176' rx='9' ry='6' fill='paper' stroke='blue' stroke-width='4' transform='rotate(-20 192 176)'/><g font-size='15' fill='ink' text-anchor='middle'><text x='68' y='216'>第一线</text><text x='130' y='216'>第一间</text><text x='192' y='216'>第二线</text></g></svg>"
+            },
+            {
+              "kind": "slider",
+              "prompt": "一首 4/4 拍的歌，某小节里已经有一个二分音符和一个四分音符，没有别的音符或休止符。还差几拍才能填满这一小节？",
+              "min": 0,
+              "max": 4,
+              "step": 0.5,
+              "unit": "拍",
+              "answer": 1,
+              "tolerance": 0,
+              "explain": "4/4 拍每小节 4 拍。二分音符占 2 拍，四分音符占 1 拍，已有 3 拍，还差 1 拍。"
+            },
+            {
+              "kind": "card",
+              "title": "最后对上和弦标记",
+              "body": "[[旋律和弦谱]]把和弦写在旋律上方，如 C、G、Am。只写字母是大三和弦，加小写 m 是小三和弦。标记对准哪一拍，就从那一拍开始换和弦，一直用到下一个标记出现。它只告诉你用哪个和弦，具体怎么弹由伴奏的人决定。",
+              "analogy": "像歌词 App 里的滚动歌词：新的一句出现前，当前这句一直亮着；和弦也会一直用到下一个标记。",
+              "figure": "<svg viewBox='0 0 320 216'><title>每个和弦一直用到下一个标记出现</title><text x='24' y='32' font-size='16' font-weight='700' fill='ink'>和弦标记</text><rect x='24' y='48' width='133' height='36' rx='12' fill='main-deep'/><rect x='24' y='44' width='133' height='36' rx='12' fill='main'/><rect x='160' y='48' width='65' height='36' rx='12' fill='blue-deep'/><rect x='160' y='44' width='65' height='36' rx='12' fill='blue'/><rect x='228' y='48' width='68' height='36' rx='12' fill='plum-deep'/><rect x='228' y='44' width='68' height='36' rx='12' fill='plum'/><g font-size='18' font-weight='700' fill='on'><text x='34' y='68'>C</text><text x='169' y='68'>G</text><text x='235' y='68'>Am</text></g><g stroke='on' stroke-width='3' stroke-linecap='round'><line x1='56' y1='62' x2='146' y2='62' marker-end='arrow'/><line x1='190' y1='62' x2='215' y2='62' marker-end='arrow'/><line x1='267' y1='62' x2='287' y2='62' marker-end='arrow'/></g><g stroke='ink' stroke-width='2'><line x1='24' y1='104' x2='296' y2='104'/><line x1='24' y1='116' x2='296' y2='116'/><line x1='24' y1='128' x2='296' y2='128'/><line x1='24' y1='140' x2='296' y2='140'/><line x1='24' y1='152' x2='296' y2='152'/><line x1='24' y1='103' x2='24' y2='153'/><line x1='160' y1='103' x2='160' y2='153'/><line x1='296' y1='103' x2='296' y2='153'/></g><line x1='228' y1='90' x2='228' y2='154' stroke='plum' stroke-width='2' stroke-dasharray='4 4'/><g stroke='ink' stroke-width='3' stroke-linecap='round'><line x1='48' y1='150' x2='48' y2='116'/><line x1='82' y1='144' x2='82' y2='110'/><line x1='116' y1='138' x2='116' y2='104'/><line x1='150' y1='150' x2='150' y2='116'/><line x1='170' y1='130' x2='170' y2='162'/><line x1='218' y1='138' x2='218' y2='104'/><line x1='238' y1='124' x2='238' y2='158'/><line x1='286' y1='132' x2='286' y2='98'/></g><g fill='ink'><ellipse cx='41' cy='152' rx='8.5' ry='6' transform='rotate(-20 41 152)'/><ellipse cx='75' cy='146' rx='8.5' ry='6' transform='rotate(-20 75 146)'/><ellipse cx='109' cy='140' rx='8.5' ry='6' transform='rotate(-20 109 140)'/><ellipse cx='143' cy='152' rx='8.5' ry='6' transform='rotate(-20 143 152)'/><ellipse cx='177' cy='128' rx='8.5' ry='6' transform='rotate(-20 177 128)'/><ellipse cx='211' cy='140' rx='8.5' ry='6' transform='rotate(-20 211 140)'/><ellipse cx='245' cy='122' rx='8.5' ry='6' transform='rotate(-20 245 122)'/><ellipse cx='279' cy='134' rx='8.5' ry='6' transform='rotate(-20 279 134)'/></g><line x1='160' y1='184' x2='160' y2='164' stroke='blue' stroke-width='3' marker-end='arrow'/><line x1='228' y1='184' x2='228' y2='164' stroke='plum' stroke-width='3' marker-end='arrow'/><text x='24' y='200' font-size='16' font-weight='700' fill='ink'>旋律</text><g font-size='15' font-weight='700' text-anchor='middle'><text x='160' y='202' fill='blue'>换成 G</text><text x='232' y='202' fill='plum'>换成 Am</text></g></svg>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "一段 4/4 拍的谱子：第 1 小节第 1 拍上方写着 C，第 2 小节上方什么都没写，第 3 小节第 1 拍上方写着 Am。第 2 小节该弹什么和弦？",
+              "options": [
+                "不弹，没写就是停下",
+                "继续弹 C 大三和弦",
+                "提前弹 A 小三和弦",
+                "按该小节第一个音定"
+              ],
+              "answer": 1,
+              "explain": "和弦标记一直有效，直到下一个标记出现，所以第 2 小节仍然是 C。真要停下伴奏，谱上通常会另外注明，比如写 N.C.（无和弦）。"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "综合读谱：调号只有一个升号 F♯，拍号是 3/4，第一小节上方写着 Em",
+              "text": "这首歌每小节有 ___ 拍；旋律里写在 F 位置上的音，没有临时记号时要唱成 ___；第一小节的伴奏用 ___ 三和弦。",
+              "answers": [
+                "3",
+                "F♯",
+                "E 小"
+              ],
+              "distractors": [
+                "4",
+                "F",
+                "E 大"
+              ],
+              "explain": "3/4 上面的 3 表示每小节 3 拍；调号让所有 F 都升成 F♯；Em 里的小写 m 表示小三和弦。"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "build": {
+    "phase": "ready",
+    "message": ""
+  }
+}

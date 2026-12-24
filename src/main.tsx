@@ -156,9 +156,10 @@ function Start({ need, canAttach, onOpen }: { need?: { text: string; action: str
 function Examples({ have, onOpen }: { have?: Listed[] | null; onOpen: Open }) {
   const [examples, setExamples] = useState<Example[]>([]);
   useEffect(() => { listExamples().then(setExamples, () => {}); }, []);
-  return examples.filter(e => !have?.some(c => c.id === e.id)).map(e => (
-    <p className="note" key={e.id}><Button variant="link" onClick={() => onOpen(openExample(e.id))}>查看示例课程：{e.title}</Button></p>
-  ));
+  const rest = examples.filter(e => !have?.some(c => c.id === e.id));
+  return rest.length > 0 && (
+    <p className="note samples">示例课程{rest.map(e => <Button key={e.id} variant="link" onClick={() => onOpen(openExample(e.id))}>{e.title}</Button>)}</p>
+  );
 }
 
 boot(() => createRoot(document.getElementById('root')!).render(<App />));

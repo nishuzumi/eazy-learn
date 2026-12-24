@@ -1,0 +1,930 @@
+{
+  "format": "shixue-course@1",
+  "id": "first-aid-101",
+  "title": "家庭急救常识",
+  "subtitle": "遇到昏迷、心脏骤停、异物卡喉、出血、烫伤，知道先做什么、何时打 120",
+  "topic": "家庭急救常识：昏迷、心脏骤停、气道异物、出血与烫伤",
+  "audience": "普通人，零医学背景。目标是在家中遇到昏迷、心脏骤停、气道异物、出血、烫伤时，知道先做什么、不该做什么、何时呼叫 120。课程要精简：2-3 章，共 8 个知识点左右，语言通俗，重在可操作的步骤和常见误区。",
+  "createdAt": "2026-12-24T13:02:36.391Z",
+  "outlineBy": "agent",
+  "modules": [
+    {
+      "id": "module-1",
+      "name": "先判断再求助",
+      "objective": "面对突然倒下的家人，能在十几秒内判断危险程度，正确呼叫 120，并安置好还有呼吸的昏迷者",
+      "concepts": [
+        {
+          "id": "check-response",
+          "name": "判断意识呼吸",
+          "type": "procedure",
+          "summary": "先看环境安全，再拍肩呼喊，用不超过 10 秒看胸口有没有正常起伏。",
+          "prereqs": [],
+          "keywords": [
+            {
+              "term": "意识",
+              "def": "拍肩、大声喊时，人有没有睁眼、说话或动作"
+            },
+            {
+              "term": "正常呼吸",
+              "def": "胸口有规律地起伏，不是偶尔抽一口气"
+            },
+            {
+              "term": "濒死喘息",
+              "def": "心脏骤停后偶尔的叹气样喘气，要当作没有呼吸"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "先看环境，再拍肩呼喊",
+              "body": "发现家人倒地，先停一秒看四周：有没有漏电、煤气味、明火？**确认安全再靠近**。然后轻拍双肩，在耳边大声喊：“你怎么了？”看人有没有睁眼、说话或动作，这就是在判断[[意识]]。不要用力摇晃，以免加重可能的颈部损伤。",
+              "analogy": "就像过马路先看车再迈步：先保证自己不出事，才帮得了别人。",
+              "figure": "<svg viewBox='0 0 320 230'><title>双手轻拍双肩，在耳边大声喊，看人有没有反应</title><path d='M146 130 C120 136 88 140 82 170 L78 216 H242 L238 170 C232 140 200 136 174 130 Z' fill='blue-deep'/><path d='M146 126 C120 132 88 136 82 166 L78 212 H242 L238 166 C232 136 200 132 174 126 Z' fill='blue'/><path d='M146 104 H174 V126 C172 140 148 140 146 126 Z' fill='skin-deep'/><ellipse cx='129' cy='84' rx='7' ry='10' fill='skin-deep'/><ellipse cx='191' cy='84' rx='7' ry='10' fill='skin-deep'/><ellipse cx='160' cy='80' rx='31' ry='38' fill='skin'/><path d='M128 78 C124 20 196 20 192 78 C186 56 174 54 160 54 C146 54 134 56 128 78 Z' fill='dark'/><path d='M140 82 Q147 88 154 82' fill='none' stroke='dark' stroke-width='4' stroke-linecap='round'/><path d='M166 82 Q173 88 180 82' fill='none' stroke='dark' stroke-width='4' stroke-linecap='round'/><path d='M153 103 H167' fill='none' stroke='dark' stroke-width='4' stroke-linecap='round'/><g><path d='M30 98 L64 124' fill='none' stroke='main-deep' stroke-width='28' stroke-linecap='round'/><path d='M30 94 L64 120' fill='none' stroke='main' stroke-width='28' stroke-linecap='round'/><path d='M74 131 L88 142 M93 136 L111 149 M90 141 L108 155 M86 145 L103 159 M82 149 L96 161' fill='none' stroke='skin-deep' stroke-width='7' stroke-linecap='round'/><path d='M72 126 L87 138' fill='none' stroke='skin' stroke-width='24' stroke-linecap='round'/><path d='M93 132 L111 145 M90 137 L108 151 M86 141 L103 155 M82 145 L96 157' fill='none' stroke='skin' stroke-width='6' stroke-linecap='round'/></g><g transform='translate(320 0) scale(-1 1)'><path d='M30 98 L64 124' fill='none' stroke='main-deep' stroke-width='28' stroke-linecap='round'/><path d='M30 94 L64 120' fill='none' stroke='main' stroke-width='28' stroke-linecap='round'/><path d='M74 131 L88 142 M93 136 L111 149 M90 141 L108 155 M86 145 L103 159 M82 149 L96 161' fill='none' stroke='skin-deep' stroke-width='7' stroke-linecap='round'/><path d='M72 126 L87 138' fill='none' stroke='skin' stroke-width='24' stroke-linecap='round'/><path d='M93 132 L111 145 M90 137 L108 151 M86 141 L103 155 M82 145 L96 157' fill='none' stroke='skin' stroke-width='6' stroke-linecap='round'/></g><path d='M208 44 L200 76 L232 48 Z' fill='gold'/><rect x='204' y='16' width='102' height='38' rx='14' fill='gold'/><text x='256' y='41' font-size='16' font-weight='700' text-anchor='middle' fill='dark'>你怎么了？</text><text x='160' y='180' font-size='16' font-weight='700' text-anchor='middle' fill='on'>轻拍双肩</text><text x='160' y='202' font-size='14' text-anchor='middle' fill='on'>不要用力摇晃</text></svg>"
+            },
+            {
+              "kind": "judge",
+              "statement": "家人倒在浴室，手边是漏电的热水器，应该立刻冲过去拍肩喊人。",
+              "answer": false,
+              "explain": "直接冲过去，你也可能触电。先在安全的位置切断总电源，确认安全后再靠近；断不了电就不要碰，马上求助。"
+            },
+            {
+              "kind": "choice",
+              "prompt": "环境安全，你要判断倒地的家人有没有意识，哪种做法最合适？",
+              "options": [
+                "抓住肩膀用力来回摇晃",
+                "轻拍双肩并在耳边大声喊",
+                "往脸上泼冷水看会不会醒",
+                "站在门口小声叫几声名字"
+              ],
+              "answer": 1,
+              "explain": "拍肩加大声呼喊，刺激足够又不易造成伤害。用力摇晃可能加重颈部损伤，泼水耽误时间，小声叫则可能叫不醒只是睡着的人。"
+            },
+            {
+              "kind": "card",
+              "title": "10 秒内看胸口",
+              "body": "没有反应，就大声叫人帮忙、打 120 并开免提。同时看胸口，**不超过 10 秒**。胸口有规律地起伏，才算[[正常呼吸]]。偶尔叹气样地抽一口气，是[[濒死喘息]]，要当作没有呼吸。没有正常呼吸或拿不准，就按心脏骤停处理，听 120 指导做胸外按压。",
+              "analogy": "正常呼吸像钟摆，一下接一下；濒死喘息像快没电的玩具，隔很久才动一下。不过正常呼吸不会像钟摆那样分秒不差，稍有快慢也正常。",
+              "figure": "<svg viewBox='0 0 320 238'><title>胸口一下接一下才算呼吸，偶尔抽一口不算</title><rect x='14' y='14' width='292' height='82' rx='14' fill='leaf-bg'/><text x='28' y='36' font-size='16' font-weight='700' fill='leaf'>正常呼吸</text><text x='292' y='36' font-size='14' text-anchor='end' fill='ink'>有规律地起伏</text><path d='M30 84 C52 84 52 50 73 50 C94 50 94 84 116 84 C138 84 138 50 160 50 C182 50 182 84 204 84 C226 84 226 50 247 50 C268 50 268 84 290 84 Z' fill='leaf'/><path d='M30 84 H290' fill='none' stroke='leaf-deep' stroke-width='5' stroke-linecap='round'/><rect x='14' y='106' width='292' height='82' rx='14' fill='main-bg'/><text x='28' y='128' font-size='16' font-weight='700' fill='main'>濒死喘息</text><text x='292' y='128' font-size='14' text-anchor='end' fill='ink'>当作没有呼吸</text><path d='M138 176 C150 176 150 140 158 140 C167 140 168 176 184 176 Z' fill='main'/><path d='M30 176 H290' fill='none' stroke='main-deep' stroke-width='5' stroke-linecap='round'/><path d='M30 204 H290 M30 198 V210 M290 198 V210' fill='none' stroke='soft' stroke-width='3' stroke-linecap='round'/><text x='24' y='226' font-size='14' fill='ink'>0 秒</text><text x='160' y='226' font-size='14' text-anchor='middle' fill='ink'>看胸口起伏</text><text x='300' y='226' font-size='14' text-anchor='end' fill='ink'>10 秒</text></svg>"
+            },
+            {
+              "kind": "slider",
+              "prompt": "看胸口有没有正常起伏，最多用多少秒？",
+              "min": 0,
+              "max": 60,
+              "step": 1,
+              "unit": "秒",
+              "answer": 10,
+              "tolerance": 0,
+              "explain": "上限是 10 秒。心脏骤停时每一秒都很宝贵，反复确认会耽误按压；到时间还拿不准，就当作没有正常呼吸。"
+            },
+            {
+              "kind": "match",
+              "prompt": "把看到的情况和对应的判断连起来。",
+              "pairs": [
+                {
+                  "left": "拍肩后睁眼说话",
+                  "right": "有意识"
+                },
+                {
+                  "left": "没反应，胸口规律起伏",
+                  "right": "昏迷但有正常呼吸"
+                },
+                {
+                  "left": "没反应，偶尔抽一口气",
+                  "right": "濒死喘息，当作没呼吸"
+                },
+                {
+                  "left": "地上有裸露的电线",
+                  "right": "环境不安全，先别靠近"
+                }
+              ],
+              "explain": "先看环境，再看反应，最后看胸口。最容易看错的是偶尔抽气：它不是正常呼吸，而是心脏骤停的危险信号。"
+            },
+            {
+              "kind": "choice",
+              "prompt": "爷爷倒地，环境安全，拍肩大喊没有反应。胸口大部分时间不动，隔好几秒才叹气似地喘一下。你该怎么做？",
+              "options": [
+                "他还在喘气，先扶到床上休息",
+                "再观察几分钟，看呼吸会不会变稳",
+                "当作没有呼吸，打 120 并准备按压",
+                "先掐人中，等他醒了再决定打不打 120"
+              ],
+              "answer": 2,
+              "explain": "没有反应，又只有偶尔的叹气样喘息，要按心脏骤停处理：立刻打 120、开免提，听指导开始胸外按压。等待、搬动和掐人中都会耽误抢救。"
+            }
+          ]
+        },
+        {
+          "id": "call-120",
+          "name": "呼叫 120",
+          "type": "procedure",
+          "summary": "哪些情况必须马上打 120，以及怎样说清地址和病情，不先挂电话。",
+          "prereqs": [],
+          "keywords": [
+            {
+              "term": "危险信号",
+              "def": "叫不醒、呼吸异常、大出血、严重呼吸困难等，要立即呼救"
+            },
+            {
+              "term": "免提",
+              "def": "打开扬声器，一边听调度员指导一边腾出双手救人"
+            },
+            {
+              "term": "调度员",
+              "def": "接 120 电话的人，会问情况并指导你先做什么"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "这些情况，马上打 120",
+              "body": "看到[[危险信号]]就立刻呼救：叫不醒、没有呼吸或呼吸异常、严重呼吸困难、大出血止不住。突发胸口压榨样疼痛、一侧手脚无力或说话不清，也要马上打。**不要先观察一会儿，也不必先问遍亲友。**",
+              "analogy": "就像家里闻到浓烟，先报火警，而不是等看见明火再说；不同的是，人的病情变化可能比火更不显眼。",
+              "figure": "<svg viewBox='0 0 320 240'><title>出现其中任何一个信号，马上打 120</title><line x1='146' y1='156' x2='144' y2='212' stroke='blue-deep' stroke-width='22' stroke-linecap='round'/><line x1='174' y1='156' x2='176' y2='212' stroke='gold' stroke-width='22' stroke-linecap='round'/><line x1='134' y1='100' x2='112' y2='150' stroke='skin' stroke-width='17' stroke-linecap='round'/><line x1='186' y1='100' x2='208' y2='150' stroke='gold' stroke-width='17' stroke-linecap='round'/><rect x='150' y='72' width='20' height='20' rx='4' fill='skin-deep'/><rect x='128' y='90' width='64' height='72' rx='18' fill='blue-deep'/><rect x='128' y='86' width='64' height='72' rx='18' fill='blue'/><circle cx='160' cy='54' r='27' fill='skin-deep'/><circle cx='160' cy='50' r='27' fill='skin'/><path d='M133 48 C132 12 188 12 187 48 C178 40 170 35 160 35 C150 35 142 40 133 48 Z' fill='dark'/><path d='M144 50 Q149 55 154 50' fill='none' stroke='dark' stroke-width='3' stroke-linecap='round'/><path d='M166 50 Q171 55 176 50' fill='none' stroke='dark' stroke-width='3' stroke-linecap='round'/><path d='M152 64 Q160 62 168 68' fill='none' stroke='dark' stroke-width='4' stroke-linecap='round'/><circle cx='160' cy='114' r='14' fill='main-deep'/><circle cx='160' cy='112' r='14' fill='main'/><path d='M152 112 L158 112 L161 105 L164 119 L167 112' fill='none' stroke='on' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/><path d='M115 128 C121 137 123 140 123 144 A8 8 0 0 1 107 144 C107 140 109 137 115 128 Z' fill='main'/><path d='M108 168 C113 175 114 177 114 180 A6 6 0 0 1 102 180 C102 177 103 175 108 168 Z' fill='main'/><line x1='78' y1='30' x2='130' y2='38' stroke='soft' stroke-width='2'/><line x1='92' y1='69' x2='147' y2='64' stroke='soft' stroke-width='2'/><line x1='214' y1='57' x2='173' y2='67' stroke='soft' stroke-width='2'/><line x1='204' y1='93' x2='175' y2='107' stroke='soft' stroke-width='2'/><line x1='214' y1='178' x2='189' y2='184' stroke='soft' stroke-width='2'/><text x='74' y='34' font-size='16' font-weight='700' text-anchor='end' fill='ink'>叫不醒</text><text x='88' y='75' font-size='16' font-weight='700' text-anchor='end' fill='ink'>呼吸异常</text><text x='218' y='60' font-size='16' font-weight='700' fill='ink'>说话不清</text><text x='207' y='96' font-size='14' font-weight='700' fill='ink'>胸口压榨样疼痛</text><text x='100' y='150' font-size='14' font-weight='700' text-anchor='end' fill='ink'>大出血止不住</text><text x='218' y='182' font-size='14' font-weight='700' fill='ink'>一侧手脚无力</text></svg>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "下面哪种情况应该马上打 120？",
+              "options": [
+                "手指划了小口，按压后已止血",
+                "父亲突然一侧手脚无力、说话不清",
+                "孩子流清鼻涕，能吃能玩精神好",
+                "膝盖轻微擦伤，走路没有影响"
+              ],
+              "answer": 1,
+              "explain": "突然一侧无力、说话不清，可能是中风，越早救治越好。其他几种情况目前没有危险信号，可以先在家处理并留意变化。"
+            },
+            {
+              "kind": "judge",
+              "statement": "家人突然叫不醒，但还有呼吸，可以先让其睡一会儿，过半小时还不醒再打 120。",
+              "answer": false,
+              "explain": "叫不醒本身就是危险信号，不能当成睡得沉。应立即打 120，并持续留意呼吸有没有变化。"
+            },
+            {
+              "kind": "card",
+              "title": "电话里先说什么",
+              "body": "接电话的是[[调度员]]。先说清**详细地址**：区、路、小区、楼栋、门牌，再加一个明显地标。接着说**出了什么事**：几个人、醒不醒、呼吸怎样。然后如实回答提问，不知道就说不知道，不用猜病名。",
+              "analogy": "像给第一次上门的快递员指路，要说到门牌号；不同的是，这里还要说清病人的状况。",
+              "figure": "<svg viewBox='0 0 320 230'><title>地址从大到小说，一直说到门牌，再加地标</title><rect x='14' y='14' width='292' height='202' rx='18' fill='leaf-bg'/><text x='28' y='40' font-size='18' font-weight='700' fill='ink'>区</text><rect x='14' y='168' width='292' height='34' fill='line'/><text x='54' y='191' font-size='18' font-weight='700' text-anchor='middle' fill='ink'>路</text><line x1='84' y1='185' x2='292' y2='185' stroke='paper' stroke-width='4' stroke-dasharray='16 12' stroke-linecap='round'/><rect x='96' y='26' width='200' height='130' rx='16' fill='paper'/><text x='108' y='50' font-size='16' font-weight='700' fill='ink'>小区</text><rect x='108' y='88' width='44' height='60' rx='10' fill='blue-deep'/><rect x='108' y='84' width='44' height='60' rx='10' fill='blue'/><rect x='116' y='94' width='10' height='12' rx='3' fill='blue-bg'/><rect x='134' y='94' width='10' height='12' rx='3' fill='blue-bg'/><rect x='116' y='116' width='10' height='12' rx='3' fill='blue-bg'/><rect x='134' y='116' width='10' height='12' rx='3' fill='blue-bg'/><rect x='244' y='88' width='44' height='60' rx='10' fill='blue-deep'/><rect x='244' y='84' width='44' height='60' rx='10' fill='blue'/><rect x='252' y='94' width='10' height='12' rx='3' fill='blue-bg'/><rect x='270' y='94' width='10' height='12' rx='3' fill='blue-bg'/><rect x='252' y='116' width='10' height='12' rx='3' fill='blue-bg'/><rect x='270' y='116' width='10' height='12' rx='3' fill='blue-bg'/><rect x='162' y='44' width='72' height='104' rx='12' fill='main-deep'/><rect x='162' y='40' width='72' height='104' rx='12' fill='main'/><text x='198' y='63' font-size='16' font-weight='700' text-anchor='middle' fill='on'>楼栋</text><rect x='172' y='74' width='12' height='16' rx='3' fill='main-bg'/><rect x='192' y='74' width='12' height='16' rx='3' fill='main-bg'/><rect x='212' y='74' width='12' height='16' rx='3' fill='main-bg'/><rect x='176' y='102' width='44' height='42' rx='10' fill='gold'/><text x='198' y='126' font-size='16' font-weight='700' text-anchor='middle' fill='dark'>门牌</text><circle cx='213' cy='135' r='2.5' fill='dark'/><rect x='38' y='100' width='34' height='56' rx='10' fill='gold-deep'/><rect x='38' y='96' width='34' height='56' rx='10' fill='gold'/><polygon points='55,76 76,102 34,102' fill='gold-deep' stroke='gold-deep' stroke-width='4' stroke-linejoin='round'/><circle cx='55' cy='118' r='11' fill='white'/><path d='M55 111 L55 118 L60 121' fill='none' stroke='dark' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/><text x='55' y='66' font-size='14' font-weight='700' text-anchor='middle' fill='ink'>明显地标</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "调度员想知道这些信息，分别该怎么说？",
+              "pairs": [
+                {
+                  "left": "在哪里",
+                  "right": "幸福路8号2栋301"
+                },
+                {
+                  "left": "醒不醒",
+                  "right": "大声叫也没反应"
+                },
+                {
+                  "left": "呼吸怎样",
+                  "right": "胸口没有起伏"
+                },
+                {
+                  "left": "有几个人",
+                  "right": "只有一人受伤"
+                }
+              ],
+              "explain": "说看到的事实最有用，不需要自己下诊断。地址说到门牌，救护人员才能少走弯路。"
+            },
+            {
+              "kind": "card",
+              "title": "开免提，别先挂",
+              "body": "打通后打开[[免提]]，把手机放在身边，腾出双手，边听指导边救人。**等调度员说可以挂，再挂断。**之后保持电话畅通；有旁人就请其开门、到路口接车。病情变化时，再打 120 告知。",
+              "analogy": "像开着语音导航开车，边听边做；不同的是，调度员会问你问题，你要随时回答。",
+              "figure": "<svg viewBox='0 0 320 240'><title>手机开免提放身边，双手救人，电话不挂</title><rect x='80' y='118' width='60' height='44' rx='16' fill='plum-deep'/><rect x='82' y='76' width='56' height='64' rx='18' fill='leaf-deep'/><rect x='82' y='72' width='56' height='64' rx='18' fill='leaf'/><rect x='101' y='60' width='18' height='18' rx='4' fill='skin-deep'/><circle cx='110' cy='44' r='24' fill='skin-deep'/><circle cx='110' cy='40' r='24' fill='skin'/><path d='M86 39 C84 6 136 6 134 39 C126 31 118 28 110 28 C102 28 94 31 86 39 Z' fill='dark'/><circle cx='102' cy='43' r='3' fill='dark'/><circle cx='118' cy='43' r='3' fill='dark'/><path d='M104 53 Q110 57 116 53' fill='none' stroke='dark' stroke-width='3' stroke-linecap='round'/><line x1='150' y1='164' x2='262' y2='164' stroke='blue-deep' stroke-width='20' stroke-linecap='round'/><line x1='150' y1='160' x2='262' y2='160' stroke='plum' stroke-width='20' stroke-linecap='round'/><path d='M264 164 L264 142 Q276 140 276 152 L276 166 Q270 172 264 164 Z' fill='plum-deep'/><circle cx='48' cy='160' r='17' fill='skin-deep'/><circle cx='48' cy='157' r='17' fill='skin'/><path d='M44 140 C26 140 26 174 44 174 C38 164 38 150 44 140 Z' fill='dark'/><path d='M52 147 Q56 151 52 155' fill='none' stroke='dark' stroke-width='3' stroke-linecap='round'/><rect x='66' y='147' width='100' height='32' rx='15' fill='blue-deep'/><rect x='66' y='143' width='100' height='32' rx='15' fill='blue'/><path d='M90 88 L108 144' fill='none' stroke='skin' stroke-width='13' stroke-linecap='round'/><path d='M130 88 L112 144' fill='none' stroke='skin' stroke-width='13' stroke-linecap='round'/><ellipse cx='110' cy='150' rx='14' ry='9' fill='skin-deep'/><ellipse cx='110' cy='147' rx='14' ry='9' fill='skin'/><line x1='166' y1='118' x2='128' y2='143' stroke='soft' stroke-width='2'/><text x='150' y='110' font-size='16' font-weight='700' fill='ink'>腾出双手</text><circle cx='258' cy='60' r='40' fill='gold-bg'/><path d='M230 88 C232 72 284 72 286 88 C272 104 244 104 230 88 Z' fill='main'/><circle cx='258' cy='54' r='19' fill='skin'/><path d='M239 53 C238 27 278 27 277 53 C270 46 264 44 258 44 C252 44 246 46 239 53 Z' fill='dark'/><rect x='233' y='48' width='9' height='16' rx='4' fill='main-deep'/><rect x='274' y='48' width='9' height='16' rx='4' fill='main-deep'/><path d='M238 63 Q240 71 250 69' fill='none' stroke='main-deep' stroke-width='3' stroke-linecap='round'/><circle cx='252' cy='56' r='2.5' fill='dark'/><circle cx='264' cy='56' r='2.5' fill='dark'/><path d='M254 65 Q258 68 263 65' fill='none' stroke='dark' stroke-width='3' stroke-linecap='round'/><text x='258' y='120' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>调度员</text><text x='16' y='213' font-size='16' font-weight='700' fill='ink'>免提</text><rect x='56' y='195' width='62' height='31' rx='10' fill='main-deep'/><rect x='56' y='191' width='62' height='31' rx='10' fill='main'/><rect x='64' y='196' width='42' height='21' rx='4' fill='main-bg'/><circle cx='112' cy='206' r='2.5' fill='on'/><path d='M125 199 Q130 206 125 213' fill='none' stroke='main' stroke-width='4' stroke-linecap='round'/><path d='M133 194 Q141 206 133 218' fill='none' stroke='main' stroke-width='4' stroke-linecap='round'/><polygon points='147,207 162,199 162,215' fill='paper'/><rect x='158' y='188' width='146' height='37' rx='14' fill='paper'/><text x='231' y='212' font-size='15' font-weight='700' text-anchor='middle' fill='ink'>我说可以挂再挂</text></svg>"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "独自在家救人时，怎样打这通电话",
+              "text": "接通 120 后打开___，腾出双手救人；等___说可以挂断，再结束通话。",
+              "answers": [
+                "免提",
+                "调度员"
+              ],
+              "distractors": [
+                "静音",
+                "邻居",
+                "录音"
+              ],
+              "explain": "免提让你能边听边做。先挂电话，可能漏掉关键信息，也会失去实时指导。"
+            },
+            {
+              "kind": "choice",
+              "prompt": "母亲突然倒地、叫不醒，家里只有你。你已打通 120 并报完地址，接下来怎么做？",
+              "options": [
+                "马上挂断，下楼到路口等救护车",
+                "马上挂断，打电话问亲戚怎么办",
+                "开着免提，回答提问并照指导做",
+                "保持通话，但先去收拾住院用品"
+              ],
+              "answer": 2,
+              "explain": "报完地址不等于通话结束，调度员还要了解病情并指导你施救。只有你一个人时，应留在病人身边，接车可以请邻居帮忙。"
+            }
+          ]
+        },
+        {
+          "id": "recovery-position",
+          "name": "昏迷侧卧",
+          "type": "procedure",
+          "summary": "叫不醒但呼吸正常时，让人侧躺防窒息，不喂水喂药，并持续看呼吸。",
+          "prereqs": [
+            "check-response",
+            "call-120"
+          ],
+          "keywords": [
+            {
+              "term": "恢复体位",
+              "def": "让昏迷者稳定侧躺、头略后仰，口中东西能流出来"
+            },
+            {
+              "term": "误吸",
+              "def": "呕吐物或水进了气管，可能造成窒息"
+            },
+            {
+              "term": "舌后坠",
+              "def": "昏迷时舌头松弛后掉，堵住喉咙"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "叫不醒，但在正常呼吸",
+              "body": "人昏迷后仰面躺着有两个危险：一是[[舌后坠]]，松弛的舌头后掉，堵住喉咙；二是[[误吸]]，呕吐物或水流进气管。两者都可能让人窒息。所以**不喂水、不喂药**，昏迷的人咽不好，喂进去的东西可能进气管。",
+              "analogy": "昏迷者的喉咙像没人看守的岔路口，水可能拐进气管；不过真实的喉咙还会被自己的舌头堵住，这点岔路口比不出来。",
+              "figure": "<svg viewBox='0 0 320 230'><title>仰面昏迷时，舌头后掉会堵住喉咙</title><rect x='14' y='200' width='292' height='16' rx='8' fill='line'/><path d='M306 112 L244 108 C234 92 238 66 222 62 C212 58 204 66 198 62 C194 56 188 56 184 62 C180 60 176 60 172 58 C172 44 168 30 158 30 C148 32 146 58 132 64 C116 58 92 58 74 68 C40 84 24 112 32 144 C42 180 84 198 128 198 C164 198 180 190 208 190 L306 190 Z' fill='skin-deep'/><path d='M306 108 L244 104 C234 88 238 62 222 58 C212 54 204 62 198 58 C194 52 188 52 184 58 C180 56 176 56 172 54 C172 40 168 26 158 26 C148 28 146 54 132 60 C116 54 92 54 74 64 C40 80 24 108 32 140 C42 176 84 194 128 194 C164 194 180 186 208 186 L306 186 Z' fill='skin'/><path d='M118 78 Q126 86 136 80' fill='none' stroke='dark' stroke-width='4' stroke-linecap='round'/><ellipse cx='104' cy='136' rx='17' ry='13' fill='skin-deep'/><path d='M170 66 C160 90 156 141 196 141 L306 141' fill='none' stroke='white' stroke-width='18'/><path d='M192 62 L194 76' stroke='dark' stroke-width='4' stroke-linecap='round'/><path d='M190 80 C202 70 222 76 227 98 C233 122 228 151 208 151 C190 151 185 132 187 112 C187 100 183 90 190 80 Z' fill='main'/><path d='M166 74 C160 98 160 118 170 132' fill='none' stroke='blue-deep' stroke-width='4' marker-end='arrow'/><line x1='208' y1='112' x2='208' y2='140' stroke='on' stroke-width='4' marker-end='arrow'/><path d='M206 22 L184 44' stroke='blue' stroke-width='4' marker-end='arrow'/><text x='214' y='26' font-size='15' fill='blue'>空气</text><text x='207' y='102' font-size='14' text-anchor='middle' fill='on'>舌头</text><text x='204' y='171' font-size='14' text-anchor='middle' fill='dark'>堵住喉咙</text><text x='276' y='171' font-size='14' text-anchor='middle' fill='dark'>气管</text><text x='18' y='36' font-size='16' fill='ink'>仰面躺着</text></svg>"
+            },
+            {
+              "kind": "judge",
+              "statement": "家人叫不醒但呼吸正常，应该先喂几口温水，帮助其清醒。",
+              "answer": false,
+              "explain": "昏迷的人吞咽和呛咳的保护能力变差，水可能流进气管造成误吸。喂水也不能让人清醒。"
+            },
+            {
+              "kind": "match",
+              "prompt": "把每种情况和它带来的后果连起来",
+              "pairs": [
+                {
+                  "left": "舌头松弛后掉",
+                  "right": "堵住喉咙"
+                },
+                {
+                  "left": "呕吐物流进气管",
+                  "right": "发生误吸"
+                },
+                {
+                  "left": "侧躺且头略后仰",
+                  "right": "口中东西能流出"
+                }
+              ],
+              "explain": "前两种是昏迷时窒息的常见原因，侧躺并让头略后仰，正是为了同时应对它们。"
+            },
+            {
+              "kind": "card",
+              "title": "四步摆成恢复体位",
+              "body": "没有明显外伤时，已呼叫 120 就摆成[[恢复体位]]。跪在一侧：①把靠你这侧的手臂向外摆开；②把对侧手背贴到靠你这侧的脸颊，扶住；③另一手拉起对侧膝盖，把人朝你翻成侧躺；④让头略后仰，嘴角朝下，上面的腿弯曲撑稳。",
+              "analogy": "弯曲的腿像自行车的脚撑，防止身体翻倒；但人不是车，摆好后仍要有人守着。",
+              "figure": "<svg viewBox='0 0 320 240'><title>手臂摆开、手贴脸、拉膝，朝你翻成侧躺</title><g fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M90 70 L90 102' stroke='skin' stroke-width='14'/><path d='M158 66 L252 66' stroke='plum' stroke-width='20'/><path d='M158 44 L214 30 L232 45' stroke='plum-deep' stroke-width='18'/></g><circle cx='38' cy='52' r='22' fill='dark'/><circle cx='46' cy='52' r='19' fill='skin'/><path d='M42 42 L42 48 M42 56 L42 62 M55 48 L55 56' stroke='dark' stroke-width='3' stroke-linecap='round'/><rect x='72' y='34' width='94' height='46' rx='18' fill='blue-deep'/><rect x='72' y='30' width='94' height='46' rx='18' fill='blue'/><path d='M92 40 L122 58 L58 71' fill='none' stroke='skin' stroke-width='13' stroke-linecap='round' stroke-linejoin='round'/><path d='M240 20 C294 16 304 56 288 94' fill='none' stroke='main' stroke-width='4' marker-end='arrow'/><text x='106' y='106' font-size='14' fill='ink'>①摆开</text><text x='16' y='96' font-size='14' fill='ink'>②贴脸</text><text x='144' y='20' font-size='14' fill='ink'>③拉膝</text><text x='216' y='104' font-size='15' fill='main'>朝你翻</text><g fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M92 176 L92 216' stroke='skin' stroke-width='14'/><path d='M158 164 L284 164' stroke='plum-deep' stroke-width='20'/></g><circle cx='43' cy='160' r='21' fill='dark'/><ellipse cx='41' cy='182' rx='6' ry='7' fill='skin'/><circle cx='50' cy='165' r='19' fill='skin'/><path d='M37 168 L38 174 M52 175 L53 182' stroke='dark' stroke-width='3' stroke-linecap='round'/><rect x='72' y='146' width='94' height='40' rx='18' fill='blue-deep'/><rect x='72' y='142' width='94' height='40' rx='18' fill='blue'/><path d='M156 166 L200 213 L250 213' fill='none' stroke='plum' stroke-width='20' stroke-linecap='round' stroke-linejoin='round'/><path d='M98 162 L126 192 L68 186' fill='none' stroke='skin' stroke-width='13' stroke-linecap='round' stroke-linejoin='round'/><text x='16' y='132' font-size='14' fill='ink'>④头略后仰</text><text x='16' y='214' font-size='14' fill='ink'>嘴角朝下</text><text x='218' y='194' font-size='14' fill='ink'>腿弯曲撑稳</text></svg>"
+            },
+            {
+              "kind": "order",
+              "prompt": "你跪在昏迷者一侧，按刚学的做法排好恢复体位的步骤",
+              "items": [
+                "把靠你这侧的手臂向外摆开",
+                "把对侧手背贴到靠你这侧的脸颊",
+                "拉起对侧膝盖，把人朝你翻成侧躺",
+                "让头略后仰，嘴角朝下"
+              ],
+              "explain": "先摆好手臂，翻身时才不会压住，手也能垫着脸；翻过来之后，再调整头部，保持喉咙通畅。"
+            },
+            {
+              "kind": "card",
+              "title": "摆好了，还不能走开",
+              "body": "摆成[[恢复体位]]后，要守在旁边**持续看呼吸**：胸腹有没有起伏，有没有正常的呼吸声。一旦呼吸停止，或只剩偶尔的叹气样喘息，立即让人仰面平躺，开始心肺复苏，并告诉 120。若怀疑摔伤了颈部或脊柱，尽量别搬动，听 120 指导。",
+              "analogy": "就像灶上开着火要有人看着，情况随时会变；不同的是，呼吸停了要马上动手，一刻都不能等。",
+              "figure": "<svg viewBox='0 0 320 240'><title>起伏规律就守着，停了或只剩喘息就急救</title><rect x='14' y='18' width='292' height='92' rx='16' fill='line'/><rect x='14' y='14' width='292' height='92' rx='16' fill='paper'/><path d='M30 90 c13 0 13 -34 26 -34 s13 34 26 34 c13 0 13 -34 26 -34 s13 34 26 34 c13 0 13 -34 26 -34 s13 34 26 34 c13 0 13 -34 26 -34 s13 34 26 34 c13 0 13 -34 26 -34 s13 34 26 34 Z' fill='leaf' stroke='leaf' stroke-width='4' stroke-linejoin='round'/><text x='30' y='40' font-size='15' fill='ink'>胸腹规律起伏</text><text x='290' y='40' font-size='16' text-anchor='end' fill='leaf'>继续守着</text><rect x='14' y='126' width='292' height='100' rx='16' fill='line'/><rect x='14' y='122' width='292' height='100' rx='16' fill='paper'/><path d='M30 194 L66 194 C76 194 76 164 84 164 C92 164 92 194 102 194 L290 194' fill='main' stroke='main' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><text x='84' y='214' font-size='14' text-anchor='middle' fill='ink'>偶尔喘息</text><text x='214' y='182' font-size='14' text-anchor='middle' fill='ink'>呼吸停止</text><text x='290' y='148' font-size='16' text-anchor='end' fill='main'>立即心肺复苏</text></svg>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "爷爷昏迷，已侧躺好，120 正在路上。几分钟后，他只剩偶尔一下叹气样的喘息。你该怎么做？",
+              "options": [
+                "继续让他侧躺，因为还有喘息",
+                "让他仰面平躺，开始心肺复苏",
+                "把他扶坐起来，拍背帮助呼吸",
+                "掐他的人中，等他慢慢醒过来"
+              ],
+              "answer": 1,
+              "explain": "偶尔的叹气样喘息不是正常呼吸，应按心脏骤停处理，立即心肺复苏并告诉 120。掐人中、扶坐拍背只会耽误时间。"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "总结：叫不醒但呼吸正常时怎么做",
+              "text": "呼叫 120 后，没有明显外伤就让人___，不要___，并持续观察___。",
+              "answers": [
+                "侧躺",
+                "喂水喂药",
+                "呼吸"
+              ],
+              "distractors": [
+                "仰面垫高枕头",
+                "开窗通风",
+                "瞳孔大小"
+              ],
+              "explain": "侧躺让口中的东西能流出来，不喂水喂药可避免误吸，持续看呼吸才能及时发现恶化。仰面垫高枕头会让头前屈，更容易堵住喉咙。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "module-2",
+      "name": "抢回呼吸心跳",
+      "objective": "遇到心脏骤停或气道异物时，能立即动手做胸外按压、使用 AED 或实施海姆立克法",
+      "concepts": [
+        {
+          "id": "chest-compression",
+          "name": "胸外按压",
+          "type": "procedure",
+          "summary": "没反应又没有正常呼吸，立即在胸口中央用力快压，尽量不中断。",
+          "prereqs": [
+            "check-response",
+            "call-120"
+          ],
+          "keywords": [
+            {
+              "term": "心脏骤停",
+              "def": "心脏突然不能有效泵血，人会失去反应、没有正常呼吸"
+            },
+            {
+              "term": "按压深度",
+              "def": "成人每次压下 5 到 6 厘米，压完让胸口完全回弹"
+            },
+            {
+              "term": "按压频率",
+              "def": "每分钟 100 到 120 次，大约一秒两下"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "什么时候该按",
+              "body": "拍肩大声喊没反应，又没有正常呼吸，就按[[心脏骤停]]处理：心脏突然不能有效泵血了。马上让人打 120、开免提，你立刻开始按压。偶尔一口、像叹气或打鼾的喘息**不算正常呼吸**，也要按。不必花时间找脉搏。",
+              "analogy": "心脏像家里的水泵，泵停了水就不流；按压就是用手替它泵。不过手按只能顶上一部分血流，所以还要尽快等来专业救援。",
+              "figure": "<svg viewBox='0 0 320 240'><title>偶尔喘一口不是正常呼吸，也要按</title><rect x='14' y='18' width='292' height='92' rx='14' fill='leaf-deep'/><rect x='14' y='14' width='292' height='92' rx='14' fill='leaf-bg'/><text x='28' y='38' font-size='16' font-weight='700' fill='ink'>正常呼吸</text><path d='M30 90 C40 90 44 54 54 54 S68 90 78 90 C88 90 92 54 102 54 S116 90 126 90 C136 90 140 54 150 54 S164 90 174 90 C184 90 188 54 198 54 S212 90 222 90 C232 90 236 54 246 54 S260 90 270 90 L290 90' fill='none' stroke='leaf' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/><rect x='14' y='122' width='292' height='88' rx='14' fill='main-deep'/><rect x='14' y='118' width='292' height='88' rx='14' fill='main-bg'/><text x='28' y='143' font-size='16' font-weight='700' fill='ink'>偶尔一口，像叹气</text><path d='M30 192 L128 192 C136 192 137 160 144 160 S152 192 162 192 L290 192' fill='none' stroke='main' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/><rect x='226' y='132' width='66' height='34' rx='12' fill='main-deep'/><rect x='226' y='128' width='66' height='34' rx='12' fill='main'/><text x='259' y='151' font-size='17' font-weight='700' text-anchor='middle' fill='on'>要按</text><line x='70' y='221' x2='290' y2='221' x1='70' y1='221' stroke='soft' stroke-width='2' marker-end='arrow'/><text x='28' y='226' font-size='14' fill='soft'>时间</text></svg>"
+            },
+            {
+              "kind": "judge",
+              "statement": "家人倒地没反应，隔好一会儿才像叹气一样喘一口，说明还在呼吸，可以先不按压。",
+              "answer": false,
+              "explain": "这种偶尔的喘息不是正常呼吸，常见于心脏骤停刚发生时。没反应又没有正常呼吸，就要立即按压。"
+            },
+            {
+              "kind": "card",
+              "title": "按哪里，怎么按",
+              "body": "让人仰卧在硬实的平面上。一手掌根放在胸口中央、胸骨下半段，另一手叠上去，手臂伸直，用上身重量垂直下压。成人[[按压深度]]是 5 到 6 厘米，每次压完让胸口完全回弹，但手掌不离开胸口。",
+              "analogy": "像按压洗手液的泵头：按下去才出液，松到顶才能重新吸满。胸口回弹也是让血流回心脏，只是按胸口要用力得多。",
+              "figure": "<svg viewBox='0 0 320 240'><title>手臂伸直，在胸口中央垂直往下压</title><rect x='14' y='204' width='292' height='22' rx='10' fill='line'/><text x='160' y='220' font-size='14' text-anchor='middle' fill='ink'>硬实的平面</text><path d='M101 124 L149 124 L153 180 L97 180 Z' fill='blue-deep'/><rect x='117' y='54' width='16' height='20' rx='6' fill='skin-deep'/><path d='M84 84 Q85 68 104 67 L146 67 Q165 68 166 84 L151 98 L149 134 Q125 140 101 134 L99 98 Z' fill='blue'/><circle cx='125' cy='40' r='20' fill='skin'/><path d='M104 40 Q103 16 125 16 Q147 16 146 40 Q138 30 125 30 Q112 30 104 40 Z' fill='dark'/><circle cx='118' cy='43' r='2.5' fill='dark'/><circle cx='132' cy='43' r='2.5' fill='dark'/><path d='M120 51 L130 51' fill='none' stroke='dark' stroke-width='2' stroke-linecap='round'/><path d='M196 170 L282 176 L282 204 L196 204 Z' fill='plum'/><rect x='278' y='162' width='18' height='42' rx='8' fill='plum-deep'/><rect x='58' y='178' width='24' height='18' rx='5' fill='skin-deep'/><circle cx='46' cy='184' r='19' fill='skin'/><path d='M43 167 L48 159 L53 168 Z' fill='skin'/><path d='M35 168 Q22 174 24 190 Q27 203 44 203 Q36 192 37 180 Z' fill='dark'/><path d='M42 173 L42 179' fill='none' stroke='dark' stroke-width='2' stroke-linecap='round'/><path d='M72 178 Q74 164 92 164 L180 166 Q200 167 200 178 L200 204 L82 204 Q72 204 72 194 Z' fill='leaf'/><path d='M92 80 L120 148' fill='none' stroke='skin' stroke-width='14' stroke-linecap='round'/><path d='M158 80 L130 148' fill='none' stroke='skin' stroke-width='14' stroke-linecap='round'/><rect x='106' y='153' width='38' height='12' rx='6' fill='skin-deep'/><rect x='108' y='143' width='34' height='12' rx='6' fill='skin'/><text x='130' y='191' font-size='16' font-weight='700' text-anchor='middle' fill='on'>胸口中央</text><line x1='186' y1='95' x2='163' y2='95' stroke='ink' stroke-width='2' stroke-linecap='round'/><text x='191' y='100' font-size='16' font-weight='700' fill='ink'>手臂伸直</text><line x1='178' y1='116' x2='178' y2='158' stroke='main' stroke-width='5' marker-end='arrow'/><text x='196' y='132' font-size='16' font-weight='700' fill='main'>垂直下压</text><text x='196' y='153' font-size='16' font-weight='700' fill='main'>5 到 6 厘米</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "把每个动作和它的作用或要求配对",
+              "pairs": [
+                {
+                  "left": "掌根的位置",
+                  "right": "胸口中央"
+                },
+                {
+                  "left": "手臂的姿势",
+                  "right": "伸直，垂直下压"
+                },
+                {
+                  "left": "每次压完",
+                  "right": "让胸口完全回弹"
+                },
+                {
+                  "left": "身下的平面",
+                  "right": "硬实，不会下陷"
+                }
+              ],
+              "explain": "位置对、手臂直、平面硬，力量才能真正压到胸口；完全回弹，血才能流回心脏。"
+            },
+            {
+              "kind": "slider",
+              "prompt": "给成人做胸外按压，每次至少要压下多少厘米才够深？（填最低限度的数值）",
+              "min": 1,
+              "max": 10,
+              "step": 1,
+              "unit": "厘米",
+              "answer": 5,
+              "tolerance": 0,
+              "explain": "成人每次至少压下 5 厘米，但不要超过 6 厘米。很多人怕压伤而按得太轻，可太浅就泵不出足够的血。"
+            },
+            {
+              "kind": "card",
+              "title": "快压，别停",
+              "body": "[[按压频率]]是每分钟 100 到 120 次，大约一秒两下。一停手，血流就会很快降下来，所以要**尽量不中断**。没学过人工呼吸，可以只做按压。有人帮忙时，约 2 分钟换一次手，换人要快。一直按到对方明显恢复，或急救人员接手；有 AED 就尽快取来，照语音提示做。",
+              "analogy": "像给漏气的气垫打气，一停就瘪下去；这只是帮你记住“别停”，身体里流动的是血，不是气。",
+              "figure": "<svg viewBox='0 0 320 240'><title>一停手，血流就很快降下来</title><g fill='main-deep'><rect x='33' y='50' width='10' height='36' rx='5'/><rect x='49' y='50' width='10' height='36' rx='5'/><rect x='65' y='50' width='10' height='36' rx='5'/><rect x='81' y='50' width='10' height='36' rx='5'/><rect x='97' y='50' width='10' height='36' rx='5'/><rect x='113' y='50' width='10' height='36' rx='5'/><rect x='129' y='50' width='10' height='36' rx='5'/><rect x='209' y='50' width='10' height='36' rx='5'/><rect x='225' y='50' width='10' height='36' rx='5'/><rect x='241' y='50' width='10' height='36' rx='5'/><rect x='257' y='50' width='10' height='36' rx='5'/><rect x='273' y='50' width='10' height='36' rx='5'/></g><g fill='main'><rect x='33' y='46' width='10' height='36' rx='5'/><rect x='49' y='46' width='10' height='36' rx='5'/><rect x='65' y='46' width='10' height='36' rx='5'/><rect x='81' y='46' width='10' height='36' rx='5'/><rect x='97' y='46' width='10' height='36' rx='5'/><rect x='113' y='46' width='10' height='36' rx='5'/><rect x='129' y='46' width='10' height='36' rx='5'/><rect x='209' y='46' width='10' height='36' rx='5'/><rect x='225' y='46' width='10' height='36' rx='5'/><rect x='241' y='46' width='10' height='36' rx='5'/><rect x='257' y='46' width='10' height='36' rx='5'/><rect x='273' y='46' width='10' height='36' rx='5'/></g><text x='86' y='34' font-size='16' font-weight='700' text-anchor='middle' fill='main'>按压：一秒两下</text><text x='174' y='72' font-size='18' font-weight='700' text-anchor='middle' fill='ink'>停手</text><text x='246' y='34' font-size='16' font-weight='700' text-anchor='middle' fill='main'>接着按</text><path d='M30 210 L30 126 Q30 116 40 116 L134 116 C152 116 152 196 180 197 L214 197 C240 196 254 150 288 142 L288 210 Z' fill='plum'/><path d='M34 116 L134 116 C152 116 152 196 180 197 L214 197 C240 196 254 150 288 142' fill='none' stroke='plum-deep' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><text x='84' y='170' font-size='18' font-weight='700' text-anchor='middle' fill='on'>血流</text><text x='204' y='126' font-size='16' font-weight='700' text-anchor='middle' fill='plum'>很快降下来</text><line x1='24' y1='212' x2='294' y2='212' stroke='soft' stroke-width='3' marker-end='arrow'/><text x='286' y='232' font-size='14' text-anchor='middle' fill='soft'>时间</text></svg>"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "按压的节奏要点",
+              "text": "每分钟按 ___ 次，大约一秒 ___ 下，中途尽量不 ___。",
+              "answers": [
+                "100 到 120",
+                "两",
+                "中断"
+              ],
+              "distractors": [
+                "60 到 80",
+                "一",
+                "回弹"
+              ],
+              "explain": "60 到 80 次接近平时的心跳，但用来按压就太慢了。要按每分钟 100 到 120 次的节奏，并尽量连续。"
+            },
+            {
+              "kind": "choice",
+              "prompt": "你在家给没反应、没有正常呼吸的父亲按压，120 已在路上。按了约 2 分钟，你手臂发酸，旁边的家人也会按。怎么做最好？",
+              "options": [
+                "停下歇一会儿，等有力气了再接着按",
+                "让家人迅速接手，中间几乎不停顿",
+                "自己继续按，压得浅一点来省力气",
+                "先停下来找脉搏，再决定要不要换人"
+              ],
+              "answer": 1,
+              "explain": "人累了会不自觉按浅、按慢，所以约 2 分钟就该快速换手。停下休息、按浅或反复找脉搏，都会让血流不足。"
+            }
+          ]
+        },
+        {
+          "id": "use-aed",
+          "name": "使用 AED",
+          "type": "procedure",
+          "summary": "AED 一到就开机，照语音贴片，分析和放电时别碰人，之后马上继续按压。",
+          "prereqs": [
+            "chest-compression"
+          ],
+          "keywords": [
+            {
+              "term": "AED",
+              "def": "自动体外除颤器，会自己判断要不要电击，普通人也能用"
+            },
+            {
+              "term": "电极片",
+              "def": "贴在裸露、擦干的胸部皮肤上的贴片，位置照图示"
+            },
+            {
+              "term": "除颤",
+              "def": "用电击终止心脏的致命乱颤，让它有机会恢复正常跳动"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "AED 一到，先开机",
+              "body": "[[AED]] 会自己判断要不要电击，普通人也能用。它的本事是[[除颤]]：用电击终止心脏的致命乱颤，让它有机会恢复正常跳动。对方没有意识、没有正常呼吸时，AED 一到就**先开机**，然后照语音一步步做。取机和准备期间，旁边的人继续胸外按压。",
+              "analogy": "AED 像会说话的导航，你照着提示走就行；但导航不替你开车，胸外按压还得靠人来做。",
+              "figure": "<svg viewBox='0 0 320 184'><title>电击终止乱颤，心脏才有机会恢复正常跳动</title><rect x='14' y='22' width='292' height='124' rx='18' fill='line'/><rect x='14' y='18' width='292' height='124' rx='18' fill='paper'/><path d='M28 84 C32 60 36 60 40 82 S48 108 54 88 S62 50 68 76 S76 116 84 92 S90 66 96 80 S104 112 110 86 S118 58 124 78 S130 92 132 84' fill='none' stroke='plum' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><polygon points='164,42 144,92 158,92 152,130 178,76 163,76 174,42' fill='gold-deep' stroke='gold-deep' stroke-width='4' stroke-linejoin='round'/><polygon points='164,38 144,88 158,88 152,126 178,72 163,72 174,38' fill='gold' stroke='gold' stroke-width='4' stroke-linejoin='round'/><path d='M190 84 H206 L212 94 L220 44 L228 108 L234 84 H254 L260 94 L268 44 L276 108 L282 84 H292' fill='none' stroke='main' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><text x='80' y='168' font-size='16' text-anchor='middle' fill='plum'>致命乱颤</text><text x='160' y='168' font-size='16' text-anchor='middle' fill='ink'>电击</text><text x='242' y='168' font-size='16' text-anchor='middle' fill='main'>有机会恢复</text></svg>"
+            },
+            {
+              "kind": "judge",
+              "statement": "没学过医的人不该碰 AED，因为他们判断不了患者需不需要电击。",
+              "answer": false,
+              "explain": "要不要电击由 AED 分析心律后判断，不需要你来诊断。你只要开机，照语音提示操作。"
+            },
+            {
+              "kind": "card",
+              "title": "贴对位置，贴牢皮肤",
+              "body": "解开或剪开上衣，露出胸部。皮肤有水或汗，先快速擦干，再把[[电极片]]**直接贴在皮肤上**并压紧，位置照贴片上的图示。成人常见贴法是：一片在右锁骨下方，一片在左侧腋下偏下的胸壁。这里的左右，指的是患者的左右。",
+              "analogy": "像往墙上贴挂钩，墙面湿了或隔着一层布都贴不牢；不同的是，电极片贴不好还会影响分析和电击。",
+              "figure": "<svg viewBox='0 0 320 240'><title>一片在右锁骨下方，一片在左腋下偏下，按患者的左右</title><path d='M104 98 L48 160' fill='none' stroke='skin' stroke-width='26' stroke-linecap='round'/><path d='M216 98 L272 160' fill='none' stroke='skin' stroke-width='26' stroke-linecap='round'/><path d='M146 48 V64 C146 72 124 76 106 80 C92 84 88 94 92 108 C100 130 108 150 108 170 L106 214 H214 L212 170 C212 150 220 130 228 108 C232 94 228 84 214 80 C196 76 174 72 174 64 V48 Z' fill='skin'/><path d='M146 54 Q160 68 174 54 V60 Q160 74 146 60 Z' fill='skin-deep'/><ellipse cx='160' cy='37' rx='20' ry='23' fill='skin'/><path d='M139 36 C138 8 182 8 181 36 C174 30 170 26 160 26 C150 26 146 30 139 36 Z' fill='dark'/><path d='M148 39 Q152 42 156 39 M164 39 Q168 42 172 39 M156 50 H164' fill='none' stroke='dark' stroke-width='2' stroke-linecap='round'/><path d='M152 87 Q138 81 122 85 M168 87 Q182 81 198 85' fill='none' stroke='skin-deep' stroke-width='4' stroke-linecap='round'/><circle cx='134' cy='140' r='3' fill='skin-deep'/><circle cx='186' cy='140' r='3' fill='skin-deep'/><path d='M160 178 V182' stroke='skin-deep' stroke-width='4' stroke-linecap='round'/><path d='M107 200 H213 L215 226 H105 Z' fill='blue' stroke='blue' stroke-width='4' stroke-linejoin='round'/><rect x='112' y='96' width='32' height='36' rx='10' fill='main-deep'/><rect x='112' y='92' width='32' height='36' rx='10' fill='main'/><circle cx='128' cy='110' r='6' fill='on'/><rect x='183' y='152' width='28' height='38' rx='10' fill='main-deep'/><rect x='183' y='148' width='28' height='38' rx='10' fill='main'/><circle cx='197' cy='167' r='6' fill='on'/><path d='M86 66 L112 93' stroke='ink' stroke-width='2' stroke-linecap='round'/><path d='M212 176 L230 190' stroke='ink' stroke-width='2' stroke-linecap='round'/><text x='14' y='30' font-size='14' fill='soft'>患者右侧</text><text x='306' y='30' font-size='14' text-anchor='end' fill='soft'>患者左侧</text><text x='14' y='62' font-size='14' fill='main'>右锁骨下方</text><text x='232' y='204' font-size='14' fill='main'>左腋下偏下</text></svg>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "家人心脏骤停，胸口全是汗，还穿着薄 T 恤。AED 已经开机，电极片该怎么贴？",
+              "options": [
+                "隔着薄 T 恤贴，省下脱衣的时间",
+                "露出胸部，直接贴在有汗的皮肤上",
+                "露出胸部，擦干后照图示贴紧",
+                "露出胸部，擦干后两片叠着贴在心口"
+              ],
+              "answer": 2,
+              "explain": "衣服和汗水会让电极片贴不牢，影响分析和电击。两片要按图示分开贴，让电流穿过心脏。"
+            },
+            {
+              "kind": "card",
+              "title": "别碰人，然后马上按",
+              "body": "[[AED]] 分析心律和放电时，**所有人都不能碰患者**。碰到人会干扰分析，放电时还可能伤到自己。需要按键放电的机型，先喊“都离开”，看清没人接触再按。放电后，或语音提示不需要电击时，只要对方仍无反应、无正常呼吸，就**马上继续胸外按压**，电极片留在身上。",
+              "analogy": "像拍合影，快门前大家先别动，拍完立刻接着忙；但这里停手的时间要尽量短。",
+              "figure": "<svg viewBox='0 0 320 240'><title>分析和放电时都松手，之后马上继续按压</title><text x='80' y='29' font-size='15' text-anchor='middle' fill='ink'>分析和放电时</text><text x='240' y='29' font-size='15' text-anchor='middle' fill='main'>马上继续按压</text><g transform='translate(14 0)'><rect x='0' y='44' width='132' height='164' rx='16' fill='line'/><rect x='0' y='40' width='132' height='164' rx='16' fill='paper'/><rect x='26' y='106' width='44' height='18' rx='9' fill='leaf-deep'/><rect x='32' y='80' width='32' height='36' rx='10' fill='leaf'/><path d='M37 88 L20 102 L16 86 M59 88 L76 102 L80 86' fill='none' stroke='leaf' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/><circle cx='16' cy='82' r='6' fill='skin'/><circle cx='80' cy='82' r='6' fill='skin'/><circle cx='48' cy='66' r='13' fill='skin'/><path d='M34 65 C33 46 63 46 62 65 C56 59 40 59 34 65 Z' fill='dark'/><polygon points='88,51 88,61 70,60' fill='gold-bg'/><rect x='82' y='45' width='46' height='22' rx='10' fill='gold-bg'/><text x='105' y='61' font-size='14' text-anchor='middle' fill='ink'>都离开</text><path d='M86 154 H116' stroke='blue' stroke-width='20' stroke-linecap='round'/><rect x='30' y='142' width='56' height='24' rx='10' fill='skin'/><circle cx='20' cy='154' r='12' fill='skin'/><path d='M20 142 C4 142 4 166 20 166 C14 160 14 148 20 142 Z' fill='dark'/><path d='M66 162 C66 182 74 188 86 188' fill='none' stroke='soft' stroke-width='3'/><rect x='37' y='144' width='12' height='9' rx='3' fill='main'/><rect x='60' y='154' width='13' height='10' rx='3' fill='main'/><rect x='84' y='178' width='36' height='20' rx='6' fill='main-deep'/><rect x='84' y='174' width='36' height='20' rx='6' fill='main'/><polygon points='103,176 96,185 101,185 99,192 107,183 102,183 105,176' fill='on'/></g><line x1='149' y1='122' x2='171' y2='122' stroke='ink' stroke-width='3' marker-end='arrow'/><g transform='translate(174 0)'><rect x='0' y='44' width='132' height='164' rx='16' fill='line'/><rect x='0' y='40' width='132' height='164' rx='16' fill='paper'/><rect x='32' y='84' width='40' height='66' rx='12' fill='leaf'/><circle cx='52' cy='70' r='13' fill='skin'/><path d='M38 69 C37 50 67 50 66 69 C60 63 44 63 38 69 Z' fill='dark'/><path d='M86 154 H116' stroke='blue' stroke-width='20' stroke-linecap='round'/><rect x='30' y='142' width='56' height='24' rx='10' fill='skin'/><circle cx='20' cy='154' r='12' fill='skin'/><path d='M20 142 C4 142 4 166 20 166 C14 160 14 148 20 142 Z' fill='dark'/><path d='M66 162 C66 182 74 188 86 188' fill='none' stroke='soft' stroke-width='3'/><rect x='35' y='144' width='11' height='9' rx='3' fill='main'/><rect x='62' y='154' width='13' height='10' rx='3' fill='main'/><path d='M37 94 L51 138 M67 94 L53 138' fill='none' stroke='skin' stroke-width='9' stroke-linecap='round'/><ellipse cx='52' cy='141' rx='9' ry='6' fill='skin-deep'/><line x1='100' y1='88' x2='100' y2='130' stroke='main' stroke-width='5' marker-end='arrow'/><rect x='84' y='178' width='36' height='20' rx='6' fill='main-deep'/><rect x='84' y='174' width='36' height='20' rx='6' fill='main'/><polygon points='103,176 96,185 101,185 99,192 107,183 102,183 105,176' fill='on'/></g><text x='80' y='226' font-size='14' text-anchor='middle' fill='ink'>都不能碰患者</text><text x='240' y='226' font-size='14' text-anchor='middle' fill='ink'>电极片留在身上</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "把现场情况和你该做的事连起来",
+              "pairs": [
+                {
+                  "left": "AED 刚送到身边",
+                  "right": "立刻打开电源"
+                },
+                {
+                  "left": "胸部皮肤有水",
+                  "right": "擦干再贴电极片"
+                },
+                {
+                  "left": "语音说正在分析",
+                  "right": "所有人不碰患者"
+                },
+                {
+                  "left": "电击刚刚结束",
+                  "right": "马上继续按压"
+                }
+              ],
+              "explain": "只有分析和放电时需要离手，其他时候要尽量减少按压中断。"
+            },
+            {
+              "kind": "order",
+              "prompt": "AED 已送到，机器判断需要电击。按正确顺序排列这些操作",
+              "items": [
+                "打开 AED 电源",
+                "把电极片贴在裸露擦干的胸部",
+                "所有人离手，等 AED 分析心律",
+                "确认没人接触患者，进行放电",
+                "马上继续胸外按压"
+              ],
+              "explain": "先开机才能听到语音指导，贴好电极片后机器才能分析，分析后才会决定是否放电。放电一结束就要接着按压。"
+            },
+            {
+              "kind": "choice",
+              "prompt": "AED 分析后说“不建议电击”，但患者仍然没有反应，也没有正常呼吸。你该怎么做？",
+              "options": [
+                "马上继续胸外按压，听后续语音",
+                "说明心跳已恢复，让患者侧卧休息",
+                "关掉 AED 再开机，重新分析一次",
+                "撕下电极片，停手等待 120 到来"
+              ],
+              "answer": 0,
+              "explain": "“不建议电击”只表示这种心律不适合电击，不代表心跳已经恢复。继续按压，不要关机或撕下电极片，AED 会定时重新分析。"
+            }
+          ]
+        },
+        {
+          "id": "choking-relief",
+          "name": "气道异物",
+          "type": "procedure",
+          "summary": "能咳就鼓励咳；咳不出、说不了话就急救，1 岁以下婴儿不能冲击腹部。",
+          "prereqs": [
+            "call-120"
+          ],
+          "keywords": [
+            {
+              "term": "完全梗阻",
+              "def": "气道被堵死，人说不出话、咳不出声、喘不上气"
+            },
+            {
+              "term": "海姆立克法",
+              "def": "从背后环抱，在肚脐上方快速向内向上冲击，用于成人和 1 岁以上儿童"
+            },
+            {
+              "term": "婴儿拍背压胸",
+              "def": "1 岁以下用拍背和压胸交替，不做腹部冲击"
+            },
+            {
+              "term": "盲目掏挖",
+              "def": "看不见异物就伸手去抠，可能把它推得更深"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "先看能不能咳",
+              "body": "家人噎住了，先看能不能咳。咳得响、能说话，说明气道还通着：鼓励继续咳，守在旁边观察。如果说不出话、咳不出声、喘不上气，就是[[完全梗阻]]，要立刻急救，并让人打 120。",
+              "analogy": "像水管里卡了东西：还有水流，就靠水压自己冲；完全堵死，才要外力帮忙。不过人堵死后几分钟就有生命危险，等不得。",
+              "figure": "<svg viewBox='0 0 320 236'><title>还能咳，说明气道有缝；咳不出，就是完全堵死</title><g><path d='M24 182 V154 Q24 126 56 122 H112 Q144 126 144 154 V182 Z' fill='blue-deep'/><path d='M24 178 V150 Q24 122 56 118 H112 Q144 122 144 150 V178 Z' fill='blue'/><rect x='62' y='82' width='44' height='46' rx='12' fill='skin-deep'/><ellipse cx='84' cy='54' rx='33' ry='37' fill='skin'/><path d='M50 52 Q48 14 84 14 Q120 14 118 52 Q108 34 84 34 Q60 34 50 52 Z' fill='dark'/><circle cx='71' cy='54' r='4' fill='dark'/><circle cx='97' cy='54' r='4' fill='dark'/><ellipse cx='84' cy='73' rx='9' ry='7' fill='dark'/><rect x='70' y='84' width='28' height='88' rx='12' fill='white'/><circle cx='78' cy='106' r='7' fill='gold'/><line x1='91' y1='166' x2='91' y2='92' stroke='main' stroke-width='3' marker-end='arrow'/></g><g><path d='M176 182 V154 Q176 126 208 122 H264 Q296 126 296 154 V182 Z' fill='blue-deep'/><path d='M176 178 V150 Q176 122 208 118 H264 Q296 122 296 150 V178 Z' fill='blue'/><rect x='214' y='82' width='44' height='46' rx='12' fill='skin-deep'/><ellipse cx='236' cy='54' rx='33' ry='37' fill='skin'/><path d='M202 52 Q200 14 236 14 Q272 14 270 52 Q260 34 236 34 Q212 34 202 52 Z' fill='dark'/><path d='M216 48 L227 43 M256 48 L245 43' stroke='dark' stroke-width='4' stroke-linecap='round' fill='none'/><circle cx='223' cy='56' r='4' fill='dark'/><circle cx='249' cy='56' r='4' fill='dark'/><ellipse cx='236' cy='74' rx='7' ry='5' fill='dark'/><rect x='222' y='84' width='28' height='88' rx='12' fill='white'/><circle cx='236' cy='106' r='14' fill='gold'/><line x1='236' y1='166' x2='236' y2='130' stroke='main' stroke-width='3' marker-end='arrow'/></g><text x='160' y='111' font-size='14' text-anchor='middle' fill='ink'>异物</text><line x1='178' y1='106' x2='221' y2='106' stroke='ink' stroke-width='2'/><text x='84' y='202' font-size='15' text-anchor='middle' fill='ink'>咳得响、能说话</text><text x='84' y='222' font-size='15' font-weight='700' text-anchor='middle' fill='main'>鼓励继续咳</text><text x='236' y='202' font-size='15' text-anchor='middle' fill='ink'>说不出、咳不出</text><text x='236' y='222' font-size='15' font-weight='700' text-anchor='middle' fill='main'>立刻急救</text></svg>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "爸爸吃花生呛到了，脸涨得通红，咳得很响，还能说“呛着了”。你先做什么？",
+              "options": [
+                "鼓励他继续用力咳，守着观察",
+                "马上从背后抱住，冲击腹部",
+                "让他大口喝水，把花生冲下去",
+                "让他张开嘴，伸手指进去抠"
+              ],
+              "answer": 0,
+              "explain": "咳得响、能说话，说明气还通，用力咳就是最有效的办法。喝水可能呛得更重，伸手抠可能把花生推得更深。"
+            },
+            {
+              "kind": "card",
+              "title": "1 岁以上：拍背加冲击",
+              "body": "让人前倾，用掌根在两肩胛骨之间用力拍 5 次。没出来，就用[[海姆立克法]]：从背后环抱，一手握拳放在肚脐上方、胸骨下方，另一手包住，快速向内向上冲击 5 次。两者交替，直到异物排出或人失去反应。**例外**：孕晚期，或胖到抱不住肚子的人，不冲腹部，改为从背后环抱、向后冲击胸骨下半段。",
+              "analogy": "像捏一下空塑料瓶把瓶塞顶出去：冲击是借肺里剩下的气把异物往外推。真人不是瓶子，冲击腹部可能伤到内脏，所以还能用力咳时别用，做过之后也要就医检查。",
+              "figure": "<svg viewBox='0 0 320 240'><title>拳头放在肚脐上方、胸骨下方，向内向上冲击</title><g><rect x='73' y='52' width='22' height='28' rx='8' fill='skin-deep'/><circle cx='84' cy='38' r='22' fill='skin'/><path d='M61 38 Q60 14 84 14 Q108 14 107 38 Q98 26 84 26 Q70 26 61 38 Z' fill='dark'/><circle cx='76' cy='40' r='3' fill='dark'/><circle cx='92' cy='40' r='3' fill='dark'/><path d='M78 51 H90' stroke='dark' stroke-width='3' stroke-linecap='round' fill='none'/><path d='M68 74 Q36 76 30 102 V122 L46 126 Q50 164 44 204 H124 Q118 164 122 126 L138 122 V102 Q132 76 100 74 Z' fill='blue-deep'/><path d='M68 70 Q36 72 30 98 V118 L46 122 Q50 160 44 200 H124 Q118 160 122 122 L138 118 V98 Q132 72 100 70 Z' fill='blue'/><rect x='78' y='80' width='12' height='40' rx='6' fill='white'/><text x='94' y='106' font-size='14' fill='on'>胸骨</text><path d='M44 144 H64 M104 144 H124' stroke='plum' stroke-width='18' stroke-linecap='round' fill='none'/><rect x='62' y='132' width='44' height='30' rx='12' fill='skin-deep'/><rect x='62' y='128' width='44' height='30' rx='12' fill='skin'/><text x='84' y='148' font-size='14' text-anchor='middle' fill='dark'>拳头</text><ellipse cx='84' cy='170' rx='4' ry='4' fill='dark'/><text x='84' y='192' font-size='14' text-anchor='middle' fill='on'>肚脐</text></g><g><rect x='217' y='52' width='22' height='28' rx='8' fill='skin-deep'/><circle cx='228' cy='38' r='22' fill='skin'/><ellipse cx='250' cy='42' rx='5' ry='4' fill='skin'/><path d='M244 21 Q232 10 216 17 Q200 26 206 50 Q210 58 216 54 Q218 40 224 32 Q234 30 244 21 Z' fill='dark'/><circle cx='240' cy='37' r='3' fill='dark'/><path d='M238 50 H246' stroke='dark' stroke-width='3' stroke-linecap='round' fill='none'/><path d='M214 74 Q198 88 196 116 Q196 144 202 164 Q204 184 198 204 H262 Q266 182 260 160 Q258 144 264 124 Q268 88 242 74 Z' fill='blue-deep'/><path d='M214 70 Q198 84 196 112 Q196 140 202 160 Q204 180 198 200 H262 Q266 178 260 156 Q258 140 264 120 Q268 84 242 70 Z' fill='blue'/><path d='M184 150 H252' stroke='plum' stroke-width='18' stroke-linecap='round' fill='none'/><rect x='252' y='139' width='30' height='28' rx='12' fill='skin-deep'/><rect x='252' y='135' width='30' height='28' rx='12' fill='skin'/><line x1='254' y1='130' x2='224' y2='96' stroke='gold' stroke-width='5' stroke-linecap='round' marker-end='arrow'/></g><text x='84' y='225' font-size='15' text-anchor='middle' fill='ink'>肚脐上、胸骨下</text><text x='232' y='225' font-size='15' font-weight='700' text-anchor='middle' fill='main'>快速向内向上</text></svg>"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "成人完全梗阻时，拍背和腹部冲击怎么做",
+              "text": "先在两肩胛骨之间拍背 ___ 次；没出来，再把拳头放在 ___ 上方，快速向内、向 ___ 冲击。",
+              "answers": [
+                "5",
+                "肚脐",
+                "上"
+              ],
+              "distractors": [
+                "30",
+                "胸口",
+                "下"
+              ],
+              "explain": "现行指南的做法是 5 次拍背和 5 次腹部冲击交替。向内向上用力，才能把肺里的气挤出来，推动异物。"
+            },
+            {
+              "kind": "card",
+              "title": "婴儿和昏倒的人",
+              "body": "1 岁以下用[[婴儿拍背压胸]]：托稳头颈，脸朝下、头低于身体，拍背 5 次；翻过来，压胸部中央 5 次，交替进行。任何年龄，一旦失去反应，就放平开始心肺复苏，确保已打 120。看得见异物才取，不要[[盲目掏挖]]。",
+              "analogy": "盲目掏挖就像用手指去抠掉进瓶颈的软木塞：看不清就伸手，往往越抠越深。",
+              "figure": "<svg viewBox='0 0 320 220'><title>婴儿头低于身体，拍背 5 次、压胸 5 次，交替做</title><text x='84' y='36' font-size='16' font-weight='700' text-anchor='middle' fill='main'>拍背 5 次</text><text x='236' y='36' font-size='16' font-weight='700' text-anchor='middle' fill='main'>压胸 5 次</text><g transform='translate(84 116) rotate(-20)'><path d='M-48 32 H58' stroke='skin-deep' stroke-width='18' stroke-linecap='round' fill='none'/><path d='M14 32 H58' stroke='plum' stroke-width='20' stroke-linecap='round' fill='none'/><path d='M38 4 H56' stroke='skin' stroke-width='14' stroke-linecap='round' fill='none'/><rect x='-26' y='-13' width='72' height='34' rx='17' fill='blue-deep'/><rect x='-26' y='-17' width='72' height='34' rx='17' fill='blue'/><ellipse cx='-46' cy='20' rx='4' ry='4' fill='skin'/><circle cx='-42' cy='0' r='20' fill='skin'/><path d='M-60 -9 Q-54 -22 -40 -21 Q-26 -20 -23 -7 Q-40 -14 -60 -9 Z' fill='dark'/><circle cx='-52' cy='8' r='3' fill='dark'/><circle cx='-34' cy='2' r='4' fill='skin-deep'/><line x1='-6' y1='-62' x2='-6' y2='-22' stroke='main' stroke-width='6' stroke-linecap='round' marker-end='arrow'/></g><g transform='translate(236 116) rotate(-20)'><path d='M-48 32 H58' stroke='skin-deep' stroke-width='18' stroke-linecap='round' fill='none'/><path d='M14 32 H58' stroke='plum' stroke-width='20' stroke-linecap='round' fill='none'/><path d='M38 0 H56' stroke='skin' stroke-width='14' stroke-linecap='round' fill='none'/><rect x='-26' y='-13' width='72' height='34' rx='17' fill='blue-deep'/><rect x='-26' y='-17' width='72' height='34' rx='17' fill='blue'/><ellipse cx='-46' cy='-20' rx='4' ry='4' fill='skin'/><circle cx='-42' cy='0' r='20' fill='skin'/><path d='M-60 9 Q-54 22 -40 21 Q-26 20 -23 7 Q-40 14 -60 9 Z' fill='dark'/><circle cx='-52' cy='-8' r='3' fill='dark'/><circle cx='-34' cy='-2' r='4' fill='skin-deep'/><line x1='-6' y1='-62' x2='-6' y2='-22' stroke='main' stroke-width='6' stroke-linecap='round' marker-end='arrow'/></g><text x='76' y='201' font-size='15' text-anchor='middle' fill='ink'>脸朝下</text><text x='244' y='201' font-size='15' text-anchor='middle' fill='ink'>脸朝上</text><text x='160' y='183' font-size='14' text-anchor='middle' fill='soft'>翻过来</text><line x1='114' y1='196' x2='204' y2='196' stroke='soft' stroke-width='3' stroke-linecap='round' marker-end='arrow'/></svg>"
+            },
+            {
+              "kind": "judge",
+              "statement": "8 个月大的宝宝噎住了，哭不出声。只要力气放轻一点，就可以给宝宝做腹部冲击。",
+              "answer": false,
+              "explain": "问题不只在力气大小：婴儿的肝脏等内脏缺少肋骨保护，冲击腹部容易受伤。1 岁以下应该拍背 5 次、压胸 5 次，交替进行。"
+            },
+            {
+              "kind": "match",
+              "prompt": "把每种情况和该做的事连起来",
+              "pairs": [
+                {
+                  "left": "成人咳得很响",
+                  "right": "鼓励继续咳"
+                },
+                {
+                  "left": "3 岁孩子咳不出声",
+                  "right": "拍背加腹部冲击"
+                },
+                {
+                  "left": "6 个月婴儿哭不出声",
+                  "right": "拍背加压胸"
+                },
+                {
+                  "left": "噎住后失去反应",
+                  "right": "开始心肺复苏"
+                }
+              ],
+              "explain": "先看能不能咳，再看是否满 1 岁；人一旦失去反应，不论年龄都转为心肺复苏。"
+            },
+            {
+              "kind": "order",
+              "prompt": "妈妈吃年糕噎住了，家人已经在打 120。异物一直没出来，最后妈妈昏倒了。按先后顺序排好你该做的事。",
+              "items": [
+                "确认妈妈说不出话、咳不出声",
+                "让妈妈前倾，拍背 5 次",
+                "从背后环抱，腹部冲击 5 次",
+                "妈妈昏倒后，放平并开始胸外按压",
+                "按压一轮后打开气道，看得见异物才取"
+              ],
+              "explain": "清醒时先拍背、再冲击，反复交替；失去反应就从胸外按压开始做心肺复苏。每次开放气道时看一眼口腔，看不见异物就不要伸手抠。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "module-3",
+      "name": "处理外伤",
+      "objective": "能正确处理出血和烫伤，避开常见的错误土办法，并判断是否需要送医或呼叫 120",
+      "concepts": [
+        {
+          "id": "stop-bleeding",
+          "name": "压迫止血",
+          "type": "procedure",
+          "summary": "用干净布料直接用力持续压住伤口，血流不止或喷血时马上打 120。",
+          "prereqs": [
+            "call-120"
+          ],
+          "keywords": [
+            {
+              "term": "直接压迫",
+              "def": "隔着干净纱布或毛巾用力按住出血点，不要反复掀开看"
+            },
+            {
+              "term": "大出血",
+              "def": "血喷涌而出、持续流不停，或很快浸透布料"
+            },
+            {
+              "term": "嵌入异物",
+              "def": "扎在伤口深处的刀或玻璃，不要拔，在两侧压迫"
+            },
+            {
+              "term": "止血带",
+              "def": "四肢大出血压不住时，扎在伤口近心端的带子，要记下时间"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "先按住，别松手",
+              "body": "看到伤口出血，第一件事是[[直接压迫]]：隔着干净纱布或毛巾，用手掌或手指对准出血点，用力、持续地按住。不要按几秒就掀开看，刚形成的血凝块会被扯掉，又得从头来。手边有一次性手套就戴上；伤者自己能按，也可以让伤者先按。",
+              "analogy": "像用手指堵住漏水的水管破口：按准、按紧、不松手才有用。不过血会自己凝固，水不会，所以按够时间，伤口往往就能止住。",
+              "figure": "<svg viewBox='0 0 320 240'><title>一直按住，血凝块还在；一掀开就扯掉，又流血</title><rect x='14' y='14' width='140' height='212' rx='14' fill='paper'/><rect x='166' y='14' width='140' height='212' rx='14' fill='paper'/><rect x='14' y='138' width='140' height='56' fill='skin'/><rect x='14' y='188' width='140' height='6' fill='skin-deep'/><path d='M70 138 L98 138 Q92 158 84 164 Q76 158 70 138 Z' fill='plum'/><rect x='40' y='122' width='88' height='16' rx='6' fill='blue-deep'/><rect x='40' y='118' width='88' height='16' rx='6' fill='blue'/><rect x='70' y='38' width='28' height='28' fill='skin'/><rect x='64' y='14' width='40' height='32' rx='6' fill='main'/><path d='M104 70 Q118 76 122 94' fill='none' stroke='skin-deep' stroke-width='13' stroke-linecap='round'/><rect x='58' y='54' width='52' height='38' rx='14' fill='skin'/><g stroke='skin' stroke-width='11' stroke-linecap='round'><line x1='64.5' y1='78' x2='64.5' y2='112'/><line x1='77.5' y1='78' x2='77.5' y2='117'/><line x1='90.5' y1='78' x2='90.5' y2='117'/><line x1='103.5' y1='78' x2='103.5' y2='111'/></g><g stroke='skin-deep' stroke-width='2' stroke-linecap='round'><line x1='71' y1='88' x2='71' y2='112'/><line x1='84' y1='88' x2='84' y2='115'/><line x1='97' y1='88' x2='97' y2='112'/></g><text x='36' y='60' font-size='14' text-anchor='middle' fill='main'>用力</text><line x1='36' y1='70' x2='36' y2='108' stroke='main' stroke-width='5' marker-end='arrow'/><text x='84' y='182' font-size='14' text-anchor='middle' fill='dark'>血凝块</text><text x='84' y='215' font-size='16' font-weight='700' text-anchor='middle' fill='main'>持续按住</text><rect x='166' y='138' width='140' height='56' fill='skin'/><rect x='166' y='188' width='140' height='6' fill='skin-deep'/><path d='M200 139 Q204 131 220 132 Q236 128 252 132 Q268 131 272 139 L250 139 Q244 158 236 164 Q228 158 222 139 Z' fill='plum'/><path d='M224 104 L248 104 Q246 118 236 122 Q226 118 224 104 Z' fill='plum'/><rect x='192' y='94' width='88' height='14' rx='6' fill='blue-deep'/><rect x='192' y='90' width='88' height='14' rx='6' fill='blue'/><rect x='222' y='14' width='28' height='24' fill='skin'/><path d='M256 42 Q270 48 274 66' fill='none' stroke='skin-deep' stroke-width='13' stroke-linecap='round'/><rect x='210' y='26' width='52' height='38' rx='14' fill='skin'/><g stroke='skin' stroke-width='11' stroke-linecap='round'><line x1='216.5' y1='50' x2='216.5' y2='84'/><line x1='229.5' y1='50' x2='229.5' y2='89'/><line x1='242.5' y1='50' x2='242.5' y2='89'/><line x1='255.5' y1='50' x2='255.5' y2='83'/></g><g stroke='skin-deep' stroke-width='2' stroke-linecap='round'><line x1='223' y1='60' x2='223' y2='84'/><line x1='236' y1='60' x2='236' y2='87'/><line x1='249' y1='60' x2='249' y2='84'/></g><line x1='186' y1='84' x2='186' y2='46' stroke='plum' stroke-width='5' marker-end='arrow'/><text x='276' y='125' font-size='14' text-anchor='middle' fill='plum'>血凝块</text><text x='236' y='182' font-size='14' text-anchor='middle' fill='dark'>又流血</text><text x='236' y='215' font-size='16' font-weight='700' text-anchor='middle' fill='plum'>掀开看</text></svg>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "家人切菜划破手指，血一直往外渗。你先做哪一步？",
+              "options": [
+                "撒上香灰或牙膏把伤口糊住",
+                "用干净纱布对准伤口用力按住",
+                "用水一直冲，冲到不流血为止",
+                "用细绳把手指根部紧紧扎住"
+              ],
+              "answer": 1,
+              "explain": "直接用力按住出血点，才能帮助血液凝固。香灰、牙膏会污染伤口，一直冲水不利于血凝块形成，细绳则可能勒伤手指。"
+            },
+            {
+              "kind": "judge",
+              "statement": "按压止血时，应该每隔十几秒掀开布看一眼，确认血有没有止住。",
+              "answer": false,
+              "explain": "反复掀开会扯掉刚形成的血凝块，让伤口重新出血。应持续用力按住，中途不要松手查看。"
+            },
+            {
+              "kind": "card",
+              "title": "什么时候算大出血",
+              "body": "血喷涌而出、持续流不停，或很快浸透布料，就是[[大出血]]，几分钟内就可能危及生命。马上打 120 并开免提，同时用力压住，一直按到急救人员接手。旁边有人，就让对方打电话，你专心按。血浸透了布，手别松，确认按准出血点，再加布、加力。",
+              "figure": "<svg viewBox='0 0 320 240'><title>三种情况见到一种，就打 120 并用力压住</title><g transform='translate(14 0)'><rect x='0' y='14' width='92' height='146' rx='14' fill='paper'/><line x1='28' y1='64' x2='15' y2='50' stroke='skin' stroke-width='8' stroke-linecap='round'/><g stroke='skin' stroke-width='6.5' stroke-linecap='round'><line x1='28.5' y1='52' x2='27' y2='33'/><line x1='36' y1='50' x2='35.5' y2='26'/><line x1='43.8' y1='50' x2='44.3' y2='27'/><line x1='51.5' y1='52' x2='53' y2='35'/></g><rect x='25' y='44' width='30' height='32' rx='10' fill='skin'/><path d='M29 68 L51 68 C51 92 59 104 58 160 L22 160 C21 104 29 92 29 68 Z' fill='skin'/><path d='M40 114 C48 82 68 80 78 104' fill='none' stroke='plum' stroke-width='6' stroke-linecap='round'/><path d='M40 114 C48 98 60 98 68 120' fill='none' stroke='plum' stroke-width='6' stroke-linecap='round'/><ellipse cx='40' cy='115' rx='8' ry='6' fill='plum-deep'/><circle cx='81' cy='120' r='4' fill='plum'/><circle cx='71' cy='136' r='4' fill='plum'/><circle cx='80' cy='82' r='3.5' fill='plum'/></g><g transform='translate(114 0)'><rect x='0' y='14' width='92' height='146' rx='14' fill='paper'/><line x1='34' y1='64' x2='21' y2='50' stroke='skin' stroke-width='8' stroke-linecap='round'/><g transform='translate(6 0)'><g stroke='skin' stroke-width='6.5' stroke-linecap='round'><line x1='28.5' y1='52' x2='27' y2='33'/><line x1='36' y1='50' x2='35.5' y2='26'/><line x1='43.8' y1='50' x2='44.3' y2='27'/><line x1='51.5' y1='52' x2='53' y2='35'/></g><rect x='25' y='44' width='30' height='32' rx='10' fill='skin'/><path d='M29 68 L51 68 C51 92 59 104 58 160 L22 160 C21 104 29 92 29 68 Z' fill='skin'/><g stroke='plum' stroke-width='7' stroke-linecap='round'><line x1='34' y1='106' x2='33' y2='136'/><line x1='40' y1='106' x2='40' y2='154'/><line x1='46' y1='106' x2='47' y2='144'/></g><ellipse cx='40' cy='104' rx='10' ry='6' fill='plum-deep'/></g></g><g transform='translate(214 0)'><rect x='0' y='14' width='92' height='146' rx='14' fill='paper'/><g transform='translate(6 0)'><line x1='28' y1='64' x2='15' y2='50' stroke='skin' stroke-width='8' stroke-linecap='round'/><g stroke='skin' stroke-width='6.5' stroke-linecap='round'><line x1='28.5' y1='52' x2='27' y2='33'/><line x1='36' y1='50' x2='35.5' y2='26'/><line x1='43.8' y1='50' x2='44.3' y2='27'/><line x1='51.5' y1='52' x2='53' y2='35'/></g><rect x='25' y='44' width='30' height='32' rx='10' fill='skin'/><path d='M29 68 L51 68 C51 92 59 104 58 160 L22 160 C21 104 29 92 29 68 Z' fill='skin'/><rect x='14' y='94' width='52' height='46' rx='10' fill='blue-deep'/><rect x='14' y='90' width='52' height='46' rx='10' fill='blue'/><path d='M22 108 C22 94 34 98 40 95 C50 92 60 100 58 112 C62 124 52 134 42 131 C30 135 18 126 22 108 Z' fill='plum'/><line x1='40' y1='128' x2='40' y2='148' stroke='plum' stroke-width='6' stroke-linecap='round'/></g></g><text x='60' y='179' font-size='14' text-anchor='middle' fill='ink'>喷涌而出</text><text x='160' y='179' font-size='14' text-anchor='middle' fill='ink'>持续流不停</text><text x='260' y='179' font-size='14' text-anchor='middle' fill='ink'>很快浸透布料</text><rect x='14' y='194' width='142' height='28' rx='12' fill='main-deep'/><rect x='14' y='190' width='142' height='28' rx='12' fill='main'/><text x='85' y='210' font-size='16' font-weight='700' text-anchor='middle' fill='on'>马上打 120</text><rect x='164' y='194' width='142' height='28' rx='12' fill='main-deep'/><rect x='164' y='190' width='142' height='28' rx='12' fill='main'/><text x='235' y='210' font-size='16' font-weight='700' text-anchor='middle' fill='on'>用力压住</text></svg>"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "血很快浸透了毛巾，该怎么办？",
+              "text": "这属于大出血，要马上拨打 ___，同时对准出血点 ___ 按压。",
+              "answers": [
+                "120",
+                "持续用力"
+              ],
+              "distractors": [
+                "110",
+                "轻轻间断",
+                "松手观察"
+              ],
+              "explain": "大出血时，呼救和压迫要同时进行。轻按或中途松手都压不住血，会白白增加失血。"
+            },
+            {
+              "kind": "card",
+              "title": "两种特殊情况",
+              "body": "刀或玻璃扎在伤口深处，叫[[嵌入异物]]：不要拔，它可能正堵着血管，应在它两侧压迫，并打 120。胳膊或腿大出血、直接压不住时，用[[止血带]]：扎在伤口近心端，也就是靠近躯干的一侧，避开关节，扎紧到血止住，记下时间，等急救人员来松开。",
+              "figure": "<svg viewBox='0 0 320 216'><title>止血带扎在伤口靠近躯干的一侧，避开关节</title><path d='M72 92 C110 86 150 88 178 95 C200 92 225 96 252 102 L252 124 C225 132 200 134 178 129 C150 134 110 134 72 130 Z' fill='skin-deep'/><line x1='256' y1='102' x2='270' y2='84' stroke='skin' stroke-width='9' stroke-linecap='round'/><g stroke='skin' stroke-width='7' stroke-linecap='round'><line x1='270' y1='98' x2='294' y2='96'/><line x1='270' y1='105.5' x2='301' y2='105'/><line x1='270' y1='113' x2='300' y2='114'/><line x1='270' y1='120' x2='292' y2='122'/></g><rect x='244' y='94' width='34' height='30' rx='10' fill='skin'/><path d='M72 88 C110 82 150 84 178 91 C200 88 225 92 252 98 L252 120 C225 128 200 130 178 125 C150 130 110 130 72 126 Z' fill='skin'/><line x1='25' y1='100' x2='23' y2='178' stroke='skin' stroke-width='17' stroke-linecap='round'/><rect x='44' y='58' width='20' height='28' fill='skin-deep'/><path d='M44 78 L64 78 Q86 80 88 98 L84 128 L82 188 L30 188 L28 128 L18 104 Q20 80 44 78 Z' fill='blue'/><circle cx='54' cy='42' r='25' fill='skin'/><path d='M29 42 C27 8 81 8 79 42 C74 30 64 27 54 28 C44 27 34 30 29 42 Z' fill='dark'/><circle cx='46' cy='43' r='2.5' fill='dark'/><circle cx='62' cy='43' r='2.5' fill='dark'/><path d='M48 55 Q54 52 60 55' fill='none' stroke='dark' stroke-width='3' stroke-linecap='round'/><text x='55' y='152' font-size='16' font-weight='700' text-anchor='middle' fill='on'>躯干</text><rect x='121' y='82' width='22' height='54' rx='10' fill='main-deep'/><rect x='121' y='78' width='22' height='54' rx='10' fill='main'/><rect x='110' y='101' width='44' height='8' rx='4' fill='dark'/><text x='132' y='68' font-size='16' font-weight='700' text-anchor='middle' fill='main'>止血带</text><circle cx='178' cy='108' r='17' fill='none' stroke='dark' stroke-width='3' stroke-dasharray='5 5'/><line x1='178' y1='132' x2='178' y2='141' stroke='soft' stroke-width='2'/><text x='178' y='156' font-size='14' text-anchor='middle' fill='ink'>避开关节</text><path d='M219 108 L219 138' stroke='plum' stroke-width='6' stroke-linecap='round'/><ellipse cx='219' cy='107' rx='12' ry='7' fill='plum'/><text x='219' y='82' font-size='16' font-weight='700' text-anchor='middle' fill='plum'>伤口</text><line x1='246' y1='174' x2='104' y2='174' stroke='main' stroke-width='4' marker-end='arrow'/><text x='176' y='198' font-size='14' text-anchor='middle' fill='main'>近心端方向</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "把每种情况和正确的做法配对。",
+              "pairs": [
+                {
+                  "left": "小伤口渗血",
+                  "right": "隔着干净布持续按住"
+                },
+                {
+                  "left": "玻璃深扎在腿上",
+                  "right": "不拔，在两侧压迫"
+                },
+                {
+                  "left": "手臂喷血压不住",
+                  "right": "近心端扎止血带"
+                }
+              ],
+              "explain": "多数出血靠直接压迫就能止住。有嵌入异物时要避开它压两侧，四肢大出血压不住时才用止血带。"
+            },
+            {
+              "kind": "choice",
+              "prompt": "家人小腿大出血，直接压迫压不住，已打 120。你拿到一条止血带，怎么用才对？",
+              "options": [
+                "扎在伤口靠脚的一侧，并记下时间",
+                "扎在伤口靠躯干的一侧，并记下时间",
+                "直接扎在膝关节上，并记下时间",
+                "扎在靠躯干的一侧，过几分钟松一次"
+              ],
+              "answer": 1,
+              "explain": "血从心脏流向小腿，所以要在靠躯干的一侧拦住它，并避开关节。扎好后不要自行松开，否则会再次大量失血；记下的时间要告诉急救人员。"
+            }
+          ]
+        },
+        {
+          "id": "cool-burns",
+          "name": "烫伤冲凉水",
+          "type": "procedure",
+          "summary": "尽快用流动凉水冲约 20 分钟，不冰敷、不抹牙膏酱油、不挑水泡。",
+          "prereqs": [],
+          "keywords": [
+            {
+              "term": "流动凉水",
+              "def": "温和的自来水持续冲，带走热量，不用冰或冰水"
+            },
+            {
+              "term": "水泡",
+              "def": "皮肤受伤后鼓起的液泡，能保护创面，不要弄破"
+            },
+            {
+              "term": "严重烫伤",
+              "def": "面积大、皮肤发白或焦黑，或伤在脸、手、会阴，要尽快就医"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "先冲水，冲够 20 分钟",
+              "body": "烫伤后先离开热源，马上用[[流动凉水]]冲伤处，约 20 分钟。皮肤表面不烫了，深处仍有余热在继续伤人，冲水能把热量带走，也能止痛。水温凉而不冰，水流要轻柔。**不要用冰块或冰水**，过冷会让皮肤再受伤。",
+              "analogy": "像刚煮好的鸡蛋，离了火里面还在继续变熟，要用凉水冲一阵才停；不过皮肤比鸡蛋娇嫩，水流要轻，也别用冰水。",
+              "figure": "<svg viewBox='0 0 320 222'><title>表面不烫了，深处还有余热，要冲够 20 分钟</title><rect x='18' y='120' width='284' height='88' rx='14' fill='skin-deep'/><path d='M18 148 V130 Q18 116 32 116 H288 Q302 116 302 130 V148 Z' fill='skin'/><path d='M22 40 H58 Q76 40 76 58 V62' fill='none' stroke='plum-deep' stroke-width='20' transform='translate(0 4)'/><path d='M22 40 H58 Q76 40 76 58 V62' fill='none' stroke='plum' stroke-width='20'/><rect x='41' y='22' width='8' height='12' fill='plum-deep'/><rect x='28' y='14' width='34' height='11' rx='5' fill='plum'/><path d='M68 66 H84 V96 Q84 103 94 103 H294 Q302 103 302 110 Q302 117 294 117 H28 Q20 117 20 110 Q20 103 28 103 H58 Q68 103 68 96 Z' fill='blue'/><text x='96' y='82' font-size='16' font-weight='700' fill='blue'>流动凉水</text><circle cx='250' cy='50' r='30' fill='blue-deep'/><circle cx='250' cy='46' r='30' fill='white'/><path d='M250 46 V20 A26 26 0 0 1 272.5 59 Z' fill='main'/><circle cx='250' cy='46' r='4' fill='dark'/><text x='250' y='97' font-size='15' font-weight='700' text-anchor='middle' fill='ink'>约 20 分钟</text><text x='28' y='138' font-size='14' fill='dark'>表面不烫了</text><ellipse cx='165' cy='183' rx='78' ry='19' fill='gold'/><text x='165' y='189' font-size='16' font-weight='700' text-anchor='middle' fill='dark'>深处仍有余热</text><line x1='136' y1='160' x2='136' y2='126' stroke='main' stroke-width='4' marker-end='arrow'/><line x1='165' y1='160' x2='165' y2='126' stroke='main' stroke-width='4' marker-end='arrow'/><line x1='194' y1='160' x2='194' y2='126' stroke='main' stroke-width='4' marker-end='arrow'/><text x='212' y='138' font-size='14' fill='dark'>热量被带走</text></svg>"
+            },
+            {
+              "kind": "slider",
+              "prompt": "手背被热汤烫红了，应该用流动凉水冲大约多少分钟？",
+              "min": 0,
+              "max": 40,
+              "step": 1,
+              "unit": "分钟",
+              "answer": 20,
+              "tolerance": 2,
+              "explain": "建议冲约 20 分钟。只冲一两分钟，表面不烫了，深处的余热还没带走。"
+            },
+            {
+              "kind": "judge",
+              "statement": "烫伤后用冰块直接敷，比用凉自来水冲更好，因为越冰降温越快。",
+              "answer": false,
+              "explain": "冰块太冷，会让血管收缩，还可能冻伤已经受损的皮肤。用凉的自来水持续冲就好。"
+            },
+            {
+              "kind": "card",
+              "title": "冲水时和冲水后",
+              "body": "趁肿起来之前，边冲边轻轻摘下戒指、手表，脱掉伤处衣物；**粘在皮肤上的不要硬扯**。冲完用干净的保鲜膜或不粘的纱布轻轻盖住。不抹牙膏、酱油，它们不能治伤，还会增加感染风险、妨碍医生查看。[[水泡]]能保护创面，不要挑破。",
+              "analogy": "水泡像伤口自带的一层保护膜，挑破就等于拆了包装；但它不如真包装结实，要避免摩擦挤压。",
+              "figure": "<svg viewBox='0 0 320 220'><title>水泡留着能护住创面，挑破后创面就露出来</title><rect x='14' y='18' width='140' height='184' rx='16' fill='line'/><rect x='14' y='14' width='140' height='184' rx='16' fill='paper'/><rect x='166' y='18' width='140' height='184' rx='16' fill='line'/><rect x='166' y='14' width='140' height='184' rx='16' fill='paper'/><rect x='24' y='122' width='120' height='42' rx='12' fill='skin-deep'/><rect x='24' y='118' width='120' height='42' rx='12' fill='skin'/><path d='M50 120 Q52 76 84 76 Q116 76 118 120 Z' fill='blue'/><path d='M54 119 H114 Q108 133 84 133 Q60 133 54 119 Z' fill='main'/><path d='M50 120 Q52 76 84 76 Q116 76 118 120' fill='none' stroke='skin-deep' stroke-width='6' stroke-linecap='round'/><path d='M26 110 Q44 108 50 86 Q60 62 84 62 Q108 62 118 86 Q124 108 142 110' fill='none' stroke='plum' stroke-width='4' stroke-linecap='round'/><text x='84' y='48' font-size='15' font-weight='700' text-anchor='middle' fill='plum'>保鲜膜</text><text x='84' y='107' font-size='15' font-weight='700' text-anchor='middle' fill='on'>水泡</text><text x='84' y='152' font-size='14' text-anchor='middle' fill='dark'>创面</text><circle cx='38' cy='181' r='9' fill='leaf'/><path d='M34 181 L37 184 L42 178' fill='none' stroke='on' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/><text x='54' y='187' font-size='16' font-weight='700' fill='leaf'>留着水泡</text><rect x='176' y='122' width='120' height='42' rx='12' fill='skin-deep'/><rect x='176' y='118' width='120' height='42' rx='12' fill='skin'/><path d='M206 119 H266 Q260 133 236 133 Q212 133 206 119 Z' fill='main'/><path d='M202 120 Q202 101 212 92' fill='none' stroke='skin-deep' stroke-width='6' stroke-linecap='round'/><path d='M270 120 Q270 101 260 92' fill='none' stroke='skin-deep' stroke-width='6' stroke-linecap='round'/><line x1='270' y1='40' x2='240' y2='94' stroke='soft' stroke-width='5' stroke-linecap='round'/><circle cx='271' cy='38' r='8' fill='plum'/><path d='M206 60 Q198 72 206 76 Q214 72 206 60 Z' fill='blue'/><path d='M225 46 Q217 58 225 62 Q233 58 225 46 Z' fill='blue'/><text x='236' y='152' font-size='14' text-anchor='middle' fill='dark'>创面露出</text><circle cx='198' cy='181' r='9' fill='main'/><path d='M194 177 L202 185 M202 177 L194 185' fill='none' stroke='on' stroke-width='3' stroke-linecap='round'/><text x='214' y='187' font-size='16' font-weight='700' fill='main'>挑破水泡</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "把每种情况和正确做法连起来",
+              "pairs": [
+                {
+                  "left": "手上戴着戒指",
+                  "right": "肿起来前轻轻摘下"
+                },
+                {
+                  "left": "衣服粘在皮肤上",
+                  "right": "留在原处，不硬扯"
+                },
+                {
+                  "left": "鼓起了水泡",
+                  "right": "保持完整，不挑破"
+                },
+                {
+                  "left": "已经冲够凉水",
+                  "right": "用干净保鲜膜盖住"
+                }
+              ],
+              "explain": "戒指在肿胀后会勒住手指，要早摘；硬扯衣物和挑破水泡都会加重创面损伤。"
+            },
+            {
+              "kind": "card",
+              "title": "哪些烫伤要尽快就医",
+              "body": "[[严重烫伤]]要尽快就医：面积大、皮肤发白或焦黑，或伤在脸、手、会阴。发白焦黑处可能不太疼，因为神经也伤了，**不疼不等于不重**。婴幼儿和老人烫伤也应尽早就医。伤势严重时拨打 120，等待时继续冲水，同时给没受伤的部位保暖。",
+              "analogy": "疼痛像家里的报警器，报警器烧坏了也会安静，所以别只凭疼不疼来判断轻重。",
+              "figure": "<svg viewBox='0 0 320 238'><title>伤在这些部位，或皮肤发白焦黑，都要尽快就医</title><rect x='81' y='60' width='18' height='22' fill='skin-deep'/><path d='M66 88 L42 140' fill='none' stroke='skin' stroke-width='15' stroke-linecap='round'/><path d='M114 88 L138 140' fill='none' stroke='skin' stroke-width='15' stroke-linecap='round'/><path d='M76 140 V192' fill='none' stroke='blue-deep' stroke-width='22' stroke-linecap='round'/><path d='M104 140 V192' fill='none' stroke='blue-deep' stroke-width='22' stroke-linecap='round'/><rect x='65' y='126' width='50' height='26' rx='10' fill='blue-deep'/><path d='M74 76 H106 Q122 76 126 92 L130 104 L116 111 V136 H64 V111 L50 104 L54 92 Q58 76 74 76 Z' fill='blue'/><circle cx='90' cy='40' r='26' fill='dark'/><ellipse cx='90' cy='45' rx='21' ry='22' fill='main'/><circle cx='82' cy='43' r='3' fill='white'/><circle cx='98' cy='43' r='3' fill='white'/><path d='M83 55 Q90 51 97 55' fill='none' stroke='white' stroke-width='3' stroke-linecap='round'/><circle cx='39' cy='147' r='11' fill='main'/><circle cx='141' cy='147' r='11' fill='main'/><ellipse cx='90' cy='146' rx='9' ry='8' fill='main'/><line x1='90' y1='156' x2='90' y2='206' stroke='main' stroke-width='2'/><text x='124' y='48' font-size='17' font-weight='700' fill='main'>脸</text><text x='158' y='153' font-size='17' font-weight='700' fill='main'>手</text><text x='90' y='222' font-size='16' font-weight='700' text-anchor='middle' fill='main'>会阴</text><rect x='196' y='22' width='110' height='66' rx='16' fill='skin-deep'/><rect x='196' y='18' width='110' height='66' rx='16' fill='skin'/><path d='M212 50 Q212 28 236 30 Q256 24 274 31 Q294 34 291 53 Q290 73 266 72 Q246 78 230 71 Q212 70 212 50 Z' fill='white'/><text x='251' y='57' font-size='16' font-weight='700' text-anchor='middle' fill='dark'>发白</text><rect x='196' y='106' width='110' height='66' rx='16' fill='skin-deep'/><rect x='196' y='102' width='110' height='66' rx='16' fill='skin'/><path d='M212 134 Q212 112 236 114 Q256 108 274 115 Q294 118 291 137 Q290 157 266 156 Q246 162 230 155 Q212 154 212 134 Z' fill='dark'/><text x='251' y='141' font-size='16' font-weight='700' text-anchor='middle' fill='white'>焦黑</text><text x='251' y='200' font-size='15' font-weight='700' text-anchor='middle' fill='ink'>不疼不等于不重</text></svg>"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "怎样识别严重烫伤",
+              "text": "烫伤处皮肤发白或___，即使不太疼，也可能是___受了伤，应当尽快___。",
+              "answers": [
+                "焦黑",
+                "神经",
+                "就医"
+              ],
+              "distractors": [
+                "发红",
+                "抹牙膏",
+                "在家观察"
+              ],
+              "explain": "深度烫伤会伤到神经，疼痛反而可能减轻。要看皮肤颜色、面积和部位，不能只看疼不疼。"
+            },
+            {
+              "kind": "choice",
+              "prompt": "家人被开水烫到整个手掌，起了水泡，已经离开热源。接下来怎么做最合适？",
+              "options": [
+                "先抹酱油止痛，等水泡消了再去医院",
+                "凉水冲约 20 分钟，盖好伤处后去医院",
+                "先挑破水泡，再用凉水冲约 20 分钟",
+                "冲到不疼就停，没有发白就不用去医院"
+              ],
+              "answer": 1,
+              "explain": "先冲凉水降温，保留水泡，再盖好伤处。伤在手上属于要尽快就医的情况，即使皮肤没有发白也要去。"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "build": {
+    "phase": "ready",
+    "message": ""
+  }
+}

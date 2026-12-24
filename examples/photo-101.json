@@ -1,0 +1,910 @@
+{
+  "format": "shixue-course@1",
+  "id": "photo-101",
+  "title": "摄影入门：拍出满意照片",
+  "subtitle": "用手机或相机，主动控制亮度、虚实、画面和光线，拍出想要的照片",
+  "topic": "摄影入门：曝光、景深、构图与光线",
+  "audience": "零基础，使用手机和普通相机拍照。希望弄懂曝光、景深、构图和光线，拍出满意的照片。课程要精简，2-3 章，共 8 个知识点左右。",
+  "createdAt": "2026-12-24T13:02:36.383Z",
+  "outlineBy": "agent",
+  "modules": [
+    {
+      "id": "module-1",
+      "name": "看懂光线与构图",
+      "objective": "不碰任何参数，只靠选光线、选位置和安排画面，就能拍出主体清楚、好看的照片",
+      "concepts": [
+        {
+          "id": "light-direction",
+          "name": "光的方向",
+          "type": "concept",
+          "summary": "顺光、侧光、逆光从不同方向照亮主体，决定立体感和气氛",
+          "prereqs": [],
+          "keywords": [
+            {
+              "term": "顺光",
+              "def": "光从拍摄者背后照向主体，颜色清楚但显得平"
+            },
+            {
+              "term": "侧光",
+              "def": "光从旁边照来，一半亮一半暗，立体感强"
+            },
+            {
+              "term": "逆光",
+              "def": "光从主体背后照来，容易拍成剪影或带亮边"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "先看光从哪边来",
+              "body": "拍照前先找光源在哪。光从你背后照向主体，叫[[顺光]]：正面都被照亮，颜色清楚，但影子落在主体身后，画面容易显得平。光从旁边照来，叫[[侧光]]：一半亮一半暗，明暗对比让主体有**立体感**。",
+              "analogy": "像用手电筒照一个鸡蛋：从正面照像一张圆片，从旁边照才看得出是鼓的；不过阳光比手电筒照得广，周围景物也会一起被照亮。",
+              "figure": "<svg viewBox='0 0 320 240'><title>正面来光显得平，旁边来光才有立体感</title><rect x='14' y='14' width='140' height='112' rx='12' fill='paper'/><rect x='166' y='14' width='140' height='112' rx='12' fill='paper'/><ellipse cx='100' cy='60' rx='28' ry='31' fill='gold-deep'/><path d='M62 126 C62 104 80 98 100 98 C120 98 138 104 138 126 Z' fill='main'/><rect x='91' y='84' width='18' height='20' rx='8' fill='skin-deep'/><ellipse cx='100' cy='66' rx='23' ry='26' fill='skin'/><path d='M77 62 C78 44 90 38 100 38 C110 38 122 44 123 62 C112 55 88 55 77 62 Z' fill='gold-deep'/><circle cx='91' cy='69' r='3' fill='dark'/><circle cx='109' cy='69' r='3' fill='dark'/><path d='M93 79 Q100 85 107 79' fill='none' stroke='dark' stroke-width='3' stroke-linecap='round'/><ellipse cx='252' cy='60' rx='28' ry='31' fill='gold-deep'/><path d='M214 126 C214 104 232 98 252 98 C272 98 290 104 290 126 Z' fill='main'/><path d='M252 98 C272 98 290 104 290 126 L252 126 Z' fill='main-deep'/><rect x='243' y='84' width='18' height='20' rx='8' fill='skin-deep'/><ellipse cx='252' cy='66' rx='23' ry='26' fill='skin'/><path d='M229 62 C230 44 242 38 252 38 C262 38 274 44 275 62 C264 55 240 55 229 62 Z' fill='gold-deep'/><path d='M252 29 A28 31 0 0 1 252 91 L252 78 L247 75 L252 62 Z' fill='dark' fill-opacity='0.45'/><circle cx='243' cy='69' r='3' fill='dark'/><circle cx='261' cy='69' r='3' fill='dark'/><path d='M245 80 Q252 86 259 80' fill='none' stroke='dark' stroke-width='3' stroke-linecap='round'/><text x='24' y='36' font-size='16' font-weight='700' fill='ink'>顺光</text><text x='24' y='56' font-size='14' fill='soft'>显得平</text><text x='176' y='36' font-size='16' font-weight='700' fill='ink'>侧光</text><text x='176' y='56' font-size='14' fill='main'>立体感</text><rect x='14' y='134' width='140' height='92' rx='12' fill='blue-bg'/><rect x='166' y='134' width='140' height='92' rx='12' fill='blue-bg'/><ellipse cx='100' cy='152' rx='24' ry='9' fill='main'/><path d='M95 162 L100 169 L105 162 Z' fill='skin'/><circle cx='100' cy='153' r='12' fill='gold-deep'/><rect x='88' y='182' width='24' height='14' rx='4' fill='blue-deep'/><rect x='95' y='176' width='10' height='8' rx='2' fill='blue'/><circle cx='100' cy='212' r='10' fill='gold'/><line x1='80' y1='208' x2='80' y2='172' stroke='gold' stroke-width='3' marker-end='arrow'/><line x1='120' y1='208' x2='120' y2='172' stroke='gold' stroke-width='3' marker-end='arrow'/><text x='30' y='158' font-size='14' fill='ink'>主体</text><text x='130' y='195' font-size='14' fill='ink'>你</text><ellipse cx='252' cy='152' rx='24' ry='9' fill='main'/><path d='M247 162 L252 169 L257 162 Z' fill='skin'/><circle cx='252' cy='153' r='12' fill='gold-deep'/><rect x='240' y='182' width='24' height='14' rx='4' fill='blue-deep'/><rect x='247' y='176' width='10' height='8' rx='2' fill='blue'/><circle cx='185' cy='152' r='10' fill='gold'/><line x1='200' y1='145' x2='221' y2='145' stroke='gold' stroke-width='3' marker-end='arrow'/><line x1='200' y1='159' x2='221' y2='159' stroke='gold' stroke-width='3' marker-end='arrow'/><text x='270' y='176' font-size='14' fill='ink'>主体</text><text x='220' y='195' font-size='14' fill='ink'>你</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "以拍人像为例，不补光，把光的方向和最典型的画面效果连起来",
+              "pairs": [
+                {
+                  "left": "光从拍摄者背后来",
+                  "right": "脸部均匀照亮，显得平"
+                },
+                {
+                  "left": "光从人物侧面来",
+                  "right": "脸一半亮一半暗"
+                },
+                {
+                  "left": "光从人物背后来",
+                  "right": "脸偏暗，轮廓有亮边"
+                }
+              ],
+              "explain": "顺光时影子大多落在人物身后，脸上少了明暗变化，所以显平；侧光让亮面和暗面同时出现，立体感强；逆光照亮的是人物背面，朝镜头的脸偏暗，边缘却容易被勾出亮边。"
+            },
+            {
+              "kind": "choice",
+              "prompt": "你想拍出一块粗糙树皮凹凸不平的质感，选哪种光最合适？",
+              "options": [
+                "让光从树皮侧面斜着照过来",
+                "让光从你背后正对树皮照去",
+                "打开手机闪光灯正面直接照",
+                "光的方向无所谓，够亮就行"
+              ],
+              "answer": 0,
+              "explain": "侧光会让每处凸起都投下小影子，凹凸就显出来了。正面来的光（包括机身闪光灯）会把影子藏起来，再亮也显得平。"
+            },
+            {
+              "kind": "card",
+              "title": "光在主体背后",
+              "body": "光从主体背后照向镜头这边，叫[[逆光]]。背景很亮，主体朝你的一面却照不到直射光。按亮背景曝光，主体就会变黑，成为**剪影**；光擦过头发、花瓣的边缘，还可能勾出一圈**亮边**。想看清脸，可以点按人脸对焦，再调高亮度，但背景可能会过亮发白。",
+              "analogy": "像有人站在白天的窗前，你从屋里看过去只见一个黑影；不过人眼比相机更能适应明暗差，所以照片里往往比你看到的更黑。",
+              "figure": "<svg viewBox='0 0 320 200'><title>光在主体背后，朝你的一面就成了剪影</title><rect x='14' y='14' width='134' height='172' rx='12' fill='blue-bg'/><circle cx='80' cy='38' r='14' fill='gold'/><line x1='60' y1='54' x2='60' y2='84' stroke='gold' stroke-width='4' marker-end='arrow'/><line x1='100' y1='54' x2='100' y2='84' stroke='gold' stroke-width='4' marker-end='arrow'/><ellipse cx='80' cy='106' rx='30' ry='12' fill='main'/><path d='M50 106 A30 12 0 0 0 110 106 Z' fill='main-deep'/><path d='M74 119 L80 128 L86 119 Z' fill='skin-deep'/><circle cx='80' cy='106' r='16' fill='gold-deep'/><path d='M64 106 A16 16 0 0 0 96 106 Z' fill='dark'/><rect x='63' y='154' width='34' height='20' rx='5' fill='blue-deep'/><rect x='73' y='145' width='14' height='11' rx='3' fill='blue'/><text x='104' y='41' font-size='14' fill='ink'>光源</text><text x='115' y='111' font-size='14' fill='ink'>主体</text><text x='104' y='169' font-size='14' fill='ink'>你</text><rect x='160' y='18' width='146' height='172' rx='14' fill='line'/><rect x='160' y='14' width='146' height='172' rx='14' fill='paper'/><rect x='168' y='22' width='130' height='156' rx='10' fill='gold'/><path d='M174 176 C174 142 194 132 222 132 C250 132 270 142 270 176' fill='none' stroke='white' stroke-width='8'/><rect x='207' y='108' width='30' height='28' fill='white'/><ellipse cx='222' cy='84' rx='36' ry='40' fill='white'/><path d='M174 178 C174 142 194 132 222 132 C250 132 270 142 270 178 Z' fill='dark'/><rect x='211' y='108' width='22' height='30' fill='dark'/><ellipse cx='222' cy='84' rx='32' ry='36' fill='dark'/><text x='222' y='164' font-size='16' font-weight='700' text-anchor='middle' fill='white'>剪影</text><text x='266' y='52' font-size='14' fill='dark'>亮边</text><line x1='271' y1='58' x2='259' y2='69' stroke='dark' stroke-width='2'/><text x='175' y='42' font-size='14' fill='dark'>背景</text></svg>"
+            },
+            {
+              "kind": "judge",
+              "statement": "逆光拍人时脸一定会黑，所以逆光下拍不出好照片。",
+              "answer": false,
+              "explain": "脸黑是因为相机照顾了亮背景，可以点按人脸并调高亮度来改善。剪影和发丝亮边也正是逆光特有的气氛。"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "傍晚想拍人物剪影，该怎么做",
+              "text": "让太阳位于人物的 ___，并按 ___ 的亮度来曝光，人物就容易变成黑色轮廓。",
+              "answers": [
+                "背后",
+                "天空"
+              ],
+              "distractors": [
+                "正前方",
+                "人脸"
+              ],
+              "explain": "剪影需要亮背景加暗主体：光在人物背后，再按明亮的天空曝光，人物就会暗成轮廓。若按人脸曝光，脸会变亮，剪影就没了。"
+            },
+            {
+              "kind": "choice",
+              "prompt": "朋友面朝你站着，太阳在朋友的正背后，脸拍出来很暗。你想改成脸部明暗分明、有立体感的效果，怎么做最直接？",
+              "options": [
+                "请朋友原地转身约 90 度，你跟着走到其正面",
+                "你后退几步，用变焦把朋友拉近再拍",
+                "你们互换位置，让太阳到你的正背后",
+                "保持站位不变，只把照片整体亮度调高"
+              ],
+              "answer": 0,
+              "explain": "朋友转身、你跟到其正面后，太阳就从旁边照来，成了侧光。互换位置得到的是顺光，脸亮但偏平；后退或调亮度都不改变光的方向。"
+            }
+          ]
+        },
+        {
+          "id": "light-quality",
+          "name": "光的软硬",
+          "type": "concept",
+          "summary": "光源看起来越大光越柔，越小光越硬，影子边缘就能看出来",
+          "prereqs": [],
+          "keywords": [
+            {
+              "term": "硬光",
+              "def": "影子边缘清晰、明暗反差大的光，如正午太阳"
+            },
+            {
+              "term": "柔光",
+              "def": "影子边缘模糊、过渡自然的光，如阴天或窗边光"
+            },
+            {
+              "term": "黄金时刻",
+              "def": "日出后和日落前不久，光线柔和偏暖的时段"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "看影子边缘，分软硬",
+              "body": "上一节看光从哪边来，这一节看光是软是硬。盯住影子的边缘：边缘清晰、明暗反差大，是[[硬光]]，比如正午的太阳；边缘模糊、过渡自然，是[[柔光]]，比如阴天的光或没有阳光直射的窗边光。",
+              "analogy": "硬光的影子像用刀裁出来的，柔光的影子像用湿毛笔晕开的。",
+              "figure": "<svg viewBox='0 0 320 210'><title>影子边缘清晰是硬光，边缘模糊是柔光</title><rect x='14' y='18' width='140' height='136' rx='16' fill='line'/><rect x='14' y='14' width='140' height='136' rx='16' fill='white'/><rect x='166' y='18' width='140' height='136' rx='16' fill='line'/><rect x='166' y='14' width='140' height='136' rx='16' fill='white'/><ellipse cx='96' cy='116' rx='46' ry='15' fill='dark'/><circle cx='66' cy='80' r='32' fill='main'/><path d='M88.6 57.4 A32 32 0 0 1 43.4 102.6 A40 40 0 0 0 88.6 57.4 Z' fill='main-deep'/><ellipse cx='54' cy='66' rx='8' ry='6' fill='white'/><g fill='dark' fill-opacity='0.09'><ellipse cx='247' cy='116' rx='54' ry='23'/><ellipse cx='247' cy='116' rx='49' ry='20'/><ellipse cx='247' cy='116' rx='44' ry='17'/><ellipse cx='247' cy='116' rx='38' ry='14'/><ellipse cx='247' cy='116' rx='32' ry='11'/><ellipse cx='247' cy='116' rx='26' ry='8'/></g><circle cx='218' cy='80' r='32' fill='main'/><text x='84' y='176' font-size='17' font-weight='700' text-anchor='middle' fill='ink'>硬光</text><text x='84' y='196' font-size='15' text-anchor='middle' fill='ink'>边缘清晰</text><text x='236' y='176' font-size='17' font-weight='700' text-anchor='middle' fill='ink'>柔光</text><text x='236' y='196' font-size='15' text-anchor='middle' fill='ink'>边缘模糊</text></svg>"
+            },
+            {
+              "kind": "judge",
+              "statement": "大晴天正午，地上的人影边缘清清楚楚，这时的阳光是硬光。",
+              "answer": true,
+              "explain": "影子边缘清晰、明暗反差大，正是硬光的标志。判断软硬先看影子边缘就行。"
+            },
+            {
+              "kind": "card",
+              "title": "光源看起来越大，光越柔",
+              "body": "软硬取决于从被拍的人那里看，光源**显得**有多大。太阳虽然巨大，但离我们太远，看上去只是个小圆点，所以是[[硬光]]。阴天时云层把阳光散开，整片天空都在发光，就成了[[柔光]]。同一盏灯，靠近人会显得更大，光也就更柔。",
+              "analogy": "就像手机举到眼前能挡住一栋楼，放远了只剩一小块：东西没变，看起来的大小变了。",
+              "figure": "<svg viewBox='0 0 320 240'><title>从人那里看，光源显得越大，光越柔</title><polygon points='73,38 95,38 84,146' fill='gold-bg'/><line x1='73' y1='42' x2='84' y2='142' stroke='gold' stroke-width='2'/><line x1='95' y1='42' x2='84' y2='142' stroke='gold' stroke-width='2'/><circle cx='84' cy='40' r='11' fill='gold-deep'/><circle cx='84' cy='36' r='11' fill='gold'/><text x='104' y='42' font-size='16' fill='ink'>太阳</text><polygon points='172,70 302,70 237,146' fill='gold-bg'/><line x1='174' y1='72' x2='237' y2='142' stroke='gold' stroke-width='2'/><line x1='300' y1='72' x2='237' y2='142' stroke='gold' stroke-width='2'/><rect x='168' y='48' width='138' height='28' rx='14' fill='blue-deep'/><rect x='168' y='44' width='138' height='28' rx='14' fill='blue'/><circle cx='204' cy='46' r='18' fill='blue'/><circle cx='238' cy='38' r='22' fill='blue'/><circle cx='272' cy='46' r='17' fill='blue'/><text x='237' y='60' font-size='16' font-weight='700' text-anchor='middle' fill='on'>整片天空</text><path d='M54 208 Q54 184 84 184 Q114 184 114 208 Z' fill='main-deep'/><path d='M54 204 Q54 180 84 180 Q114 180 114 204 Z' fill='main'/><rect x='78' y='172' width='12' height='14' rx='5' fill='skin-deep'/><circle cx='84' cy='162' r='16' fill='skin'/><path d='M68 162 A16 16 0 0 1 100 162 Q84 148 68 162 Z' fill='plum-deep'/><path d='M207 208 Q207 184 237 184 Q267 184 267 208 Z' fill='main-deep'/><path d='M207 204 Q207 180 237 180 Q267 180 267 204 Z' fill='main'/><rect x='231' y='172' width='12' height='14' rx='5' fill='skin-deep'/><circle cx='237' cy='162' r='16' fill='skin'/><path d='M221 162 A16 16 0 0 1 253 162 Q237 148 221 162 Z' fill='plum-deep'/><text x='84' y='226' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>显得小：硬光</text><text x='237' y='226' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>显得大：柔光</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "把每种光和它的影子或成因配对",
+              "pairs": [
+                {
+                  "left": "正午直射的太阳",
+                  "right": "看着小，影子边缘清晰"
+                },
+                {
+                  "left": "阴天的天空",
+                  "right": "云层散光，整片天发亮"
+                },
+                {
+                  "left": "台灯移近人脸",
+                  "right": "灯没换，但显得更大"
+                }
+              ],
+              "explain": "关键都在光源看起来有多大：太阳显得小所以硬，整片天空显得大所以柔，灯移近后显得更大，光随之变柔。"
+            },
+            {
+              "kind": "choice",
+              "prompt": "你用一盏台灯给朋友拍人像，脸上的影子边缘太生硬。灯的角度不变，怎样能让光变柔？",
+              "options": [
+                "把灯调暗一些，位置不动",
+                "把灯挪远一些，亮度不动",
+                "把灯挪近一些，亮度不动",
+                "把灯换成暖色，位置不动"
+              ],
+              "answer": 2,
+              "explain": "灯挪近后，从脸的位置看它更大，影子边缘就更柔；若画面过亮，再降低曝光即可。调暗只改变亮度，换暖色只改变颜色，挪远反而更硬。"
+            },
+            {
+              "kind": "card",
+              "title": "柔和又偏暖的黄金时刻",
+              "body": "日出后和日落前不久，叫[[黄金时刻]]。这时太阳很低，阳光穿过更厚的大气，直射光变弱、颜色偏暖，天空散射来的光占比变大，明暗反差就小了，拍人很讨喜。不过晴天太阳直射时，影子仍可能有清楚的边缘，它只是比正午柔和，不等于阴天那种柔光。",
+              "figure": "<svg viewBox='0 0 320 240'><title>太阳很低时，阳光要穿过更厚的大气</title><path d='M14 226 L14 135.8 A300 300 0 0 1 306 193 L306 226 Z' fill='blue-bg'/><path d='M14 226 L14 200 A240 240 0 0 1 251.3 226 Z' fill='leaf'/><line x1='110' y1='62' x2='110' y2='120' stroke='gold' stroke-width='4'/><line x1='259' y1='137' x2='226' y2='143' stroke='gold' stroke-width='4'/><line x1='110' y1='120' x2='110' y2='152' stroke='main' stroke-width='4' marker-end='arrow'/><line x1='226' y1='143' x2='121' y2='161.5' stroke='main' stroke-width='4' marker-end='arrow'/><circle cx='110' cy='44' r='18' fill='gold-deep'/><circle cx='110' cy='40' r='18' fill='gold'/><circle cx='277' cy='138' r='18' fill='gold-deep'/><circle cx='277' cy='134' r='18' fill='gold'/><rect x='103' y='167' width='14' height='16' rx='5' fill='plum'/><circle cx='110' cy='162' r='6.5' fill='skin'/><text x='138' y='46' font-size='16' font-weight='700' fill='ink'>正午</text><text x='270' y='104' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>黄金时刻</text><text x='98' y='148' font-size='15' text-anchor='end' fill='ink'>路程短</text><text x='178' y='180' font-size='15' text-anchor='middle' fill='ink'>路程长</text><text x='268' y='212' font-size='16' text-anchor='middle' fill='ink'>大气</text></svg>"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "说清黄金时刻的时间和特点",
+              "text": "黄金时刻在日出后和___前不久，光的颜色偏___，明暗反差比正午___。",
+              "answers": [
+                "日落",
+                "暖",
+                "小"
+              ],
+              "distractors": [
+                "正午",
+                "冷",
+                "大"
+              ],
+              "explain": "太阳低时，直射光变弱、颜色偏暖，天空散射光占比变大，所以反差比正午小。"
+            },
+            {
+              "kind": "choice",
+              "prompt": "晴天正午，你想给朋友拍一张影子柔和、过渡自然的人像。哪种做法最合适？",
+              "options": [
+                "站到太阳下，让阳光直射脸部",
+                "站到太阳下，把照片拍暗一点",
+                "站到楼的阴影里，面向开阔天空",
+                "站到树荫下，让光斑落在脸上"
+              ],
+              "answer": 2,
+              "explain": "在楼的阴影里，照亮脸的是大片天空，光源显得很大，所以光柔。拍暗只改变亮度，影子边缘照样生硬；树叶间漏下的光斑会让脸上忽明忽暗。"
+            }
+          ]
+        },
+        {
+          "id": "composition-basics",
+          "name": "主体与构图",
+          "type": "procedure",
+          "summary": "先定一个主体，再用三分法、引导线和留白安排它的位置",
+          "prereqs": [],
+          "keywords": [
+            {
+              "term": "主体",
+              "def": "照片里最想让人看到的人或东西"
+            },
+            {
+              "term": "三分法",
+              "def": "把画面横竖各分三份，主体放在线上或交点附近"
+            },
+            {
+              "term": "引导线",
+              "def": "道路、栏杆等把视线带向主体的线条"
+            },
+            {
+              "term": "留白",
+              "def": "主体周围留出的简洁空间，让画面不拥挤"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "先定一个主体",
+              "body": "按快门前先问自己：这张照片最想让人看什么？答案就是[[主体]]，可以是人，也可以是一杯咖啡。画面里样样都想要，观众就不知道该看哪里。先选定**一个**重点，再考虑把它放在哪儿。几个人的合影，也可以整体当作一个主体。",
+              "analogy": "就像发消息先说重点：一句话塞进五件事，对方反而抓不住你想说什么。",
+              "figure": "<svg viewBox='0 0 320 190'><title>样样都拍会抢眼，只留一个重点才知道看哪里</title><rect x='14' y='18' width='140' height='130' rx='14' fill='line'/><rect x='14' y='14' width='140' height='130' rx='14' fill='paper'/><rect x='166' y='18' width='140' height='130' rx='14' fill='line'/><rect x='166' y='14' width='140' height='130' rx='14' fill='paper'/><g><ellipse cx='33' cy='43' rx='6' ry='13' fill='leaf' transform='rotate(-28 33 43)'/><ellipse cx='49' cy='43' rx='6' ry='13' fill='leaf' transform='rotate(28 49 43)'/><ellipse cx='41' cy='38' rx='6' ry='15' fill='leaf-deep'/><path d='M27 54 H55 L51 74 Q50 77 47 77 H35 Q32 77 31 74 Z' fill='blue-deep'/></g><g><circle cx='85' cy='47' r='18' fill='blue-deep'/><circle cx='85' cy='44' r='18' fill='blue'/><circle cx='85' cy='44' r='12' fill='white'/><path d='M85 36 V44 L91 48' fill='none' stroke='dark' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></g><g><rect x='116' y='28' width='26' height='48' rx='6' fill='blue-deep'/><rect x='116' y='25' width='26' height='48' rx='6' fill='blue'/><rect x='120' y='31' width='18' height='33' rx='3' fill='white'/></g><g><rect x='24' y='98' width='38' height='34' rx='5' fill='leaf-deep'/><rect x='24' y='94' width='38' height='34' rx='5' fill='leaf'/><path d='M32 94 V128' stroke='leaf-deep' stroke-width='4'/><path d='M40 105 H54' stroke='white' stroke-width='4' stroke-linecap='round'/></g><g><path d='M98 98 h3 a6 6 0 0 1 0 13 h-4' fill='none' stroke='main' stroke-width='4'/><path d='M74 92 H99 V108 Q99 122 87 122 H86 Q74 122 74 108 Z' fill='main'/><ellipse cx='86.500' cy='92' rx='12.500' ry='4' fill='main-deep'/><ellipse cx='86.500' cy='125' rx='18' ry='3.500' fill='main-deep'/></g><g><path d='M131 100 Q121 93 116 103 Q113 118 124 128 Q128 131 131 128 Q134 131 138 128 Q149 118 146 103 Q141 93 131 100 Z' fill='leaf'/><path d='M131 100 Q131 93 135 90' fill='none' stroke='leaf-deep' stroke-width='4' stroke-linecap='round'/></g><g><path d='M221 50 Q215 43 221 37 Q227 31 221 25' fill='none' stroke='soft' stroke-width='4' stroke-linecap='round'/><path d='M241 50 Q235 43 241 37 Q247 31 241 25' fill='none' stroke='soft' stroke-width='4' stroke-linecap='round'/><ellipse cx='231' cy='124' rx='46' ry='7' fill='main-deep'/><path d='M260 77 h7 a12 12 0 0 1 0 25 h-9' fill='none' stroke='main' stroke-width='7'/><path d='M200 66 H262 V92 Q262 120 236 120 H226 Q200 120 200 92 Z' fill='main'/><ellipse cx='231' cy='66' rx='31' ry='8' fill='main-deep'/><ellipse cx='231' cy='67' rx='24' ry='5' fill='dark'/><text x='231' y='102' font-size='18' font-weight='700' text-anchor='middle' fill='on'>主体</text></g><text x='84' y='173' font-size='16' text-anchor='middle' fill='soft'>样样都想要</text><text x='236' y='173' font-size='16' font-weight='700' text-anchor='middle' fill='main'>一个重点</text></svg>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "你在热闹的集市上，想拍一位捏糖人的师傅。按快门前，最该先做哪件事？",
+              "options": [
+                "退到远处，把整条街的摊位都拍进来",
+                "认定师傅是重点，再安排其他东西",
+                "先打开滤镜，挑一个好看的色调",
+                "先找最鲜艳的招牌，放在画面中央"
+              ],
+              "answer": 1,
+              "explain": "先定主体，才知道什么该留、什么该避开。拍得越全，师傅反而越容易被淹没。"
+            },
+            {
+              "kind": "card",
+              "title": "三分法：给主体找位置",
+              "body": "[[三分法]]是把画面横竖各分三份，得到两条横线、两条竖线和四个交点。把主体放在线上或交点附近，画面往往更自然、有变化。多数手机和相机能打开网格线来对照。它是好用的起点，**不是铁律**：对称的建筑放正中也很好看。",
+              "analogy": "就像在手机屏幕上画一个井字格，把主角摆在格线相交的地方附近。",
+              "figure": "<svg viewBox='0 0 320 214'><title>把主体放在线上或交点附近，画面更自然</title><rect x='25' y='18' width='270' height='180' rx='14' fill='line'/><rect x='25' y='14' width='270' height='180' rx='14' fill='blue-bg'/><path d='M25 134 H295 V180 Q295 194 281 194 H39 Q25 194 25 180 Z' fill='leaf'/><path d='M115 14 V194 M205 14 V194 M25 74 H295 M25 134 H295' fill='none' stroke='ink' stroke-width='2'/><circle cx='115' cy='74' r='7' fill='gold'/><circle cx='115' cy='134' r='7' fill='gold'/><circle cx='205' cy='134' r='7' fill='gold'/><ellipse cx='205' cy='177' rx='24' ry='5' fill='leaf-deep'/><path d='M198 130 V172 M212 130 V172' fill='none' stroke='blue-deep' stroke-width='11' stroke-linecap='round'/><path d='M192 100 L184 126 M218 100 L226 126' fill='none' stroke='skin' stroke-width='8' stroke-linecap='round'/><path d='M193 98 L188 112 M217 98 L222 112' fill='none' stroke='main-deep' stroke-width='10' stroke-linecap='round'/><rect x='190' y='91' width='30' height='49' rx='12' fill='main'/><rect x='200' y='82' width='10' height='13' rx='4' fill='skin-deep'/><circle cx='205' cy='74' r='14' fill='skin'/><path d='M190 75 Q188 57 205 57 Q222 57 220 75 Q214 71 212 66 Q202 72 190 75 Z' fill='dark'/><circle cx='200' cy='77' r='1.800' fill='dark'/><circle cx='210' cy='77' r='1.800' fill='dark'/><circle cx='205' cy='74' r='23' fill='none' stroke='gold' stroke-width='4'/><text x='253' y='66' font-size='18' font-weight='700' text-anchor='middle' fill='main'>主体</text><text x='88' y='64' font-size='16' text-anchor='middle' fill='ink'>交点</text><text x='140' y='38' font-size='16' text-anchor='middle' fill='ink'>竖线</text><text x='55' y='124' font-size='16' text-anchor='middle' fill='ink'>横线</text></svg>"
+            },
+            {
+              "kind": "slider",
+              "prompt": "打开三分法网格后，画面里的横线和竖线一共有几个交点？",
+              "min": 0,
+              "max": 12,
+              "step": 1,
+              "unit": "个",
+              "answer": 4,
+              "tolerance": 0,
+              "explain": "横竖各分三份，只需要两条横线和两条竖线，相交得到 4 个点。9 是格子的数量，不是交点的数量。"
+            },
+            {
+              "kind": "judge",
+              "statement": "只要把主体放在画面正中间，这张照片的构图就是错的。",
+              "answer": false,
+              "explain": "三分法是常用的参考，不是必须遵守的规定。拍对称的建筑或倒影时，居中常常更有力量。"
+            },
+            {
+              "kind": "card",
+              "title": "引导线与留白",
+              "body": "位置定了，还可以让主体更显眼。[[引导线]]是道路、栏杆这类线条，能把视线带向主体；如果它通向别处，反而会分散注意。[[留白]]是主体周围简洁的空间，让画面不拥挤。它**不一定是白色**，蓝天、水面、素墙都可以。",
+              "analogy": "引导线像商场地上的指路箭头，留白像展品四周空出的位置；不过照片里的线只是暗示，观众未必严格顺着看。",
+              "figure": "<svg viewBox='0 0 320 196'><title>线条通向主体才帮忙，通向别处会分散注意</title><rect x='14' y='18' width='140' height='140' rx='14' fill='line'/><rect x='14' y='14' width='140' height='140' rx='14' fill='blue-bg'/><path d='M14 70 H154 V140 Q154 154 140 154 H28 Q14 154 14 140 Z' fill='leaf'/><path d='M44 154 L91 93 H109 L104 154 Z' fill='dark'/><line x1='79' y1='145' x2='93' y2='107' stroke='gold' stroke-width='4' marker-end='arrow'/><g><path d='M96 78 V92 M104 78 V92' fill='none' stroke='blue-deep' stroke-width='6' stroke-linecap='round'/><path d='M91 63 L87 77 M109 63 L113 77' fill='none' stroke='main-deep' stroke-width='5' stroke-linecap='round'/><rect x='90' y='57' width='20' height='26' rx='8' fill='main'/><circle cx='100' cy='47' r='10' fill='skin'/><path d='M89 48 Q88 35 100 35 Q112 35 111 48 Q106 45 105 41 Q98 46 89 48 Z' fill='dark'/></g><text x='133' y='54' font-size='15' font-weight='700' text-anchor='middle' fill='main'>主体</text><text x='44' y='106' font-size='14' text-anchor='middle' fill='on'>引导线</text><rect x='166' y='18' width='140' height='140' rx='14' fill='line'/><rect x='166' y='14' width='140' height='140' rx='14' fill='blue-bg'/><path d='M166 70 H306 V140 Q306 154 292 154 H180 Q166 154 166 140 Z' fill='leaf'/><path d='M200 154 L182 70 H192 L256 154 Z' fill='dark'/><line x1='222' y1='142' x2='199' y2='96' stroke='gold' stroke-width='4' marker-end='arrow'/><g><path d='M248 78 V92 M256 78 V92' fill='none' stroke='blue-deep' stroke-width='6' stroke-linecap='round'/><path d='M243 63 L239 77 M261 63 L265 77' fill='none' stroke='main-deep' stroke-width='5' stroke-linecap='round'/><rect x='242' y='57' width='20' height='26' rx='8' fill='main'/><circle cx='252' cy='47' r='10' fill='skin'/><path d='M241 48 Q240 35 252 35 Q264 35 263 48 Q258 45 257 41 Q250 46 241 48 Z' fill='dark'/></g><text x='285' y='54' font-size='15' font-weight='700' text-anchor='middle' fill='main'>主体</text><text x='274' y='130' font-size='14' text-anchor='middle' fill='on'>引导线</text><text x='84' y='181' font-size='16' font-weight='700' text-anchor='middle' fill='main'>通向主体</text><text x='236' y='181' font-size='16' text-anchor='middle' fill='soft'>通向别处</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "把每种拍法和它用到的构图方法连起来。",
+              "pairs": [
+                {
+                  "left": "小路一直伸向远处的人",
+                  "right": "引导线"
+                },
+                {
+                  "left": "小船四周只有平静水面",
+                  "right": "留白"
+                },
+                {
+                  "left": "人站在网格右侧竖线上",
+                  "right": "三分法"
+                }
+              ],
+              "explain": "引导线靠线条带视线，留白靠简洁的空间衬托，三分法靠网格确定位置。三种方法也可以用在同一张照片里。"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "朋友站在海边木栈道尽头，把这张照片的构图思路补完整。",
+              "text": "先认定朋友是___，再让栈道的栏杆当___，把视线带过去，最后用干净的天空做___，让画面不拥挤。",
+              "answers": [
+                "主体",
+                "引导线",
+                "留白"
+              ],
+              "distractors": [
+                "交点",
+                "网格线"
+              ],
+              "explain": "先定主体，再安排其他元素：栏杆负责带视线，天空负责留出简洁空间。网格线只是取景时的辅助，不会出现在照片里。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "module-2",
+      "name": "控制曝光与虚实",
+      "objective": "能判断照片为什么太亮、太暗、太糊或背景不虚，并知道该调哪里",
+      "concepts": [
+        {
+          "id": "exposure-compensation",
+          "name": "曝光与补偿",
+          "type": "procedure",
+          "summary": "曝光就是照片的明暗；对准主体测光，再用曝光补偿调亮或调暗",
+          "prereqs": [],
+          "keywords": [
+            {
+              "term": "曝光",
+              "def": "相机收到多少光，直接影响照片的明暗"
+            },
+            {
+              "term": "测光",
+              "def": "相机估算画面有多亮，手机上点一下主体就会测"
+            },
+            {
+              "term": "曝光补偿",
+              "def": "告诉相机比它估算的再亮一点或再暗一点"
+            },
+            {
+              "term": "过曝",
+              "def": "亮部太亮，变成一片白，看不到细节"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "曝光：照片的明暗",
+              "body": "[[曝光]]是相机收到多少光，直接影响照片的明暗。光收得太少，照片发黑；收得太多，亮部变成一片白，看不到细节，这叫[[过曝]]。手机上点一下主体，相机就会估算那里有多亮，这叫[[测光]]，然后自动定出曝光。",
+              "analogy": "曝光像用杯子接水：接少了不够，接太满就溢出来，溢出的水就像过曝丢掉的细节。不过照片没有唯一的“刚好”，偏亮偏暗也可以是你的选择。",
+              "figure": "<svg viewBox='0 0 320 194'><title>光太少会发黑，光太多会丢掉亮部细节</title><text x='58' y='30' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>光太少</text><text x='160' y='30' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>光适中</text><text x='262' y='30' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>光太多</text><g transform='translate(14 42)'><rect x='0' y='4' width='88' height='110' rx='12' fill='line'/><rect x='0' y='0' width='88' height='110' rx='12' fill='dark'/><g opacity='0.3'><circle cx='20' cy='24' r='7' fill='white'/><circle cx='30' cy='19' r='9' fill='white'/><circle cx='40' cy='24' r='7' fill='white'/><rect x='20' y='21' width='20' height='10' fill='white'/><path d='M0 78 Q22 60 44 70 Q66 80 88 62 V98 Q88 110 76 110 H12 Q0 110 0 98 Z' fill='leaf'/><path d='M18 110 V104 Q18 84 44 84 Q70 84 70 104 V110 Z' fill='main'/><rect x='38' y='70' width='12' height='19' rx='5' fill='skin-deep'/><circle cx='44' cy='58' r='17' fill='skin'/><path d='M26 58 Q24 38 44 38 Q64 38 62 58 Q56 48 44 49 Q32 48 26 58 Z' fill='dark'/><circle cx='38' cy='60' r='2' fill='dark'/><circle cx='50' cy='60' r='2' fill='dark'/><path d='M39 67 Q44 71 49 67' fill='none' stroke='dark' stroke-width='2' stroke-linecap='round'/></g></g><g transform='translate(116 42)'><rect x='0' y='4' width='88' height='110' rx='12' fill='blue-deep'/><rect x='0' y='0' width='88' height='110' rx='12' fill='blue'/><circle cx='20' cy='24' r='7' fill='white'/><circle cx='30' cy='19' r='9' fill='white'/><circle cx='40' cy='24' r='7' fill='white'/><rect x='20' y='21' width='20' height='10' fill='white'/><path d='M0 78 Q22 60 44 70 Q66 80 88 62 V98 Q88 110 76 110 H12 Q0 110 0 98 Z' fill='leaf'/><path d='M18 110 V104 Q18 84 44 84 Q70 84 70 104 V110 Z' fill='main'/><rect x='38' y='70' width='12' height='19' rx='5' fill='skin-deep'/><circle cx='44' cy='58' r='17' fill='skin'/><path d='M26 58 Q24 38 44 38 Q64 38 62 58 Q56 48 44 49 Q32 48 26 58 Z' fill='dark'/><circle cx='38' cy='60' r='2' fill='dark'/><circle cx='50' cy='60' r='2' fill='dark'/><path d='M39 67 Q44 71 49 67' fill='none' stroke='dark' stroke-width='2' stroke-linecap='round'/></g><g transform='translate(218 42)'><rect x='0' y='4' width='88' height='110' rx='12' fill='line'/><rect x='0' y='0' width='88' height='110' rx='12' fill='white' stroke='line' stroke-width='3'/><g opacity='0.3'><path d='M2 78 Q22 60 44 70 Q66 80 86 63 V98 Q86 108 76 108 H12 Q2 108 2 98 Z' fill='leaf'/><path d='M18 108 V104 Q18 84 44 84 Q70 84 70 104 V108 Z' fill='main'/><rect x='38' y='70' width='12' height='19' rx='5' fill='skin'/><circle cx='44' cy='58' r='17' fill='skin'/><path d='M26 58 Q24 38 44 38 Q64 38 62 58 Q56 48 44 49 Q32 48 26 58 Z' fill='dark'/><circle cx='38' cy='60' r='2' fill='dark'/><circle cx='50' cy='60' r='2' fill='dark'/></g></g><text x='58' y='178' font-size='15' text-anchor='middle' fill='ink'>照片发黑</text><text x='160' y='178' font-size='15' text-anchor='middle' fill='ink'>看得到细节</text><text x='262' y='178' font-size='15' font-weight='700' text-anchor='middle' fill='main'>过曝</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "把术语和它的意思配对",
+              "pairs": [
+                {
+                  "left": "曝光",
+                  "right": "相机收到多少光"
+                },
+                {
+                  "left": "测光",
+                  "right": "估算画面有多亮"
+                },
+                {
+                  "left": "过曝",
+                  "right": "亮部一片白，没细节"
+                }
+              ],
+              "explain": "相机先测光，估算画面有多亮，再决定曝光；光收得太多，亮部就会过曝。"
+            },
+            {
+              "kind": "choice",
+              "prompt": "朋友站在明亮的窗前，你用手机自动拍，窗外清楚，脸却很黑。想让脸亮起来，先试哪一步？",
+              "options": [
+                "点一下朋友的脸，对脸测光",
+                "点一下窗外，对最亮处测光",
+                "把手机拿稳，再拍一张",
+                "放大画面，让窗户占更多"
+              ],
+              "answer": 0,
+              "explain": "点脸后，相机会按脸的亮度来定曝光，脸通常会变亮；窗外可能因此过曝，这是常见的取舍。"
+            },
+            {
+              "kind": "card",
+              "title": "曝光补偿：再亮或再暗一点",
+              "body": "测光只是估算，相机常把画面往中等亮度靠，所以大片白雪容易拍灰，大片黑色容易拍得发灰偏亮。这时用[[曝光补偿]]告诉相机：往 + 调更亮，往 - 调更暗。手机上通常是点主体后，拖动旁边的小太阳，各机型位置会有不同。",
+              "analogy": "像请人帮你调咖啡，他先按普通口味做，你尝了再说“浓一点”或“淡一点”。",
+              "figure": "<svg viewBox='0 0 320 236'><title>白雪拍灰往 + 调，黑色发灰往 - 调</title><text x='70' y='28' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>只靠测光</text><text x='250' y='28' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>补偿后</text><g transform='translate(20 38)'><rect x='0' y='4' width='100' height='80' rx='12' fill='line'/><rect x='0' y='0' width='100' height='80' rx='12' fill='blue'/><path d='M0 34 Q30 22 55 30 Q80 38 100 28 V68 A12 12 0 0 1 88 80 H12 A12 12 0 0 1 0 68 Z' fill='white'/><rect x='74' y='48' width='8' height='11' rx='2' fill='gold-deep'/><polygon points='78,14 94,50 62,50' fill='leaf'/><rect x='25' y='40' width='6' height='8' rx='2' fill='gold-deep'/><polygon points='28,16 39,42 17,42' fill='leaf'/><rect x='0' y='0' width='100' height='80' rx='12' fill='dark' opacity='0.5'/></g><g transform='translate(200 38)'><rect x='0' y='4' width='100' height='80' rx='12' fill='line'/><rect x='0' y='0' width='100' height='80' rx='12' fill='blue'/><path d='M0 34 Q30 22 55 30 Q80 38 100 28 V68 A12 12 0 0 1 88 80 H12 A12 12 0 0 1 0 68 Z' fill='white'/><rect x='74' y='48' width='8' height='11' rx='2' fill='gold-deep'/><polygon points='78,14 94,50 62,50' fill='leaf'/><rect x='25' y='40' width='6' height='8' rx='2' fill='gold-deep'/><polygon points='28,16 39,42 17,42' fill='leaf'/></g><text x='160' y='66' font-size='18' font-weight='700' text-anchor='middle' fill='main'>往 +</text><line x1='134' y1='82' x2='184' y2='82' stroke='main' stroke-width='4' stroke-linecap='round' marker-end='arrow'/><text x='160' y='108' font-size='15' text-anchor='middle' fill='ink'>调更亮</text><g transform='translate(20 136)'><rect x='0' y='4' width='100' height='80' rx='12' fill='line'/><rect x='0' y='0' width='100' height='80' rx='12' fill='soft'/><g opacity='0.4'><rect x='0' y='0' width='100' height='80' rx='12' fill='plum'/><path d='M14 80 Q12 52 50 52 Q88 52 86 80 Z' fill='dark'/><polygon points='19,38 22,6 46,20' fill='dark'/><polygon points='81,38 78,6 54,20' fill='dark'/><ellipse cx='50' cy='41' rx='33' ry='26' fill='dark'/><ellipse cx='37' cy='39' rx='7' ry='8' fill='gold'/><ellipse cx='63' cy='39' rx='7' ry='8' fill='gold'/><ellipse cx='37' cy='39' rx='2.5' ry='6' fill='dark'/><ellipse cx='63' cy='39' rx='2.5' ry='6' fill='dark'/><ellipse cx='50' cy='51' rx='4' ry='3' fill='skin'/></g></g><g transform='translate(200 136)'><rect x='0' y='4' width='100' height='80' rx='12' fill='plum-deep'/><rect x='0' y='0' width='100' height='80' rx='12' fill='plum'/><path d='M14 80 Q12 52 50 52 Q88 52 86 80 Z' fill='dark'/><polygon points='19,38 22,6 46,20' fill='dark'/><polygon points='81,38 78,6 54,20' fill='dark'/><ellipse cx='50' cy='41' rx='33' ry='26' fill='dark'/><ellipse cx='37' cy='39' rx='7' ry='8' fill='gold'/><ellipse cx='63' cy='39' rx='7' ry='8' fill='gold'/><ellipse cx='37' cy='39' rx='2.5' ry='6' fill='dark'/><ellipse cx='63' cy='39' rx='2.5' ry='6' fill='dark'/><ellipse cx='50' cy='51' rx='4' ry='3' fill='skin'/></g><text x='160' y='164' font-size='18' font-weight='700' text-anchor='middle' fill='main'>往 -</text><line x1='134' y1='180' x2='184' y2='180' stroke='main' stroke-width='4' stroke-linecap='round' marker-end='arrow'/><text x='160' y='206' font-size='15' text-anchor='middle' fill='ink'>调更暗</text></svg>"
+            },
+            {
+              "kind": "judge",
+              "statement": "拍大片白雪，照片发灰偏暗，应该把曝光补偿往 - 调。",
+              "answer": false,
+              "explain": "应该往 + 调。相机把大片白色往中等亮度靠，才拍得发灰，要告诉它再亮一点。"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "白盘子拍成一片白，看不到花纹，该怎么办？",
+              "text": "盘子的亮部已经___，应把曝光补偿往___调，让照片变暗一点。",
+              "answers": [
+                "过曝",
+                "-"
+              ],
+              "distractors": [
+                "测光",
+                "+"
+              ],
+              "explain": "亮部一片白、没有细节就是过曝。往 - 调再重拍，让相机少收一点光，花纹才有机会留下来。"
+            },
+            {
+              "kind": "order",
+              "prompt": "用手机拍一只黑猫，按操作顺序排好",
+              "items": [
+                "点一下黑猫，让相机测光",
+                "看屏幕，发现黑猫拍得发灰偏亮",
+                "把曝光补偿往 - 调一点",
+                "确认黑猫够黑，按下快门"
+              ],
+              "explain": "先测光，相机才有估算结果；看出偏亮后再往 - 补偿，满意了才拍。"
+            }
+          ]
+        },
+        {
+          "id": "shutter-speed",
+          "name": "快门速度",
+          "type": "concept",
+          "summary": "快门开得越久进光越多，但手抖或主体移动也越容易拍糊",
+          "prereqs": [
+            "exposure-compensation"
+          ],
+          "keywords": [
+            {
+              "term": "快门速度",
+              "def": "感光的时间长短，如 1/500 秒很快，1/10 秒较慢"
+            },
+            {
+              "term": "手抖模糊",
+              "def": "快门较慢时手晃动，整张照片都发糊"
+            },
+            {
+              "term": "运动模糊",
+              "def": "快门不够快，移动的主体拖出影子"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "快门开多久",
+              "body": "按下拍照键，快门打开让光进来，再关上。[[快门速度]]就是这段感光的时间：1/500 秒很快，1/10 秒较慢。其他条件不变时，**开得越久，进光越多，照片越亮**；时间加倍，进光也加倍。",
+              "analogy": "像开水龙头接水：开得越久，接的水越多；不过水杯会满溢，照片则是亮到一片死白、丢掉细节。",
+              "figure": "<svg viewBox='0 0 320 230'><title>快门开的时间加倍，进光加倍，照片更亮</title><text x='20' y='31' font-size='16' fill='ink'>开 1 份时间</text><rect x='20' y='44' width='72' height='50' rx='12' fill='gold-deep'/><rect x='20' y='40' width='72' height='50' rx='12' fill='gold'/><text x='56' y='71' font-size='16' text-anchor='middle' fill='dark'>1 份光</text><text x='253' y='31' font-size='16' text-anchor='middle' fill='ink'>较暗</text><rect x='206' y='44' width='94' height='54' rx='12' fill='line'/><rect x='206' y='40' width='94' height='54' rx='12' fill='white'/><rect x='211' y='45' width='84' height='44' rx='10' fill='dark'/><circle cx='275' cy='58' r='7' fill='gold-deep'/><path d='M211 80 Q230 54 248 72 Q264 62 295 80 Q295 89 285 89 L221 89 Q211 89 211 80 Z' fill='leaf-deep'/><text x='20' y='125' font-size='16' fill='ink'>开 2 份时间</text><rect x='20' y='138' width='72' height='50' rx='12' fill='gold-deep'/><rect x='20' y='134' width='72' height='50' rx='12' fill='gold'/><rect x='96' y='138' width='72' height='50' rx='12' fill='gold-deep'/><rect x='96' y='134' width='72' height='50' rx='12' fill='gold'/><text x='56' y='165' font-size='16' text-anchor='middle' fill='dark'>1 份光</text><text x='132' y='165' font-size='16' text-anchor='middle' fill='dark'>1 份光</text><text x='253' y='125' font-size='16' text-anchor='middle' fill='ink'>更亮</text><rect x='206' y='138' width='94' height='54' rx='12' fill='line'/><rect x='206' y='134' width='94' height='54' rx='12' fill='white'/><rect x='211' y='139' width='84' height='44' rx='10' fill='blue'/><circle cx='275' cy='152' r='7' fill='gold'/><path d='M211 174 Q230 148 248 166 Q264 156 295 174 Q295 183 285 183 L221 183 Q211 183 211 174 Z' fill='leaf'/><line x1='20' y1='207' x2='172' y2='207' stroke='soft' stroke-width='3' stroke-linecap='round' marker-end='arrow'/><text x='188' y='213' font-size='16' fill='soft'>时间</text></svg>"
+            },
+            {
+              "kind": "judge",
+              "statement": "光圈、感光度和现场光线都不变，把快门从 1/500 秒改成 1/100 秒，照片会变亮。",
+              "answer": true,
+              "explain": "1/100 秒比 1/500 秒长，是它的 5 倍，进光更多，照片就更亮。别被分母骗了：分母越大，时间越短。"
+            },
+            {
+              "kind": "slider",
+              "prompt": "其他条件不变，快门从 1/200 秒改成 1/50 秒，进光量变成原来的几倍？",
+              "min": 1,
+              "max": 10,
+              "step": 1,
+              "unit": "倍",
+              "answer": 4,
+              "tolerance": 0,
+              "explain": "1/50 秒是 1/200 秒的 4 倍长，感光时间变成 4 倍，进光量也变成 4 倍。"
+            },
+            {
+              "kind": "card",
+              "title": "两种糊，原因不同",
+              "body": "快门开着时，任何晃动都会被记下来。手在晃，整张都发糊，叫[[手抖模糊]]；手很稳但主体在动，主体拖出影子，静止的背景仍清楚，叫[[运动模糊]]。**先看背景糊不糊**，就能初步分辨。",
+              "analogy": "像用笔描画：纸被晃动，整幅都花；只有一个小人在跑，就只有小人被描花。",
+              "figure": "<svg viewBox='0 0 320 204'><title>背景也糊是手抖，只有主体糊是主体在动</title><text x='85' y='32' font-size='17' text-anchor='middle' fill='ink'>手抖模糊</text><text x='235' y='32' font-size='17' text-anchor='middle' fill='ink'>运动模糊</text><rect x='16' y='48' width='138' height='116' rx='14' fill='blue-deep'/><rect x='16' y='44' width='138' height='116' rx='14' fill='blue-bg'/><rect x='16' y='141' width='138' height='12' fill='leaf-deep' opacity='0.35'/><path d='M16 148 L154 148 L154 146 Q154 160 140 160 L30 160 Q16 160 16 146 Z' fill='leaf-deep' opacity='0.6'/><g opacity='0.3' transform='translate(-8 -5)'><rect x='45' y='100' width='10' height='48' rx='4' fill='gold-deep'/><circle cx='50' cy='88' r='21' fill='leaf'/></g><g opacity='0.3' transform='translate(8 5)'><rect x='45' y='100' width='10' height='43' rx='4' fill='gold-deep'/><circle cx='50' cy='88' r='21' fill='leaf'/></g><g opacity='0.45'><rect x='45' y='100' width='10' height='48' rx='4' fill='gold-deep'/><circle cx='50' cy='88' r='21' fill='leaf'/></g><g opacity='0.3' transform='translate(104 119)' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M5 -20 L-7 -14 L-9 -4' stroke='skin-deep' stroke-width='5'/><path d='M0 0 L-5 13 L-18 15 M0 0 L13 6 L11 20 L17 20' stroke='blue' stroke-width='7'/><path d='M0 0 L5 -20' stroke='main' stroke-width='14'/><path d='M5 -20 L15 -12 L23 -18' stroke='skin' stroke-width='5'/><circle cx='8' cy='-35' r='9' fill='skin'/></g><g opacity='0.3' transform='translate(120 129)' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M5 -20 L-7 -14 L-9 -4' stroke='skin-deep' stroke-width='5'/><path d='M0 0 L-5 13 L-18 15 M0 0 L13 6 L11 20 L17 20' stroke='blue' stroke-width='7'/><path d='M0 0 L5 -20' stroke='main' stroke-width='14'/><path d='M5 -20 L15 -12 L23 -18' stroke='skin' stroke-width='5'/><circle cx='8' cy='-35' r='9' fill='skin'/></g><g opacity='0.45' transform='translate(112 124)' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M5 -20 L-7 -14 L-9 -4' stroke='skin-deep' stroke-width='5'/><path d='M0 0 L-5 13 L-18 15 M0 0 L13 6 L11 20 L17 20' stroke='blue' stroke-width='7'/><path d='M0 0 L5 -20' stroke='main' stroke-width='14'/><path d='M5 -20 L15 -12 L23 -18' stroke='skin' stroke-width='5'/><circle cx='8' cy='-35' r='9' fill='skin'/></g><rect x='166' y='48' width='138' height='116' rx='14' fill='blue-deep'/><rect x='166' y='44' width='138' height='116' rx='14' fill='blue-bg'/><path d='M166 148 L304 148 L304 146 Q304 160 290 160 L180 160 Q166 160 166 146 Z' fill='leaf-deep'/><rect x='191' y='100' width='10' height='48' rx='4' fill='gold-deep'/><circle cx='196' cy='88' r='21' fill='leaf'/><g opacity='0.2' transform='translate(240 124)' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M0 0 L-5 13 L-18 15 M0 0 L13 6 L11 20 L17 20' stroke='blue' stroke-width='7'/><path d='M0 0 L5 -20' stroke='main' stroke-width='14'/><circle cx='8' cy='-35' r='9' fill='skin'/></g><g opacity='0.3' transform='translate(251 124)' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M0 0 L-5 13 L-18 15 M0 0 L13 6 L11 20 L17 20' stroke='blue' stroke-width='7'/><path d='M0 0 L5 -20' stroke='main' stroke-width='14'/><circle cx='8' cy='-35' r='9' fill='skin'/></g><g opacity='0.6' transform='translate(262 124)' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M5 -20 L-7 -14 L-9 -4' stroke='skin-deep' stroke-width='5'/><path d='M0 0 L-5 13 L-18 15 M0 0 L13 6 L11 20 L17 20' stroke='blue' stroke-width='7'/><path d='M0 0 L5 -20' stroke='main' stroke-width='14'/><path d='M5 -20 L15 -12 L23 -18' stroke='skin' stroke-width='5'/><circle cx='8' cy='-35' r='9' fill='skin'/></g><text x='85' y='187' font-size='16' text-anchor='middle' fill='main'>整张都发糊</text><text x='235' y='187' font-size='16' text-anchor='middle' fill='main'>背景仍清楚</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "把拍摄情况和最可能的结果配对。",
+              "pairs": [
+                {
+                  "left": "慢快门，手晃，景物静止",
+                  "right": "整张照片都发糊"
+                },
+                {
+                  "left": "慢快门，手机固定，人跑过",
+                  "right": "人拖影，背景清楚"
+                },
+                {
+                  "left": "快门很快，光线却很暗",
+                  "right": "画面清楚但偏暗"
+                }
+              ],
+              "explain": "手晃影响整个画面，主体移动只影响主体；快门很快能减少模糊，但进光少，暗处容易拍得偏暗。"
+            },
+            {
+              "kind": "card",
+              "title": "糊了怎么救",
+              "body": "手抖模糊：把手机架稳或靠墙，也可以调快快门。[[运动模糊]]：架稳没用，因为动的是主体，要**调快快门**。代价是进光变少，可以到更亮的地方拍，或调高感光度，但噪点可能增多。",
+              "analogy": "像抄写飞快翻过的字幕：桌子再稳也没用，得看得够快才行。",
+              "figure": "<svg viewBox='0 0 320 222'><title>主体在动时，光架稳没用，要调快快门</title><text x='85' y='29' font-size='16' text-anchor='middle' fill='ink'>只架稳</text><text x='235' y='29' font-size='16' text-anchor='middle' fill='ink'>架稳+调快快门</text><path d='M85 134 L50 182 M85 134 L85 182 M85 134 L120 182' fill='none' stroke='plum' stroke-width='6' stroke-linecap='round'/><rect x='73' y='118' width='24' height='20' rx='10' fill='plum'/><rect x='16' y='44' width='138' height='82' rx='14' fill='plum-deep'/><rect x='16' y='40' width='138' height='82' rx='14' fill='plum'/><rect x='24' y='48' width='122' height='66' rx='10' fill='blue-bg'/><path d='M24 107 L146 107 Q145 114 136 114 L34 114 Q25 114 24 107 Z' fill='leaf'/><g opacity='0.2' transform='translate(62 87) scale(0.85)' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M0 0 L-5 13 L-18 15 M0 0 L13 6 L11 20 L17 20' stroke='blue' stroke-width='7'/><path d='M0 0 L5 -20' stroke='main' stroke-width='14'/><circle cx='8' cy='-35' r='9' fill='skin'/></g><g opacity='0.3' transform='translate(74 87) scale(0.85)' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M0 0 L-5 13 L-18 15 M0 0 L13 6 L11 20 L17 20' stroke='blue' stroke-width='7'/><path d='M0 0 L5 -20' stroke='main' stroke-width='14'/><circle cx='8' cy='-35' r='9' fill='skin'/></g><g opacity='0.55' transform='translate(86 87) scale(0.85)' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M5 -20 L-7 -14 L-9 -4' stroke='skin-deep' stroke-width='5'/><path d='M0 0 L-5 13 L-18 15 M0 0 L13 6 L11 20 L17 20' stroke='blue' stroke-width='7'/><path d='M0 0 L5 -20' stroke='main' stroke-width='14'/><path d='M5 -20 L15 -12 L23 -18' stroke='skin' stroke-width='5'/><circle cx='8' cy='-35' r='9' fill='skin'/></g><path d='M235 134 L200 182 M235 134 L235 182 M235 134 L270 182' fill='none' stroke='plum' stroke-width='6' stroke-linecap='round'/><rect x='223' y='118' width='24' height='20' rx='10' fill='plum'/><rect x='166' y='44' width='138' height='82' rx='14' fill='plum-deep'/><rect x='166' y='40' width='138' height='82' rx='14' fill='plum'/><rect x='174' y='48' width='122' height='66' rx='10' fill='blue-bg'/><path d='M174 107 L296 107 Q295 114 286 114 L184 114 Q175 114 174 107 Z' fill='leaf'/><g transform='translate(233 87) scale(0.85)' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M5 -20 L-7 -14 L-9 -4' stroke='skin-deep' stroke-width='5'/><path d='M0 0 L-5 13 L-18 15 M0 0 L13 6 L11 20 L17 20' stroke='blue' stroke-width='7'/><path d='M0 0 L5 -20' stroke='main' stroke-width='14'/><path d='M5 -20 L15 -12 L23 -18' stroke='skin' stroke-width='5'/><circle cx='8' cy='-35' r='9' fill='skin'/></g><text x='85' y='206' font-size='16' text-anchor='middle' fill='main'>主体还是糊</text><text x='235' y='206' font-size='16' text-anchor='middle' fill='main'>主体清楚</text></svg>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "傍晚拍孩子跑步，背景清楚，孩子却拖着影子。最该先做什么？",
+              "options": [
+                "把手机架在三脚架上",
+                "把快门速度调快一些",
+                "把快门速度调慢一些",
+                "拍完后把照片调亮些"
+              ],
+              "answer": 1,
+              "explain": "背景清楚说明手基本稳，问题在孩子移动，要用更快的快门。三脚架只能防相机晃动，定不住跑动的孩子。"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "总结调快快门的好处和代价",
+              "text": "调快快门，移动的主体更容易拍得___，但进光会变___，照片可能偏___。",
+              "answers": [
+                "清楚",
+                "少",
+                "暗"
+              ],
+              "distractors": [
+                "模糊",
+                "多",
+                "亮"
+              ],
+              "explain": "感光时间变短，主体在这段时间里移动得少，所以更清楚；同时进光变少，其他条件不变时照片就偏暗。"
+            }
+          ]
+        },
+        {
+          "id": "depth-of-field",
+          "name": "光圈与景深",
+          "type": "concept",
+          "summary": "光圈越大、离主体越近、焦距越长，清晰范围越浅，背景越虚",
+          "prereqs": [
+            "exposure-compensation"
+          ],
+          "keywords": [
+            {
+              "term": "光圈",
+              "def": "镜头进光的孔，f 后面的数字越小，孔越大"
+            },
+            {
+              "term": "景深",
+              "def": "画面中前后看起来清晰的那段范围"
+            },
+            {
+              "term": "焦距",
+              "def": "决定镜头拍得广还是拍得远，数字越大视野越窄"
+            },
+            {
+              "term": "人像模式",
+              "def": "手机常用算法模拟背景虚化的拍照模式"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "光圈：镜头进光的孔",
+              "body": "[[光圈]]是镜头里进光的孔，大小用 f 后面的数字表示。**数字越小，孔越大**：f/1.8 的孔比 f/8 大得多。孔大，进光就多；同时画面中前后看起来清晰的那段范围会变短，这段范围叫[[景深]]。景深浅，背景就容易虚。",
+              "analogy": "光圈像眼睛的瞳孔，能放大缩小来控制进光；不过瞳孔是自动变的，相机光圈可以由你来定。",
+              "figure": "<svg viewBox='0 0 320 236'><title>f 后的数字越小，孔越大，清晰范围越短</title><circle cx='84' cy='88' r='62' fill='blue-deep'/><circle cx='84' cy='84' r='62' fill='blue'/><circle cx='84' cy='84' r='50' fill='dark'/><g stroke='white' stroke-width='2' stroke-linecap='round'><line x1='124' y1='84' x2='129.3' y2='105.1'/><line x1='104' y1='118.6' x2='88.4' y2='133.8'/><line x1='64' y1='118.6' x2='43' y2='112.7'/><line x1='44' y1='84' x2='38.7' y2='62.9'/><line x1='64' y1='49.4' x2='79.6' y2='34.2'/><line x1='104' y1='49.4' x2='125' y2='55.3'/></g><circle cx='84' cy='84' r='40' fill='gold'/><circle cx='236' cy='88' r='62' fill='blue-deep'/><circle cx='236' cy='84' r='62' fill='blue'/><circle cx='236' cy='84' r='50' fill='dark'/><g stroke='white' stroke-width='2' stroke-linecap='round'><line x1='245' y1='84' x2='268.1' y2='122.3'/><line x1='240.5' y1='91.8' x2='218.9' y2='131'/><line x1='231.5' y1='91.8' x2='186.8' y2='92.7'/><line x1='227' y1='84' x2='203.9' y2='45.7'/><line x1='231.5' y1='76.2' x2='253.1' y2='37'/><line x1='240.5' y1='76.2' x2='285.2' y2='75.3'/></g><circle cx='236' cy='84' r='9' fill='gold'/><text x='84' y='172' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>f/1.8 孔大</text><text x='236' y='172' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>f/8 孔小</text><rect x='22' y='182' width='124' height='16' rx='8' fill='line'/><rect x='70' y='182' width='28' height='16' rx='8' fill='main'/><rect x='174' y='182' width='124' height='16' rx='8' fill='line'/><rect x='182' y='182' width='108' height='16' rx='8' fill='main'/><text x='84' y='218' font-size='14' text-anchor='middle' fill='main'>清晰范围短</text><text x='236' y='218' font-size='14' text-anchor='middle' fill='main'>清晰范围长</text></svg>"
+            },
+            {
+              "kind": "judge",
+              "statement": "同一支镜头，从 f/2.8 调到 f/8，进光的孔变大了。",
+              "answer": false,
+              "explain": "f 后面的数字越大，孔越小。f/8 的孔比 f/2.8 小，进光也更少。"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "说清光圈怎样影响背景",
+              "text": "想让背景更虚，可以把 f 后面的数字调___，这时光圈变___，景深变___。",
+              "answers": [
+                "小",
+                "大",
+                "浅"
+              ],
+              "distractors": [
+                "深",
+                "不变"
+              ],
+              "explain": "f 数字小代表孔大，孔大则清晰范围短，也就是景深浅，背景更容易虚。"
+            },
+            {
+              "kind": "card",
+              "title": "另外两个开关：距离和焦距",
+              "body": "光圈不变，也能改变[[景深]]。一是**离主体更近**，清晰范围会变浅；二是站在原地换更长的[[焦距]]，比如从 35mm 换到 85mm，视野变窄，景深也变浅。另外，让主体离背景远一些，背景会显得更虚。",
+              "analogy": "把手指举到眼前盯着看，远处就模糊了；手指伸远些，远处会清楚一点。人眼会不断自动对焦，和拍照不完全一样。",
+              "figure": "<svg viewBox='0 0 320 240'><title>离主体更近或换更长焦距，清晰范围都会变浅</title><g transform='translate(0 70)'><rect x='16' y='0' width='288' height='8' rx='4' fill='line'/><rect x='150' y='-54' width='120' height='54' rx='10' fill='leaf-bg'/><rect x='150' y='0' width='120' height='8' rx='4' fill='leaf'/><path d='M40 -12 L30 0 M40 -12 L50 0' stroke='soft' stroke-width='3' stroke-linecap='round' fill='none'/><rect x='54' y='-28' width='12' height='14' rx='3' fill='blue-deep'/><rect x='24' y='-30' width='32' height='20' rx='6' fill='blue-deep'/><rect x='24' y='-34' width='32' height='20' rx='6' fill='blue'/><path d='M181 0 V-19 Q181 -29 190 -29 Q199 -29 199 -19 V0 Z' fill='plum'/><circle cx='190' cy='-38' r='9' fill='skin'/><path d='M181 -38 Q181 -49 190 -49 Q199 -49 199 -38 Q190 -45 181 -38 Z' fill='dark'/><text x='16' y='-42' font-size='14' fill='ink'>原来 35mm</text><text x='208' y='-20' font-size='14' fill='ink'>清晰范围</text></g><g transform='translate(0 145)'><rect x='16' y='0' width='288' height='8' rx='4' fill='line'/><rect x='179' y='-54' width='30' height='54' rx='10' fill='leaf-bg'/><rect x='179' y='0' width='30' height='8' rx='4' fill='leaf'/><path d='M102 -12 L92 0 M102 -12 L112 0' stroke='soft' stroke-width='3' stroke-linecap='round' fill='none'/><rect x='116' y='-28' width='12' height='14' rx='3' fill='blue-deep'/><rect x='86' y='-30' width='32' height='20' rx='6' fill='blue-deep'/><rect x='86' y='-34' width='32' height='20' rx='6' fill='blue'/><line x1='34' y1='-20' x2='74' y2='-20' stroke='main' stroke-width='4' marker-end='arrow'/><path d='M181 0 V-19 Q181 -29 190 -29 Q199 -29 199 -19 V0 Z' fill='plum'/><circle cx='190' cy='-38' r='9' fill='skin'/><path d='M181 -38 Q181 -49 190 -49 Q199 -49 199 -38 Q190 -45 181 -38 Z' fill='dark'/><text x='16' y='-42' font-size='14' fill='ink'>离主体更近</text><text x='220' y='-20' font-size='16' font-weight='700' fill='leaf'>变浅</text></g><g transform='translate(0 220)'><rect x='16' y='0' width='288' height='8' rx='4' fill='line'/><rect x='180' y='-54' width='20' height='54' rx='10' fill='leaf-bg'/><rect x='180' y='0' width='20' height='8' rx='4' fill='leaf'/><path d='M40 -12 L30 0 M40 -12 L50 0' stroke='soft' stroke-width='3' stroke-linecap='round' fill='none'/><rect x='52' y='-31' width='32' height='16' rx='4' fill='main'/><rect x='24' y='-30' width='32' height='20' rx='6' fill='blue-deep'/><rect x='24' y='-34' width='32' height='20' rx='6' fill='blue'/><path d='M181 0 V-19 Q181 -29 190 -29 Q199 -29 199 -19 V0 Z' fill='plum'/><circle cx='190' cy='-38' r='9' fill='skin'/><path d='M181 -38 Q181 -49 190 -49 Q199 -49 199 -38 Q190 -45 181 -38 Z' fill='dark'/><text x='16' y='-42' font-size='14' fill='ink'>换成 85mm</text><text x='220' y='-20' font-size='16' font-weight='700' fill='leaf'>变浅</text></g></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "其他条件不变，把每个操作和它的直接效果连起来",
+              "pairs": [
+                {
+                  "left": "f/2 调到 f/11",
+                  "right": "孔变小，景深变深"
+                },
+                {
+                  "left": "相机靠近主体",
+                  "right": "对焦距离变短，景深变浅"
+                },
+                {
+                  "left": "原地换长焦距",
+                  "right": "视野变窄，景深变浅"
+                },
+                {
+                  "left": "主体远离背景",
+                  "right": "主体照清，背景更虚"
+                }
+              ],
+              "explain": "光圈、拍摄距离和焦距都会改变景深；拉开主体与背景的距离，则是让背景落在清晰范围外更远处。"
+            },
+            {
+              "kind": "choice",
+              "prompt": "用相机给朋友拍半身照，朋友紧贴着一面花墙，光圈已开到最大，花墙还是很清楚。想让花墙更虚，先试哪一招最有效？",
+              "options": [
+                "请朋友往前走，离花墙远一些",
+                "把光圈从 f/2.8 调到 f/11",
+                "相机往后退，离朋友更远一些",
+                "原地换成更短的焦距来拍"
+              ],
+              "answer": 0,
+              "explain": "人贴着墙时，墙几乎也在清晰范围里，拉开人与墙的距离才容易虚。另外三招都会让景深变深，花墙更清楚。"
+            },
+            {
+              "kind": "card",
+              "title": "手机怎么虚化背景",
+              "body": "手机镜头的实际[[焦距]]很短，所以拍稍远的人时，背景往往都清楚。[[人像模式]]常用算法认出主体，再把背景处理模糊，头发丝、眼镜边缘有时会出错。不过手机贴近拍小物件时，也能拍出真实的光学虚化。",
+              "analogy": "人像模式像先沿着人剪下轮廓，再把背景抹糊；实际算法更精细，常会按远近调整模糊程度。",
+              "figure": "<svg viewBox='0 0 320 230'><title>人像模式先认出人，再把背景处理模糊</title><rect x='20' y='18' width='130' height='174' rx='18' fill='soft'/><rect x='20' y='14' width='130' height='174' rx='18' fill='dark'/><rect x='28' y='24' width='114' height='154' rx='10' fill='blue-bg'/><circle cx='122' cy='44' r='10' fill='gold'/><rect x='40' y='90' width='8' height='56' rx='2' fill='gold-deep'/><circle cx='44' cy='82' r='15' fill='leaf'/><rect x='115' y='90' width='23' height='56' rx='2' fill='blue'/><polygon points='111,92 126,72 141,92' fill='main'/><rect x='122' y='100' width='9' height='10' rx='2' fill='white'/><rect x='122' y='118' width='9' height='10' rx='2' fill='white'/><rect x='28' y='144' width='114' height='34' rx='10' fill='leaf-bg'/><rect x='77' y='112' width='16' height='32' rx='6' fill='skin-deep'/><path d='M45 178 V164 Q45 140 72 138 Q85 148 98 138 Q125 140 125 164 V178 Z' fill='plum'/><ellipse cx='85' cy='98' rx='22' ry='25' fill='skin'/><path d='M61 104 Q57 70 85 70 Q113 70 109 104 Q104 88 85 88 Q66 88 61 104 Z' fill='dark'/><path d='M98 77 Q106 75 111 68' stroke='dark' stroke-width='3' stroke-linecap='round' fill='none'/><circle cx='77' cy='100' r='2.5' fill='dark'/><circle cx='93' cy='100' r='2.5' fill='dark'/><path d='M78 110 Q85 116 92 110' stroke='dark' stroke-width='3' stroke-linecap='round' fill='none'/><rect x='170' y='18' width='130' height='174' rx='18' fill='soft'/><rect x='170' y='14' width='130' height='174' rx='18' fill='dark'/><rect x='178' y='24' width='114' height='154' rx='10' fill='blue-bg'/><circle cx='275' cy='44' r='14' fill='gold' opacity='0.25'/><circle cx='275' cy='44' r='9' fill='gold' opacity='0.3'/><ellipse cx='197' cy='98' rx='18' ry='32' fill='leaf' opacity='0.2'/><ellipse cx='197' cy='90' rx='13' ry='20' fill='leaf' opacity='0.25'/><ellipse cx='275' cy='114' rx='16' ry='36' fill='blue' opacity='0.2'/><ellipse cx='276' cy='106' rx='11' ry='24' fill='main' opacity='0.2'/><rect x='178' y='144' width='114' height='34' rx='10' fill='leaf-bg'/><rect x='227' y='112' width='16' height='32' rx='6' fill='skin-deep'/><path d='M195 178 V164 Q195 140 222 138 Q235 148 248 138 Q275 140 275 164 V178 Z' fill='plum'/><ellipse cx='235' cy='98' rx='22' ry='25' fill='skin'/><path d='M211 104 Q207 70 235 70 Q263 70 259 104 Q254 88 235 88 Q216 88 211 104 Z' fill='dark'/><circle cx='227' cy='100' r='2.5' fill='dark'/><circle cx='243' cy='100' r='2.5' fill='dark'/><path d='M228 110 Q235 116 242 110' stroke='dark' stroke-width='3' stroke-linecap='round' fill='none'/><path d='M190 176 V164 Q190 136 220 133 Q206 120 206 100 Q204 65 235 65 Q266 65 264 100 Q264 120 250 133 Q280 136 280 164 V176' stroke='main' stroke-width='3' stroke-dasharray='6 5' stroke-linecap='round' fill='none'/><path d='M248 77 Q256 75 261 68' stroke='dark' stroke-width='3' stroke-linecap='round' fill='none' opacity='0.45'/><circle cx='257' cy='73' r='11' fill='none' stroke='gold' stroke-width='4'/><line x1='244' y1='50' x2='250' y2='61' stroke='ink' stroke-width='2' stroke-linecap='round'/><text x='184' y='45' font-size='14' fill='ink'>发丝易出错</text><text x='85' y='213' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>背景清楚</text><text x='235' y='213' font-size='16' font-weight='700' text-anchor='middle' fill='main'>人像模式</text></svg>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "用手机人像模式拍朋友，背景虚了，但几缕飘起的头发也跟着糊了，边缘不自然。最可能的原因是什么？",
+              "options": [
+                "算法没有准确分清头发和背景",
+                "手机光圈太小，头发进光不够",
+                "手机焦距太长，头发超出视野",
+                "背景离得太远，影响头发对焦"
+              ],
+              "answer": 0,
+              "explain": "人像模式常靠算法区分主体和背景，细碎的发丝很难分准，容易被当成背景一起模糊。"
+            }
+          ]
+        },
+        {
+          "id": "iso-tradeoff",
+          "name": "ISO 与取舍",
+          "type": "concept",
+          "summary": "ISO 调高照片会变亮但噪点更明显，要和快门、光圈搭配取舍",
+          "prereqs": [
+            "shutter-speed",
+            "depth-of-field"
+          ],
+          "keywords": [
+            {
+              "term": "ISO",
+              "def": "相机把画面提亮的程度，数字越大照片越亮"
+            },
+            {
+              "term": "噪点",
+              "def": "照片上的细小颗粒和杂色，暗处最明显"
+            },
+            {
+              "term": "曝光三角",
+              "def": "光圈、快门、ISO 共同影响明暗，改一个常要调另一个"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "ISO：把画面提亮",
+              "body": "光圈和快门决定进来多少光，[[ISO]] 决定相机把画面提亮多少。其他设置不变时，ISO 数字翻一倍，照片大约亮一档：从 100 到 200 是一档，从 200 到 400 又是一档。手机的专业模式里通常也能调它。",
+              "analogy": "ISO 像手机的音量键：录音本身没变，只是放得更响。不过音量可以听完再调，ISO 通常在拍摄时就要定好。",
+              "figure": "<svg viewBox='0 0 320 212'><title>ISO 数字每翻一倍，照片大约亮一档</title><g transform='translate(14 44)'><rect x='0' y='4' width='84' height='100' rx='14' fill='line'/><rect x='0' y='0' width='84' height='100' rx='14' fill='white'/><rect x='6' y='6' width='72' height='88' rx='10' fill='dark'/><circle cx='58' cy='28' r='10' fill='gold-deep'/><rect x='25' y='48' width='6' height='22' fill='blue-deep'/><circle cx='28' cy='42' r='13' fill='blue-deep'/><path d='M6 66 C20 52 34 54 46 64 C56 71 68 62 78 58 V84 Q78 94 68 94 H16 Q6 94 6 84 Z' fill='blue-deep'/></g><g transform='translate(118 44)'><rect x='0' y='4' width='84' height='100' rx='14' fill='line'/><rect x='0' y='0' width='84' height='100' rx='14' fill='white'/><rect x='6' y='6' width='72' height='88' rx='10' fill='blue-deep'/><circle cx='58' cy='28' r='10' fill='gold-deep'/><rect x='25' y='48' width='6' height='22' fill='leaf-deep'/><circle cx='28' cy='42' r='13' fill='leaf-deep'/><path d='M6 66 C20 52 34 54 46 64 C56 71 68 62 78 58 V84 Q78 94 68 94 H16 Q6 94 6 84 Z' fill='leaf-deep'/></g><g transform='translate(222 44)'><rect x='0' y='4' width='84' height='100' rx='14' fill='line'/><rect x='0' y='0' width='84' height='100' rx='14' fill='white'/><rect x='6' y='6' width='72' height='88' rx='10' fill='blue'/><circle cx='58' cy='28' r='10' fill='gold'/><rect x='25' y='48' width='6' height='22' fill='leaf'/><circle cx='28' cy='42' r='13' fill='leaf'/><path d='M6 66 C20 52 34 54 46 64 C56 71 68 62 78 58 V84 Q78 94 68 94 H16 Q6 94 6 84 Z' fill='leaf'/></g><text x='56' y='32' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>ISO 100</text><text x='160' y='32' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>ISO 200</text><text x='264' y='32' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>ISO 400</text><line x1='62' y1='166' x2='152' y2='166' stroke='ink' stroke-width='3' stroke-linecap='round' marker-end='arrow'/><line x1='168' y1='166' x2='258' y2='166' stroke='ink' stroke-width='3' stroke-linecap='round' marker-end='arrow'/><text x='108' y='194' font-size='16' text-anchor='middle' fill='ink'>亮一档</text><text x='212' y='194' font-size='16' text-anchor='middle' fill='ink'>亮一档</text></svg>"
+            },
+            {
+              "kind": "slider",
+              "prompt": "光圈和快门都不变，ISO 100 拍出来偏暗。想让照片亮两档，ISO 应调到多少？",
+              "min": 100,
+              "max": 1600,
+              "step": 100,
+              "unit": "",
+              "answer": 400,
+              "tolerance": 0,
+              "explain": "每亮一档，ISO 翻一倍：100 → 200 → 400，翻两次就是 400。"
+            },
+            {
+              "kind": "card",
+              "title": "提亮的代价：噪点",
+              "body": "光线少时，画面里本来就带着杂乱的颗粒。调高 ISO 会把画面和颗粒一起提亮，于是 [[噪点]] 更显眼，暗处尤其明显。所以光线充足时，先用较低的 ISO；光线不够时，再按需要往上加。",
+              "analogy": "像把一段很轻的录音放大：人声响了，底下的沙沙声也跟着响了。",
+              "figure": "<svg viewBox='0 0 320 214'><title>调高 ISO，画面和颗粒一起变亮，暗处噪点更显眼</title><g transform='translate(14 42)'><rect x='0' y='4' width='138' height='126' rx='16' fill='line'/><rect x='0' y='0' width='138' height='126' rx='16' fill='white'/><rect x='8' y='8' width='122' height='110' rx='10' fill='dark'/><circle cx='104' cy='34' r='12' fill='gold-deep'/><path d='M30 118 V74 L62 48 L94 74 V118 Z' fill='blue-deep' stroke='blue-deep' stroke-width='4' stroke-linejoin='round'/><rect x='52' y='78' width='20' height='20' rx='4' fill='gold-deep'/><g fill='blue-deep'><circle cx='20' cy='22' r='1.5'/><circle cx='36' cy='32' r='1.5'/><circle cx='50' cy='18' r='1.5'/><circle cx='66' cy='30' r='1.5'/><circle cx='80' cy='18' r='1.5'/><circle cx='22' cy='46' r='1.5'/><circle cx='40' cy='50' r='1.5'/><circle cx='84' cy='48' r='1.5'/><circle cx='104' cy='58' r='1.5'/><circle cx='120' cy='66' r='1.5'/><circle cx='18' cy='68' r='1.5'/><circle cx='108' cy='82' r='1.5'/><circle cx='20' cy='92' r='1.5'/><circle cx='120' cy='96' r='1.5'/><circle cx='106' cy='108' r='1.5'/></g></g><g transform='translate(168 42)'><rect x='0' y='4' width='138' height='126' rx='16' fill='line'/><rect x='0' y='0' width='138' height='126' rx='16' fill='white'/><rect x='8' y='8' width='122' height='110' rx='10' fill='blue-deep'/><circle cx='104' cy='34' r='12' fill='gold'/><path d='M30 118 V74 L62 48 L94 74 V118 Z' fill='blue' stroke='blue' stroke-width='4' stroke-linejoin='round'/><rect x='52' y='78' width='20' height='20' rx='4' fill='gold'/><g fill='white'><circle cx='20' cy='22' r='2.8'/><circle cx='50' cy='18' r='2.8'/><circle cx='80' cy='18' r='2.8'/><circle cx='40' cy='50' r='2.8'/><circle cx='104' cy='58' r='2.8'/><circle cx='18' cy='68' r='2.8'/><circle cx='120' cy='96' r='2.8'/><circle cx='42' cy='82' r='2'/><circle cx='82' cy='106' r='2'/></g><g fill='gold'><circle cx='36' cy='32' r='2.8'/><circle cx='84' cy='48' r='2.8'/><circle cx='108' cy='82' r='2.8'/><circle cx='20' cy='92' r='2.8'/></g><g fill='leaf'><circle cx='66' cy='30' r='2.8'/><circle cx='22' cy='46' r='2.8'/><circle cx='120' cy='66' r='2.8'/><circle cx='106' cy='108' r='2.8'/></g></g><text x='83' y='30' font-size='17' font-weight='700' text-anchor='middle' fill='ink'>低 ISO</text><text x='237' y='30' font-size='17' font-weight='700' text-anchor='middle' fill='ink'>高 ISO</text><text x='83' y='196' font-size='16' text-anchor='middle' fill='ink'>颗粒不显眼</text><text x='237' y='196' font-size='16' text-anchor='middle' fill='ink'>噪点更显眼</text></svg>"
+            },
+            {
+              "kind": "judge",
+              "statement": "在昏暗的房间里，光圈和快门不变，把 ISO 从 200 调到 3200，照片会更亮，也会更干净细腻。",
+              "answer": false,
+              "explain": "照片确实会更亮，但进来的光并没有增加，噪点会随画面一起被提亮，看起来更粗糙。"
+            },
+            {
+              "kind": "card",
+              "title": "三个设置，互相补位",
+              "body": "光圈、快门、ISO 组成 [[曝光三角]]，改了一个，常要用另一个补回亮度。各有代价：光圈开大，景深变浅；快门放慢，容易拍糊；ISO 调高，噪点变多。实用的思路是：先保住这张照片最重要的效果，再让 ISO 补足亮度。",
+              "analogy": "像三个人凑一笔钱：一个人少出，另外的人就得多出，总数才够。",
+              "figure": "<svg viewBox='0 0 320 240'><title>三个设置都能补亮度，但各有各的代价</title><path d='M160 50 L258 152 H62 Z' fill='main-bg' stroke='main' stroke-width='5' stroke-linejoin='round'/><circle cx='160' cy='109' r='8' fill='gold'/><g stroke='gold' stroke-width='3' stroke-linecap='round'><line x1='160' y1='97' x2='160' y2='95'/><line x1='160' y1='121' x2='160' y2='123'/><line x1='148' y1='109' x2='146' y2='109'/><line x1='172' y1='109' x2='174' y2='109'/><line x1='151.5' y1='100.5' x2='150' y2='99'/><line x1='168.5' y1='100.5' x2='170' y2='99'/><line x1='151.5' y1='117.5' x2='150' y2='119'/><line x1='168.5' y1='117.5' x2='170' y2='119'/></g><text x='160' y='142' font-size='15' font-weight='700' text-anchor='middle' fill='ink'>亮度</text><g transform='translate(160 48)'><circle cx='0' cy='4' r='32' fill='blue-deep'/><circle cx='0' cy='0' r='32' fill='blue'/><circle cx='-18' cy='-10' r='9' fill='leaf'/><circle cx='17' cy='-14' r='8' fill='leaf'/><circle cx='-3' cy='-23' r='6' fill='leaf'/><circle cx='22' cy='4' r='7' fill='leaf'/><circle cx='-23' cy='8' r='6' fill='leaf'/><path d='M-15 21 C-15 7 -8 4 0 4 C8 4 15 7 15 21 Z' fill='gold' stroke='gold' stroke-width='2' stroke-linejoin='round'/><circle cx='0' cy='-7' r='9' fill='gold'/></g><g transform='translate(62 152)'><circle cx='0' cy='4' r='32' fill='blue-deep'/><circle cx='0' cy='0' r='32' fill='blue'/><g transform='translate(-7 0)' fill='blue-deep'><path d='M-15 20 C-15 7 -8 4 0 4 C8 4 15 7 15 20 Z'/><circle cx='0' cy='-7' r='9'/></g><g fill='gold-deep'><path d='M-15 20 C-15 7 -8 4 0 4 C8 4 15 7 15 20 Z'/><circle cx='0' cy='-7' r='9'/></g><g transform='translate(7 0)' fill='gold'><path d='M-15 20 C-15 7 -8 4 0 4 C8 4 15 7 15 20 Z'/><circle cx='0' cy='-7' r='9'/></g></g><g transform='translate(258 152)'><circle cx='0' cy='4' r='32' fill='blue-deep'/><circle cx='0' cy='0' r='32' fill='blue'/><path d='M-15 21 C-15 7 -8 4 0 4 C8 4 15 7 15 21 Z' fill='gold' stroke='gold' stroke-width='2' stroke-linejoin='round'/><circle cx='0' cy='-7' r='9' fill='gold'/><g fill='white'><circle cx='-22' cy='-8' r='2.2'/><circle cx='-14' cy='-20' r='2.2'/><circle cx='-3' cy='-25' r='2.2'/><circle cx='9' cy='-22' r='2.2'/><circle cx='20' cy='-15' r='2.2'/><circle cx='16' cy='-4' r='2.2'/><circle cx='26' cy='-3' r='2.2'/><circle cx='22' cy='9' r='2.2'/><circle cx='-15' cy='0' r='2.2'/><circle cx='-25' cy='6' r='2.2'/></g><g fill='dark'><circle cx='-4' cy='-10' r='1.6'/><circle cx='4' cy='-4' r='1.6'/><circle cx='-8' cy='13' r='1.6'/><circle cx='1' cy='10' r='1.6'/><circle cx='8' cy='16' r='1.6'/></g></g><text x='204' y='42' font-size='16' font-weight='700' fill='ink'>光圈开大</text><text x='204' y='63' font-size='15' fill='ink'>景深变浅</text><text x='62' y='206' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>快门放慢</text><text x='62' y='225' font-size='15' text-anchor='middle' fill='ink'>容易拍糊</text><text x='258' y='206' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>ISO 调高</text><text x='258' y='225' font-size='15' text-anchor='middle' fill='ink'>噪点变多</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "把每个调整和它带来的代价连起来",
+              "pairs": [
+                {
+                  "left": "光圈开大",
+                  "right": "清晰范围变浅"
+                },
+                {
+                  "left": "快门放慢",
+                  "right": "画面容易拍糊"
+                },
+                {
+                  "left": "ISO 调高",
+                  "right": "噪点更明显"
+                }
+              ],
+              "explain": "三种办法都能让照片变亮，但代价不同，取舍就是选一个你最能接受的代价。"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "快门变快后，怎样保持原来的亮度",
+              "text": "快门从 1/100 秒改成 1/200 秒，进光少了一半。光圈不变，想保持原来的亮度，ISO 要从 400 调到 ___，代价是 ___ 更明显。",
+              "answers": [
+                "800",
+                "噪点"
+              ],
+              "distractors": [
+                "200",
+                "1600",
+                "虚化"
+              ],
+              "explain": "进光减半等于暗了一档，ISO 翻一倍到 800 正好补回来，但噪点也会更明显。"
+            },
+            {
+              "kind": "choice",
+              "prompt": "傍晚在室内拍奔跑的孩子，光圈已开到最大，ISO 400，快门 1/60 秒。照片亮度合适，但孩子糊了。不加灯，下一步怎么调最合适？",
+              "options": [
+                "快门调快，同时调高 ISO",
+                "快门调慢，同时调低 ISO",
+                "快门不变，只把 ISO 调低",
+                "快门不变，只把 ISO 调高"
+              ],
+              "answer": 0,
+              "explain": "孩子糊是因为快门不够快，要先调快快门，再用 ISO 补回亮度。只调高 ISO 会让照片过亮，却定不住动作；有些噪点通常比主体糊掉更容易接受。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "module-3",
+      "name": "拍出满意的照片",
+      "objective": "面对人像、风景、夜景等真实场景，能自己定思路、拍摄并改进",
+      "concepts": [
+        {
+          "id": "scene-shooting-plan",
+          "name": "场景拍摄方案",
+          "type": "design",
+          "summary": "先想好要突出什么，再选光线、构图和参数，试拍后看图调整",
+          "prereqs": [
+            "light-direction",
+            "light-quality",
+            "composition-basics",
+            "iso-tradeoff"
+          ],
+          "keywords": [
+            {
+              "term": "拍摄意图",
+              "def": "按快门前先想清楚：这张照片想让人看到什么"
+            },
+            {
+              "term": "光圈优先",
+              "def": "相机的 A 或 Av 档，你定光圈，相机自动配快门"
+            },
+            {
+              "term": "试拍复盘",
+              "def": "先拍一张，放大检查明暗、清晰和构图，再改一处重拍"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "先想清楚，再按快门",
+              "body": "动手前先问自己：这张照片想让人看到什么？这就是[[拍摄意图]]。想突出孩子的笑脸，就让背景简单、虚一点；想展现山谷的辽阔，就让远近都清楚。意图定了，光线、构图和参数才有选择的依据。",
+              "analogy": "就像出门先定目的地再选路线；不过拍照的“路线”不止一条，同一个意图可以有多种拍法。",
+              "figure": "<svg viewBox='0 0 320 208'><title>想突出的东西不同，拍法就不同</title><rect x='16' y='20' width='136' height='130' rx='14' fill='leaf-deep'/><rect x='16' y='16' width='136' height='130' rx='14' fill='leaf-bg'/><circle cx='42' cy='46' r='18' fill='gold-bg'/><circle cx='128' cy='42' r='16' fill='gold-bg'/><circle cx='132' cy='96' r='15' fill='gold-bg'/><circle cx='34' cy='100' r='13' fill='gold-bg'/><path d='M44 146 C44 126 62 119 84 119 C106 119 124 126 124 146 Z' fill='main'/><rect x='75' y='108' width='18' height='18' rx='8' fill='skin-deep'/><circle cx='52' cy='87' r='7' fill='skin-deep'/><circle cx='116' cy='87' r='7' fill='skin-deep'/><circle cx='84' cy='84' r='32' fill='skin'/><path d='M52 82 C49 56 66 45 84 45 C102 45 119 56 116 82 C108 78 103 71 100 64 C90 73 68 75 59 72 C55 75 53 78 52 82 Z' fill='dark'/><circle cx='72' cy='87' r='4' fill='dark'/><circle cx='96' cy='87' r='4' fill='dark'/><path d='M69 97 Q84 116 99 97 Z' fill='white' stroke='dark' stroke-width='3' stroke-linejoin='round'/><rect x='168' y='20' width='136' height='130' rx='14' fill='blue-deep'/><rect x='168' y='16' width='136' height='130' rx='14' fill='blue-bg'/><circle cx='220' cy='40' r='12' fill='gold'/><path d='M168 94 L196 58 L222 88 L256 44 L304 98 L304 108 L168 108 Z' fill='blue'/><path d='M256 44 L243 61 L251 66 L257 60 L264 67 L271 61 Z' fill='white'/><path d='M196 58 L187 70 L194 74 L199 69 L206 70 Z' fill='white'/><path d='M168 102 H304 V132 Q304 146 290 146 H182 Q168 146 168 132 Z' fill='leaf-deep'/><path d='M235 102 C246 112 230 122 224 146 L254 146 C250 126 250 112 239 102 Z' fill='blue-bg'/><path d='M168 90 C194 94 214 114 222 146 L182 146 Q168 146 168 132 Z' fill='leaf'/><path d='M304 90 C280 94 262 114 256 146 L290 146 Q304 146 304 132 Z' fill='leaf'/><g fill='white'><circle cx='189' cy='119' r='5'/><circle cx='196' cy='126' r='5'/><circle cx='189' cy='133' r='5'/><circle cx='182' cy='126' r='5'/><circle cx='285' cy='119' r='5'/><circle cx='292' cy='126' r='5'/><circle cx='285' cy='133' r='5'/><circle cx='278' cy='126' r='5'/></g><circle cx='189' cy='126' r='4' fill='gold'/><circle cx='285' cy='126' r='4' fill='gold'/><text x='84' y='173' font-size='16' font-weight='bold' text-anchor='middle' fill='main'>突出笑脸</text><text x='84' y='193' font-size='14' text-anchor='middle' fill='ink'>背景简单、虚一点</text><text x='236' y='173' font-size='16' font-weight='bold' text-anchor='middle' fill='blue'>展现辽阔</text><text x='236' y='193' font-size='14' text-anchor='middle' fill='ink'>远近都清楚</text></svg>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "傍晚在公园给朋友拍照，你想突出朋友的表情。第一步最该做什么？",
+              "options": [
+                "先把光圈开到最大，背景越虚越好",
+                "先定下表情是重点，再选光线和背景",
+                "先把公园景色尽量都拍进画面里",
+                "先把 ISO 调到最高，免得拍糊"
+              ],
+              "answer": 1,
+              "explain": "参数是为意图服务的。先定下“看表情”，才知道该让光照亮脸、让背景简单，再去选光圈和 ISO。"
+            },
+            {
+              "kind": "card",
+              "title": "让相机分担一半",
+              "body": "普通相机可用[[光圈优先]]（A 或 Av 档）：你定光圈，相机自动配快门。拍人想虚化背景，用较大光圈，如 f/2.8；拍风光想远近都清楚，常用 f/8 左右。但要留意快门：太慢会糊，可提高 ISO。手机光圈多半固定，可用人像模式模拟虚化。",
+              "analogy": "像点菜时你定主菜、餐厅帮你配汤；但相机不懂你的意图，配出的快门是否够快还得你看一眼。",
+              "figure": "<svg viewBox='0 0 320 232'><title>光圈开得大，背景虚；开得小，远近清楚</title><circle cx='50' cy='54' r='34' fill='plum-deep'/><circle cx='50' cy='50' r='34' fill='plum'/><g stroke='plum-deep' stroke-width='3' stroke-linecap='round'><line x1='64' y1='74.2' x2='59.1' y2='82.7'/><line x1='36' y1='74.2' x2='26.2' y2='74.2'/><line x1='22' y1='50' x2='17.1' y2='41.5'/><line x1='36' y1='25.8' x2='40.9' y2='17.3'/><line x1='64' y1='25.8' x2='73.8' y2='25.8'/><line x1='78' y1='50' x2='82.9' y2='58.5'/></g><polygon points='78,50 64,74.2 36,74.2 22,50 36,25.8 64,25.8' fill='paper'/><text x='94' y='47' font-size='18' font-weight='bold' fill='plum'>f/2.8</text><text x='94' y='68' font-size='14' fill='ink'>光圈较大</text><circle cx='202' cy='54' r='34' fill='plum-deep'/><circle cx='202' cy='50' r='34' fill='plum'/><g stroke='plum-deep' stroke-width='3' stroke-linecap='round'><line x1='206.9' y1='58.5' x2='192.9' y2='82.7'/><line x1='197.1' y1='58.5' x2='169.1' y2='58.5'/><line x1='192.2' y1='50' x2='178.2' y2='25.8'/><line x1='197.1' y1='41.5' x2='211.1' y2='17.3'/><line x1='206.9' y1='41.5' x2='234.9' y2='41.5'/><line x1='211.8' y1='50' x2='225.8' y2='74.2'/></g><polygon points='211.8,50 206.9,58.5 197.1,58.5 192.2,50 197.1,41.5 206.9,41.5' fill='paper'/><text x='246' y='47' font-size='18' font-weight='bold' fill='plum'>f/8</text><text x='246' y='68' font-size='14' fill='ink'>光圈较小</text><rect x='16' y='106' width='136' height='90' rx='14' fill='leaf-deep'/><rect x='16' y='102' width='136' height='90' rx='14' fill='leaf-bg'/><circle cx='40' cy='126' r='15' fill='gold-bg'/><circle cx='130' cy='124' r='14' fill='gold-bg'/><circle cx='126' cy='158' r='12' fill='gold-bg'/><circle cx='36' cy='162' r='11' fill='gold-bg'/><path d='M52 192 C52 176 66 170 84 170 C102 170 116 176 116 192 Z' fill='main'/><rect x='77' y='160' width='14' height='15' rx='6' fill='skin-deep'/><circle cx='84' cy='143' r='23' fill='skin'/><path d='M61 142 C59 122 71 114 84 114 C97 114 109 122 107 142 C101 139 97 134 95 129 C88 135 72 137 66 134 C63 136 62 139 61 142 Z' fill='dark'/><circle cx='76' cy='146' r='3' fill='dark'/><circle cx='92' cy='146' r='3' fill='dark'/><path d='M76 154 Q84 162 92 154' fill='none' stroke='dark' stroke-width='3' stroke-linecap='round'/><rect x='168' y='106' width='136' height='90' rx='14' fill='blue-deep'/><rect x='168' y='102' width='136' height='90' rx='14' fill='blue-bg'/><path d='M168 156 L200 122 L224 148 L254 114 L304 158 L304 168 L168 168 Z' fill='blue'/><path d='M254 114 L242 128 L249 132 L255 127 L262 132 L268 126 Z' fill='white'/><path d='M168 160 C200 150 260 168 304 156 V178 Q304 192 290 192 H182 Q168 192 168 178 Z' fill='leaf'/><g fill='white'><circle cx='196' cy='167' r='5'/><circle cx='203' cy='174' r='5'/><circle cx='196' cy='181' r='5'/><circle cx='189' cy='174' r='5'/><circle cx='274' cy='169' r='5'/><circle cx='281' cy='176' r='5'/><circle cx='274' cy='183' r='5'/><circle cx='267' cy='176' r='5'/></g><circle cx='196' cy='174' r='4' fill='gold'/><circle cx='274' cy='176' r='4' fill='gold'/><text x='84' y='216' font-size='15' font-weight='bold' text-anchor='middle' fill='ink'>背景虚化</text><text x='236' y='216' font-size='15' font-weight='bold' text-anchor='middle' fill='ink'>远近都清楚</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "把拍摄意图和合适的做法连起来",
+              "pairs": [
+                {
+                  "left": "突出人物、虚化背景",
+                  "right": "用较大光圈并靠近人物"
+                },
+                {
+                  "left": "风光远近都清楚",
+                  "right": "光圈收到 f/8 左右"
+                },
+                {
+                  "left": "定住奔跑的孩子",
+                  "right": "用较快的快门"
+                }
+              ],
+              "explain": "虚化靠大光圈和近距离，远近清楚靠较小的光圈，定住动作靠快快门。意图不同，优先照顾的参数就不同。"
+            },
+            {
+              "kind": "judge",
+              "statement": "用光圈优先时，快门由相机自动配好，所以在昏暗的室内也不用担心拍糊。",
+              "answer": false,
+              "explain": "相机配快门主要是为了亮度合适，光线暗时快门可能变得很慢，手抖或人动就会糊。这时可以开大光圈、提高 ISO 或找更亮的地方。"
+            },
+            {
+              "kind": "card",
+              "title": "拍一张，看一看，改一处",
+              "body": "第一张不必完美，它是用来找问题的。[[试拍复盘]]就是先拍一张，放大检查三件事：明暗是否合适，主体是否清晰，构图有没有杂物抢眼。然后挑最影响意图的问题，**一次只改一处**再重拍，这样才看得出是哪个改动起了作用。",
+              "analogy": "像做菜时尝一口再加盐；好在照片重拍不费料，但精彩瞬间过去了就补不回来，所以最好提前试拍。",
+              "figure": "<svg viewBox='0 0 320 206'><title>找出最抢眼的问题，只改这一处再重拍</title><text x='76' y='29' font-size='16' font-weight='bold' text-anchor='middle' fill='ink'>第一张</text><text x='244' y='29' font-size='16' font-weight='bold' text-anchor='middle' fill='ink'>重拍</text><rect x='16' y='42' width='120' height='120' rx='14' fill='blue-deep'/><rect x='16' y='38' width='120' height='120' rx='14' fill='blue-bg'/><path d='M16 126 H136 V144 Q136 158 122 158 H30 Q16 158 16 144 Z' fill='leaf'/><path d='M30 158 C30 138 44 131 62 131 C80 131 94 138 94 158 Z' fill='blue'/><rect x='54' y='120' width='16' height='17' rx='7' fill='skin-deep'/><circle cx='62' cy='100' r='26' fill='skin'/><path d='M36 99 C34 77 47 68 62 68 C77 68 90 77 88 99 C81 96 77 90 75 84 C67 91 48 93 42 90 C39 92 37 95 36 99 Z' fill='dark'/><circle cx='53' cy='103' r='3.5' fill='dark'/><circle cx='71' cy='103' r='3.5' fill='dark'/><path d='M52 112 Q62 122 72 112' fill='none' stroke='dark' stroke-width='3' stroke-linecap='round'/><path d='M101 108 H129 L126 144 Q125 149 120 149 H110 Q105 149 104 144 Z' fill='main'/><rect x='97' y='101' width='36' height='9' rx='4' fill='main-deep'/><rect x='109' y='95' width='12' height='8' rx='3' fill='main-deep'/><g stroke='main-deep' stroke-width='3' stroke-linecap='round'><line x1='110' y1='118' x2='111' y2='140'/><line x1='120' y1='118' x2='119' y2='140'/></g><line x1='115' y1='152' x2='115' y2='171' stroke='ink' stroke-width='2'/><text x='100' y='188' font-size='16' font-weight='bold' text-anchor='middle' fill='main'>杂物抢眼</text><line x1='145' y1='98' x2='175' y2='98' stroke='ink' stroke-width='4' marker-end='arrow'/><rect x='184' y='42' width='120' height='120' rx='14' fill='blue-deep'/><rect x='184' y='38' width='120' height='120' rx='14' fill='blue-bg'/><path d='M184 126 H304 V144 Q304 158 290 158 H198 Q184 158 184 144 Z' fill='leaf'/><path d='M198 158 C198 138 212 131 230 131 C248 131 262 138 262 158 Z' fill='blue'/><rect x='222' y='120' width='16' height='17' rx='7' fill='skin-deep'/><circle cx='230' cy='100' r='26' fill='skin'/><path d='M204 99 C202 77 215 68 230 68 C245 68 258 77 256 99 C249 96 245 90 243 84 C235 91 216 93 210 90 C207 92 205 95 204 99 Z' fill='dark'/><circle cx='221' cy='103' r='3.5' fill='dark'/><circle cx='239' cy='103' r='3.5' fill='dark'/><path d='M220 112 Q230 122 240 112' fill='none' stroke='dark' stroke-width='3' stroke-linecap='round'/><text x='244' y='188' font-size='16' font-weight='bold' text-anchor='middle' fill='blue'>只改这一处</text></svg>"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "说出试拍后的做法",
+              "text": "试拍后先放大检查明暗、___和构图，再改___重拍，看看效果有没有变好。",
+              "answers": [
+                "清晰",
+                "一处"
+              ],
+              "distractors": [
+                "滤镜",
+                "所有参数",
+                "像素"
+              ],
+              "explain": "小屏幕上看着清楚的照片，放大后可能是糊的。一次改一处，才能知道哪个调整有效。"
+            },
+            {
+              "kind": "choice",
+              "prompt": "你用光圈优先在室内拍玩耍的孩子。试拍后放大看：亮度合适，构图满意，背景清楚，但孩子因为动得快而糊了。下一步最合适的是？",
+              "options": [
+                "降低 ISO，让画面更细腻干净",
+                "提高 ISO，让相机配更快的快门",
+                "收小光圈，让更多地方变清楚",
+                "增加曝光补偿，让画面更亮些"
+              ],
+              "answer": 1,
+              "explain": "问题是快门不够快。光圈不变时提高 ISO，相机会配更快的快门，代价是噪点可能增多；另外三种做法在光圈优先下通常会让快门更慢。"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "build": {
+    "phase": "ready",
+    "message": ""
+  }
+}

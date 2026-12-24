@@ -1,0 +1,928 @@
+{
+  "format": "shixue-course@1",
+  "id": "bread-101",
+  "title": "在家做面包：原理与实战",
+  "subtitle": "用普通烤箱稳定做出好吃的面包，出了问题能找到原因",
+  "topic": "在家做面包：原理与稳定出品",
+  "audience": "零基础，家里有普通烤箱。希望弄懂配方比例、面筋、发酵、整形和烘烤的原理，能稳定做出好吃的面包，并能判断失败原因。课程要精简：2-3 章，共 8 个知识点左右。",
+  "createdAt": "2026-12-24T13:02:36.386Z",
+  "outlineBy": "agent",
+  "modules": [
+    {
+      "id": "module-1",
+      "name": "看懂面团",
+      "objective": "能看懂并换算面包配方，说清面团为什么能成团、为什么会膨胀",
+      "concepts": [
+        {
+          "id": "bakers-percentage",
+          "name": "烘焙百分比",
+          "type": "procedure",
+          "summary": "以面粉为100%表示其他材料的用量，方便比较和缩放配方",
+          "prereqs": [],
+          "keywords": [
+            {
+              "term": "烘焙百分比",
+              "def": "每种材料的重量除以面粉重量，面粉永远算100%"
+            },
+            {
+              "term": "含水量",
+              "def": "水占面粉重量的比例，越高面团越软越黏"
+            },
+            {
+              "term": "基础配比",
+              "def": "常见起点：面粉100、水65、盐2、干酵母1"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "面粉永远是 100%",
+              "body": "面包配方常用[[烘焙百分比]]来写：每种材料的重量除以面粉重量，面粉自己永远算 100%。比如面粉 500 克、盐 10 克，盐就是 $\\frac{10}{500}=2\\%$。注意分母是面粉，**不是**面团总重，所以各项加起来会超过 100%。",
+              "analogy": "像煮饭时说“一份米配多少水”：米是基准，水跟着米走；不同的是，煮饭常按体积量，烘焙百分比一律按重量算。",
+              "figure": "<svg viewBox='0 0 320 236'><title>面粉算 100 格，盐只占其中 2 格那么多</title><rect x='24' y='48' width='150' height='150' rx='10' fill='gold-deep'/><rect x='24' y='44' width='150' height='150' rx='10' fill='gold'/><path d='M39 44V194M54 44V194M69 44V194M84 44V194M99 44V194M114 44V194M129 44V194M144 44V194M159 44V194M24 59H174M24 74H174M24 89H174M24 104H174M24 119H174M24 134H174M24 149H174M24 164H174M24 179H174' fill='none' stroke='gold-deep' stroke-width='2'/><text x='99' y='33' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>面粉 500 克</text><text x='99' y='221' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>100%</text><text x='228' y='74' font-size='16' font-weight='700' text-anchor='middle' fill='blue'>10</text><line x1='208' y1='83' x2='248' y2='83' stroke='ink' stroke-width='3' stroke-linecap='round'/><text x='228' y='104' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>500</text><text x='258' y='89' font-size='16' font-weight='700' fill='ink'>= 2%</text><rect x='228' y='183' width='30' height='15' rx='3' fill='blue-deep'/><rect x='228' y='179' width='30' height='15' rx='3' fill='blue'/><line x1='243' y1='179' x2='243' y2='194' stroke='blue-deep' stroke-width='2'/><text x='243' y='166' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>盐 10 克</text><text x='243' y='221' font-size='16' font-weight='700' text-anchor='middle' fill='blue'>2%</text></svg>"
+            },
+            {
+              "kind": "judge",
+              "statement": "一份配方的烘焙百分比加起来是 168%，说明配方写错了。",
+              "answer": false,
+              "explain": "面粉一项就占了 100%，再加上水、盐、酵母，总和必然超过 100%。它比的是面粉，不是面团总重。"
+            },
+            {
+              "kind": "choice",
+              "prompt": "面粉 400 克、水 240 克、盐 8 克。水的烘焙百分比是多少？",
+              "options": [
+                "约 37%",
+                "40%",
+                "60%",
+                "240%"
+              ],
+              "answer": 2,
+              "explain": "用水除以面粉：$\\frac{240}{400}=60\\%$。算出约 37% 是误把面团总重 648 克当成了分母。"
+            },
+            {
+              "kind": "card",
+              "title": "记住一个起点配方",
+              "body": "水的百分比叫[[含水量]]，同一种面粉，含水量越高，面团越软越黏。新手可以从这个[[基础配比]]起步：面粉 100、水 65、盐 2、干酵母 1。这是常见起点，不是唯一标准，不同面粉的吸水能力也不一样。",
+              "analogy": "像和面包饺子：水多一点，面就软、就粘手；水少一点，面就硬、难揉。",
+              "figure": "<svg viewBox='0 0 320 226'><title>同一种面粉，水越多，面团越软越黏</title><rect x='14' y='154' width='292' height='12' rx='6' fill='line'/><path d='M22 140C22 108 36 94 56 94C76 94 90 108 90 140Q90 156 76 156H36Q22 156 22 140Z' fill='gold-deep'/><path d='M22 136C22 104 36 90 56 90C76 90 90 104 90 136Q90 152 76 152H36Q22 152 22 136Z' fill='gold'/><path d='M38 112L46 120L42 130M72 108L66 117L74 126' fill='none' stroke='gold-deep' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M112 142C112 118 130 108 152 108C174 108 192 118 192 142Q192 156 178 156H126Q112 156 112 142Z' fill='gold-deep'/><path d='M112 138C112 114 130 104 152 104C174 104 192 114 192 138Q192 152 178 152H126Q112 152 112 138Z' fill='gold'/><path d='M204 147C204 134 226 130 254 130C282 130 304 134 304 147Q304 156 292 156H216Q204 156 204 147Z' fill='gold-deep'/><path d='M204 143C204 130 226 126 254 126C282 126 304 130 304 143Q304 152 292 152H216Q204 152 204 143Z' fill='gold'/><rect x='47' y='28' width='18' height='50' rx='9' fill='skin'/><rect x='36' y='14' width='40' height='30' rx='12' fill='skin'/><path d='M66 28V38' fill='none' stroke='skin-deep' stroke-width='3' stroke-linecap='round'/><rect x='143' y='28' width='18' height='50' rx='9' fill='skin'/><rect x='132' y='14' width='40' height='30' rx='12' fill='skin'/><path d='M162 28V38' fill='none' stroke='skin-deep' stroke-width='3' stroke-linecap='round'/><rect x='245' y='28' width='18' height='50' rx='9' fill='skin'/><rect x='234' y='14' width='40' height='30' rx='12' fill='skin'/><path d='M264 28V38' fill='none' stroke='skin-deep' stroke-width='3' stroke-linecap='round'/><path d='M228 130Q248 122 249 96Q243 86 243 70Q254 76 265 70Q265 86 259 96Q260 122 280 130Z' fill='gold'/><text x='56' y='191' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>水少</text><text x='152' y='191' font-size='16' font-weight='700' text-anchor='middle' fill='main'>水 65</text><text x='254' y='191' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>水多</text><text x='56' y='212' font-size='15' text-anchor='middle' fill='ink'>硬、难揉</text><text x='152' y='212' font-size='15' text-anchor='middle' fill='main'>新手起点</text><text x='254' y='212' font-size='15' text-anchor='middle' fill='ink'>软、粘手</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "按基础配比，用 300 克面粉做面包，把材料和用量配对。",
+              "pairs": [
+                {
+                  "left": "水",
+                  "right": "195 克"
+                },
+                {
+                  "left": "盐",
+                  "right": "6 克"
+                },
+                {
+                  "left": "干酵母",
+                  "right": "3 克"
+                }
+              ],
+              "explain": "都用 300 克面粉去乘：水 $300\\times65\\%=195$，盐 $300\\times2\\%=6$，干酵母 $300\\times1\\%=3$。"
+            },
+            {
+              "kind": "card",
+              "title": "缩放和比较配方",
+              "body": "想多做或少做，先定面粉重量，再用它乘各项的[[烘焙百分比]]，比例就不会变。比较两个配方也一样：别看水有多少克，要看[[含水量]]。水的克数多，可能只是因为面粉也多，面团未必更软。",
+              "analogy": "像冲蜂蜜水：甜不甜要看蜂蜜和水的比例，不能只看放了几勺蜂蜜。",
+              "figure": "<svg viewBox='0 0 320 222'><title>水的克数多，含水量反而可能更低</title><rect x='26' y='110' width='48' height='70' rx='10' fill='gold-deep'/><rect x='26' y='106' width='48' height='70' rx='10' fill='gold'/><rect x='80' y='124' width='48' height='56' rx='10' fill='blue-deep'/><rect x='80' y='120' width='48' height='56' rx='10' fill='blue'/><rect x='186' y='40' width='48' height='140' rx='10' fill='gold-deep'/><rect x='186' y='36' width='48' height='140' rx='10' fill='gold'/><rect x='240' y='103' width='48' height='77' rx='10' fill='blue-deep'/><rect x='240' y='99' width='48' height='77' rx='10' fill='blue'/><text x='50' y='147' font-size='16' font-weight='700' text-anchor='middle' fill='dark'>面粉</text><text x='210' y='112' font-size='16' font-weight='700' text-anchor='middle' fill='dark'>面粉</text><text x='104' y='109' font-size='16' font-weight='700' text-anchor='middle' fill='blue'>水少</text><text x='264' y='88' font-size='16' font-weight='700' text-anchor='middle' fill='blue'>水多</text><text x='77' y='206' font-size='16' font-weight='700' text-anchor='middle' fill='main'>含水量更高</text><text x='237' y='206' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>含水量更低</text></svg>"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "比较两个用同一种面粉的配方，判断哪个面团更软黏",
+              "text": "甲配方面粉 500 克、水 300 克，含水量是 ___；乙配方面粉 300 克、水 210 克，含水量是 ___。所以更软黏的是 ___ 配方。",
+              "answers": [
+                "60%",
+                "70%",
+                "乙"
+              ],
+              "distractors": [
+                "甲",
+                "37.5%",
+                "41%"
+              ],
+              "explain": "甲是 $\\frac{300}{500}=60\\%$，乙是 $\\frac{210}{300}=70\\%$。甲的水虽然多 90 克，但乙的含水量更高，面团更软黏。"
+            },
+            {
+              "kind": "slider",
+              "prompt": "你量好了 450 克面粉，却手滑倒进了 325 克水。想让含水量回到 65%，面粉总共需要多少克？",
+              "min": 400,
+              "max": 600,
+              "step": 10,
+              "unit": "克",
+              "answer": 500,
+              "tolerance": 0,
+              "explain": "反过来用水除以含水量：$\\frac{325}{65\\%}=500$ 克，所以再补 50 克面粉。盐和酵母也要按 500 克面粉重新算。"
+            }
+          ]
+        },
+        {
+          "id": "gluten",
+          "name": "面筋",
+          "type": "concept",
+          "summary": "面粉蛋白遇水连成的弹性网络，像气球皮一样兜住气体",
+          "prereqs": [],
+          "keywords": [
+            {
+              "term": "面筋",
+              "def": "面粉里的蛋白质吸水后连成的有弹性的网"
+            },
+            {
+              "term": "高筋面粉",
+              "def": "蛋白质含量较高的面粉，容易形成结实的面筋"
+            },
+            {
+              "term": "延展性",
+              "def": "面团能被拉长而不断的能力"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "面粉加水，长出一张网",
+              "body": "小麦粉里有两类关键蛋白质：麦谷蛋白和麦醇溶蛋白。它们平时各自分散，吸水后互相连接，形成有弹性的网，这就是[[面筋]]。揉面能让这张网连得更整齐、更结实。**没有水，面筋就无法形成**；加了水，即使不揉，静置久了也会慢慢形成一些。",
+              "analogy": "像一堆干燥散落的毛线，沾水后开始互相勾连，揉面则像把它们织成一张网；不过毛线不会自己连起来，面筋蛋白会。",
+              "figure": "<svg viewBox='0 0 320 216'><title>加水后，分散的两类蛋白质互相连接，成了一张网</title><rect x='14' y='18' width='122' height='130' rx='16' fill='line'/><rect x='14' y='14' width='122' height='130' rx='16' fill='paper'/><rect x='184' y='18' width='122' height='130' rx='16' fill='line'/><rect x='184' y='14' width='122' height='130' rx='16' fill='paper'/><g fill='none' stroke='main' stroke-width='6' stroke-linecap='round'><path d='M28 40 Q36 28 44 40 Q52 52 60 40'/><path d='M84 62 Q92 50 100 62 Q108 74 116 62'/><path d='M30 98 Q38 86 46 98 Q54 110 62 98'/><path d='M84 122 Q92 110 100 122 Q108 134 116 122'/></g><g fill='blue'><circle cx='104' cy='34' r='7'/><circle cx='50' cy='70' r='7'/><circle cx='114' cy='92' r='7'/><circle cx='82' cy='90' r='7'/><circle cx='56' cy='126' r='7'/></g><line x1='143' y1='88' x2='176' y2='88' stroke='ink' stroke-width='4' stroke-linecap='round' marker-end='arrow'/><text x='160' y='70' font-size='16' font-weight='700' text-anchor='middle' fill='blue'>加水</text><g fill='none' stroke='main' stroke-width='6' stroke-linecap='round'><path d='M194 44 Q202 40 210 44 Q227 56 245 44 Q262 32 280 44 Q288 48 296 44'/><path d='M194 79 Q202 83 210 79 Q227 67 245 79 Q262 91 280 79 Q288 75 296 79'/><path d='M194 114 Q202 110 210 114 Q227 126 245 114 Q262 102 280 114 Q288 118 296 114'/><path d='M210 28 Q206 36 210 44 Q222 62 210 79 Q198 96 210 114 Q214 122 210 130'/><path d='M245 28 Q249 36 245 44 Q233 62 245 79 Q257 96 245 114 Q241 122 245 130'/><path d='M280 28 Q276 36 280 44 Q292 62 280 79 Q268 96 280 114 Q284 122 280 130'/></g><g fill='blue'><circle cx='210' cy='44' r='7'/><circle cx='245' cy='44' r='7'/><circle cx='280' cy='44' r='7'/><circle cx='210' cy='79' r='7'/><circle cx='245' cy='79' r='7'/><circle cx='280' cy='79' r='7'/><circle cx='210' cy='114' r='7'/><circle cx='245' cy='114' r='7'/><circle cx='280' cy='114' r='7'/></g><text x='75' y='170' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>各自分散</text><text x='245' y='170' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>连成面筋</text><path d='M40 195 Q48 183 56 195 Q64 207 72 195' fill='none' stroke='main' stroke-width='6' stroke-linecap='round'/><text x='82' y='200' font-size='14' fill='ink'>麦谷蛋白</text><circle cx='188' cy='195' r='7' fill='blue'/><text x='202' y='200' font-size='14' fill='ink'>麦醇溶蛋白</text></svg>"
+            },
+            {
+              "kind": "order",
+              "prompt": "从一碗干面粉到一个有弹性的面团，面筋是怎样形成的？按先后排序。",
+              "items": [
+                "干面粉中，蛋白质各自分散",
+                "加水后，蛋白质吸水",
+                "吸水的蛋白质开始互相连接",
+                "继续揉面，网络变得整齐结实"
+              ],
+              "explain": "蛋白质要先吸水才能连接，连成初步的网之后，揉面才能把它理顺、加强。"
+            },
+            {
+              "kind": "judge",
+              "statement": "面粉加水拌匀后，只要不揉，就完全不会形成面筋。",
+              "answer": false,
+              "explain": "蛋白质吸水后会自己慢慢连接，免揉面包就利用了这一点。揉面的作用是让网络更快变得整齐结实。"
+            },
+            {
+              "kind": "card",
+              "title": "像气球皮一样兜住气",
+              "body": "酵母产生的气体会把面团撑起来，靠[[面筋]]网兜住。好的网要有两种本领：**弹性**，拉开后能往回缩；[[延展性]]，能被拉长而不断。只有弹性，面团绷得太紧、难以胀大；只有延展性，面团容易摊塌。",
+              "analogy": "面筋像气球皮，能撑大又能兜住气；但面团里不是一个大气球，而是许多小气泡，而且烘烤后会定型，不会再缩回去。",
+              "figure": "<svg viewBox='0 0 320 206'><title>弹性和延展性都有，面团才能胀大又不摊塌</title><line x1='16' y1='147' x2='304' y2='147' stroke='line' stroke-width='6' stroke-linecap='round'/><path d='M36 142 C22 142 22 86 56 86 C90 86 90 142 76 142 Z' fill='gold-deep'/><path d='M36 138 C22 138 22 82 56 82 C90 82 90 138 76 138 Z' fill='gold' stroke='main' stroke-width='5' stroke-linejoin='round'/><g fill='gold-bg'><circle cx='56' cy='98' r='4'/><circle cx='45' cy='112' r='4'/><circle cx='66' cy='113' r='4'/><circle cx='54' cy='125' r='4'/></g><path d='M112 142 C98 142 100 114 104 96 C110 60 130 40 154 40 C178 40 198 60 204 96 C208 114 210 142 196 142 Z' fill='gold-deep'/><path d='M112 138 C98 138 100 110 104 92 C110 56 130 36 154 36 C178 36 198 56 204 92 C208 110 210 138 196 138 Z' fill='gold' stroke='main' stroke-width='5' stroke-linejoin='round'/><g fill='gold-bg'><circle cx='154' cy='60' r='12'/><circle cx='129' cy='84' r='12'/><circle cx='178' cy='86' r='13'/><circle cx='153' cy='100' r='11'/><circle cx='122' cy='117' r='9'/><circle cx='184' cy='118' r='9'/><circle cx='154' cy='124' r='6'/></g><path d='M222 142 C208 142 212 124 236 121 C252 119 268 119 284 121 C308 124 312 142 298 142 Z' fill='gold-deep'/><path d='M222 138 C208 138 212 120 236 117 C252 115 268 115 284 117 C308 120 312 138 298 138 Z' fill='gold' stroke='main' stroke-width='5' stroke-linejoin='round'/><g fill='gold-bg'><circle cx='238' cy='128' r='4'/><circle cx='260' cy='126' r='4'/><circle cx='282' cy='128' r='4'/></g><text x='56' y='170' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>只有弹性</text><text x='154' y='170' font-size='16' font-weight='700' text-anchor='middle' fill='main'>两种都有</text><text x='260' y='170' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>只有延展性</text><text x='56' y='191' font-size='14' text-anchor='middle' fill='soft'>难以胀大</text><text x='154' y='191' font-size='14' text-anchor='middle' fill='main'>兜住气</text><text x='260' y='191' font-size='14' text-anchor='middle' fill='soft'>容易摊塌</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "把面团的表现和它说明的情况配对。",
+              "pairs": [
+                {
+                  "left": "拉长了也不断",
+                  "right": "延展性好"
+                },
+                {
+                  "left": "拉开后往回缩",
+                  "right": "有弹性"
+                },
+                {
+                  "left": "气体大量漏掉",
+                  "right": "面筋网兜不住气"
+                }
+              ],
+              "explain": "延展性管“拉得开”，弹性管“缩得回”，两者配合，面筋网才能一边胀大一边兜住气。"
+            },
+            {
+              "kind": "card",
+              "title": "选对面粉，网才结实",
+              "body": "[[高筋面粉]]的蛋白质含量较高，常见约 12%–14%，容易形成结实的面筋，适合做蓬松的吐司。低筋面粉蛋白质较少，常用于蛋糕、饼干。各国分类标准不同，购买时可看包装营养成分表里每 100 克的蛋白质含量。",
+              "analogy": "蛋白质像织网的线，线多才容易织出结实的网；但线多不等于网已织好，还要靠加水和揉面。",
+              "figure": "<svg viewBox='0 0 320 200'><title>看每100克的蛋白质含量，高筋面粉常见约12–14克</title><rect x='22' y='38' width='104' height='146' rx='16' fill='blue-deep'/><rect x='22' y='34' width='104' height='146' rx='16' fill='blue'/><rect x='30' y='18' width='88' height='26' rx='10' fill='blue-deep'/><text x='74' y='82' font-size='16' font-weight='700' text-anchor='middle' fill='on'>高筋面粉</text><rect x='68' y='112' width='48' height='52' rx='10' fill='white'/><line x1='77' y1='124' x2='107' y2='124' stroke='dark' stroke-width='3' stroke-linecap='round'/><line x1='78' y1='138' x2='106' y2='138' stroke='main' stroke-width='6' stroke-linecap='round'/><line x1='77' y1='152' x2='107' y2='152' stroke='dark' stroke-width='3' stroke-linecap='round'/><line x1='115' y1='116' x2='151' y2='32' stroke='soft' stroke-width='2'/><line x1='115' y1='160' x2='151' y2='170' stroke='soft' stroke-width='2'/><rect x='150' y='24' width='156' height='160' rx='16' fill='line'/><rect x='150' y='20' width='156' height='160' rx='16' fill='paper'/><text x='228' y='47' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>营养成分表</text><text x='228' y='70' font-size='14' text-anchor='middle' fill='soft'>每100克</text><rect x='160' y='86' width='136' height='40' rx='12' fill='main-deep'/><rect x='160' y='82' width='136' height='40' rx='12' fill='main'/><text x='170' y='108' font-size='16' font-weight='700' fill='on'>蛋白质</text><text x='287' y='108' font-size='16' font-weight='700' text-anchor='end' fill='on'>12–14克</text><g stroke='line' stroke-width='6' stroke-linecap='round'><line x1='172' y1='142' x2='212' y2='142'/><line x1='256' y1='142' x2='284' y2='142'/><line x1='172' y1='160' x2='220' y2='160'/><line x1='256' y1='160' x2='284' y2='160'/></g></svg>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "小林想做蓬松的吐司，却误用了低筋面粉，水量和揉面方法都没变。最可能出现什么结果？",
+              "options": [
+                "面筋较弱，兜气差，面包不够蓬松",
+                "面筋更强，面团紧绷，很难被拉开",
+                "酵母缺少蛋白质，完全无法产生气体",
+                "没有区别，只要揉得够久就能补足"
+              ],
+              "answer": 0,
+              "explain": "低筋面粉的蛋白质少，形成的面筋网较弱，不容易兜住气体。揉面只能整理已有的蛋白质，不能增加它的含量。"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "用一句话串起本节的原理。",
+              "text": "面粉里的___吸水后连成面筋网，这张网能兜住发酵产生的___，让面团胀大。",
+              "answers": [
+                "蛋白质",
+                "气体"
+              ],
+              "distractors": [
+                "淀粉",
+                "糖",
+                "盐分"
+              ],
+              "explain": "连成弹性网的是蛋白质，不是淀粉；网里兜住的是酵母发酵产生的气体，主要是二氧化碳。"
+            }
+          ]
+        },
+        {
+          "id": "yeast-fermentation",
+          "name": "酵母与温度",
+          "type": "concept",
+          "summary": "酵母吃糖产生气体和风味，温度决定它干活的快慢",
+          "prereqs": [],
+          "keywords": [
+            {
+              "term": "酵母",
+              "def": "一种活的微生物，吃糖后放出二氧化碳"
+            },
+            {
+              "term": "面团温度",
+              "def": "面团内部的温度，24-27℃时发酵较稳、好掌握"
+            },
+            {
+              "term": "低温发酵",
+              "def": "放冰箱慢慢发，时间变长，风味更足"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "酵母：吃糖、吐气、留香",
+              "body": "[[酵母]]是一种活的微生物。它吃掉面团里的糖，放出二氧化碳，同时留下酒精等带香味的物质。气体被面筋网兜住，面团就鼓起来。面粉里的淀粉会被酶慢慢分解成糖，所以**不加糖的面团也能发酵**。",
+              "analogy": "酵母像一群吹气球的小工，面筋就是气球皮；不过真面团里是无数个小气泡，不是一个大气球。",
+              "figure": "<svg viewBox='0 0 320 220'><title>酵母吃糖吐气，气被面筋网兜住，面团就鼓</title><path d='M20 194 C20 84 80 28 160 28 C240 28 300 84 300 194 Q300 204 286 204 H34 Q20 204 20 194 Z' fill='gold-deep'/><path d='M20 190 C20 80 80 24 160 24 C240 24 300 80 300 190 Q300 200 286 200 H34 Q20 200 20 190 Z' fill='gold'/><circle cx='150' cy='52' r='9' fill='white'/><circle cx='192' cy='62' r='7' fill='white'/><circle cx='106' cy='68' r='7' fill='white'/><rect x='48' y='98' width='20' height='20' rx='5' fill='white'/><rect x='62' y='120' width='20' height='20' rx='5' fill='white'/><rect x='40' y='124' width='18' height='18' rx='5' fill='white'/><text x='60' y='162' font-size='16' text-anchor='middle' fill='dark'>糖</text><line x1='84' y1='114' x2='108' y2='114' stroke='dark' stroke-width='3' marker-end='arrow'/><ellipse cx='146' cy='118' rx='32' ry='27' fill='main-deep'/><circle cx='166' cy='90' r='12' fill='main-deep'/><circle cx='166' cy='87' r='12' fill='main'/><ellipse cx='146' cy='114' rx='32' ry='27' fill='main'/><text x='146' y='120' font-size='16' text-anchor='middle' fill='on'>酵母</text><line x1='180' y1='114' x2='197' y2='114' stroke='dark' stroke-width='3' marker-end='arrow'/><circle cx='237' cy='114' r='33' fill='white' stroke='gold-deep' stroke-width='5'/><text x='237' y='119' font-size='14' text-anchor='middle' fill='dark'>二氧化碳</text><text x='240' y='168' font-size='14' text-anchor='middle' fill='dark'>面筋网兜住</text><line x1='146' y1='148' x2='146' y2='166' stroke='dark' stroke-width='3' marker-end='arrow'/><circle cx='98' cy='182' r='5' fill='plum'/><text x='146' y='187' font-size='14' text-anchor='middle' fill='dark'>酒精等香味</text></svg>"
+            },
+            {
+              "kind": "judge",
+              "statement": "配方里一点糖都不放，酵母就没有东西吃，面团发不起来。",
+              "answer": false,
+              "explain": "面粉里的淀粉会被酶分解成糖，足够酵母慢慢吃。很多法棍配方就不加糖，照样能发起来。"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "面团为什么会鼓起来",
+              "text": "酵母吃掉糖，放出 ___，气体被 ___ 兜住，面团就变大了。",
+              "answers": [
+                "二氧化碳",
+                "面筋网"
+              ],
+              "distractors": [
+                "氧气",
+                "水蒸气",
+                "盐"
+              ],
+              "explain": "产气靠酵母，留住气靠面筋，两样缺一样面团都发不好。发酵时鼓起来主要靠二氧化碳，不是氧气或水蒸气。"
+            },
+            {
+              "kind": "card",
+              "title": "温度是油门",
+              "body": "[[面团温度]]指面团内部的温度，24-27℃时发酵较稳、好掌握。偏冷，酵母变慢；偏热，发得快却容易发过头；到约 60℃，酵母很快就会死。室温不等于面团温度，水温、揉面摩擦都会影响它，最好用探针温度计量。",
+              "analogy": "温度像油门，踩深了跑得快也容易冲过头；但油门踩到底车不会死，酵母太热却真的会死。",
+              "figure": "<svg viewBox='0 0 320 208'><title>偏冷变慢，偏热易过头，约60℃酵母会死</title><circle cx='66' cy='46' r='5' fill='blue'/><circle cx='116' cy='46' r='5' fill='blue'/><circle cx='129' cy='38' r='6' fill='blue'/><circle cx='117' cy='28' r='5' fill='blue'/><circle cx='178' cy='46' r='6' fill='blue'/><circle cx='194' cy='42' r='7' fill='blue'/><circle cx='210' cy='46' r='6' fill='blue'/><circle cx='184' cy='28' r='6' fill='blue'/><circle cx='203' cy='25' r='7' fill='blue'/><circle cx='219' cy='31' r='5' fill='blue'/><circle cx='66' cy='82' r='19' fill='main-deep'/><circle cx='66' cy='78' r='19' fill='main'/><path d='M55 77 H62 M70 77 H77' fill='none' stroke='on' stroke-width='3' stroke-linecap='round'/><path d='M62 86 H70' fill='none' stroke='on' stroke-width='3' stroke-linecap='round'/><circle cx='122' cy='82' r='19' fill='main-deep'/><circle cx='122' cy='78' r='19' fill='main'/><circle cx='115' cy='75' r='3' fill='on'/><circle cx='129' cy='75' r='3' fill='on'/><path d='M115 83 Q122 90 129 83' fill='none' stroke='on' stroke-width='3' stroke-linecap='round'/><circle cx='194' cy='82' r='19' fill='main-deep'/><circle cx='194' cy='78' r='19' fill='main'/><circle cx='187' cy='74' r='4' fill='on'/><circle cx='201' cy='74' r='4' fill='on'/><ellipse cx='194' cy='87' rx='5' ry='6' fill='on'/><circle cx='280' cy='80' r='19' fill='line'/><path d='M270 72 L277 79 M277 72 L270 79 M283 72 L290 79 M290 72 L283 79 M275 89 H285' fill='none' stroke='ink' stroke-width='3' stroke-linecap='round'/><text x='66' y='119' font-size='14' text-anchor='middle' fill='ink'>变慢</text><text x='122' y='119' font-size='14' text-anchor='middle' fill='main'>较稳</text><text x='194' y='119' font-size='14' text-anchor='middle' fill='ink'>易发过头</text><text x='280' y='119' font-size='14' text-anchor='middle' fill='ink'>会死</text><path d='M116 132 H34 Q20 132 20 147 Q20 162 34 162 H116 Z' fill='blue-deep'/><rect x='116' y='132' width='12' height='30' fill='main-deep'/><rect x='128' y='132' width='132' height='30' fill='gold-deep'/><path d='M116 128 H34 Q20 128 20 143 Q20 158 34 158 H116 Z' fill='blue'/><rect x='116' y='128' width='12' height='30' fill='main'/><rect x='128' y='128' width='132' height='30' fill='gold'/><path d='M260 128 H286 Q300 128 300 145 Q300 162 286 162 H260 Z' fill='line'/><text x='66' y='149' font-size='16' text-anchor='middle' fill='on'>偏冷</text><text x='194' y='149' font-size='16' text-anchor='middle' fill='dark'>偏热</text><line x1='122' y1='166' x2='122' y2='175' stroke='ink' stroke-width='2'/><line x1='260' y1='166' x2='260' y2='175' stroke='ink' stroke-width='2'/><text x='122' y='192' font-size='15' text-anchor='middle' fill='main'>24-27℃</text><text x='260' y='192' font-size='15' text-anchor='middle' fill='ink'>约60℃</text></svg>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "冬天厨房 16℃，面团按配方发了 1 小时，几乎没变大。酵母没过期，也没碰过热水。先怎么做最合理？",
+              "options": [
+                "判定酵母已死，把面团扔掉",
+                "挪到温暖处，多等一会儿再看",
+                "马上送进烤箱，靠高温发起来",
+                "再揉进一倍酵母，按原时间发"
+              ],
+              "answer": 1,
+              "explain": "偏冷只是让酵母变慢，并没有杀死它。配方时间是按特定温度写的，温度低就要回温或延长时间，看面团状态而不是只看钟。"
+            },
+            {
+              "kind": "card",
+              "title": "放冰箱：用时间换风味",
+              "body": "[[低温发酵]]就是把面团放进约 4℃的冰箱慢慢发，常见做法是过一夜。酵母没有死，只是干得很慢；酶和少量细菌也在继续工作，慢慢积累风味物质。所以时间变长，味道更足，还方便你安排烘烤时间。",
+              "analogy": "像小火慢炖，时间长味道更足；但炖汤靠持续加热，这里靠的是低温放慢发酵。",
+              "figure": "<svg viewBox='0 0 320 216'><title>冷藏过一夜，面团慢慢发，风味越积越多</title><rect x='18' y='24' width='110' height='156' rx='14' fill='blue-deep'/><rect x='18' y='20' width='110' height='156' rx='14' fill='blue'/><rect x='28' y='52' width='90' height='116' rx='10' fill='blue-bg'/><text x='73' y='42' font-size='15' text-anchor='middle' fill='on'>约4℃</text><path d='M47 110 Q50 92 73 92 Q96 92 99 110 Z' fill='gold'/><circle cx='74' cy='101' r='4' fill='plum'/><path d='M41 108 H105 Q103 140 84 140 H62 Q43 140 41 108 Z' fill='main'/><rect x='28' y='140' width='90' height='5' fill='blue'/><text x='73' y='162' font-size='14' text-anchor='middle' fill='plum'>风味少</text><rect x='192' y='24' width='110' height='156' rx='14' fill='blue-deep'/><rect x='192' y='20' width='110' height='156' rx='14' fill='blue'/><rect x='202' y='52' width='90' height='116' rx='10' fill='blue-bg'/><text x='247' y='42' font-size='15' text-anchor='middle' fill='on'>约4℃</text><path d='M221 110 C215 76 230 66 247 66 C264 66 279 76 273 110 Z' fill='gold'/><circle cx='247' cy='75' r='4' fill='plum'/><circle cx='234' cy='84' r='4' fill='plum'/><circle cx='260' cy='84' r='4' fill='plum'/><circle cx='247' cy='90' r='4' fill='plum'/><circle cx='232' cy='99' r='4' fill='plum'/><circle cx='262' cy='99' r='4' fill='plum'/><path d='M215 108 H279 Q277 140 258 140 H236 Q217 140 215 108 Z' fill='main'/><rect x='202' y='140' width='90' height='5' fill='blue'/><text x='247' y='162' font-size='14' text-anchor='middle' fill='plum'>风味多</text><path d='M164 56 A16 16 0 1 0 176 80 A14 14 0 0 1 164 56 Z' fill='gold'/><line x1='140' y1='106' x2='180' y2='106' stroke='ink' stroke-width='4' marker-end='arrow'/><text x='160' y='134' font-size='14' text-anchor='middle' fill='ink'>过一夜</text><text x='73' y='201' font-size='15' text-anchor='middle' fill='ink'>刚放进去</text><text x='247' y='201' font-size='15' text-anchor='middle' fill='ink'>慢慢发好</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "把面团所处的温度和会发生的事连起来",
+              "pairs": [
+                {
+                  "left": "约 4℃",
+                  "right": "发得很慢，风味渐足"
+                },
+                {
+                  "left": "24-27℃",
+                  "right": "发酵较稳，好掌握"
+                },
+                {
+                  "left": "约 35℃",
+                  "right": "发得快，易发过头"
+                },
+                {
+                  "left": "60℃以上",
+                  "right": "酵母很快死亡"
+                }
+              ],
+              "explain": "从冷到热，酵母先是越来越活跃，太热就会死亡。最快不等于最好，稳定好掌握才容易做出好面包。"
+            },
+            {
+              "kind": "choice",
+              "prompt": "你晚上 9 点揉好面，想明早再烤，还希望风味更足。哪种安排最合适？",
+              "options": [
+                "放在 35℃的地方发一整夜",
+                "先冷冻一夜，早上直接进烤箱",
+                "密封放冰箱冷藏，明早再继续做",
+                "用 70℃热水和面，再放室温过夜"
+              ],
+              "answer": 2,
+              "explain": "冷藏让酵母放慢但不停工，一夜刚好积累风味。35℃过夜会严重发过头，冷冻会让发酵基本停下，70℃的水则可能烫死酵母。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "module-2",
+      "name": "做出面包",
+      "objective": "能独立完成揉面、发酵、整形和烘烤，每一步靠面团状态判断，不只看时间",
+      "concepts": [
+        {
+          "id": "kneading",
+          "name": "揉面与出膜",
+          "type": "procedure",
+          "summary": "用揉或折叠加静置强化面筋，用拉膜检查是否到位",
+          "prereqs": [
+            "gluten"
+          ],
+          "keywords": [
+            {
+              "term": "拉膜测试",
+              "def": "取一小块面团慢慢拉开，看能否拉成薄膜而不马上破"
+            },
+            {
+              "term": "静置",
+              "def": "让面团歇一会儿，面筋会自己连接并放松"
+            },
+            {
+              "term": "折叠",
+              "def": "把面团拉起再叠回去，不用猛揉也能增强面筋"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "两条路，同一张网",
+              "body": "面粉加水后，面筋已开始形成，但又乱又弱。要让它连成有弹性的网，有两条路：一是持续揉；二是[[折叠]]，把面团拉起再叠回去，中间配合[[静置]]。静置时面筋会自己继续连接，同时放松下来，面团变得好拉。",
+              "analogy": "像整理一团乱毛线：可以一直动手理，也可以理几下、放一放再理；不过毛线不会自己连起来，面筋会。",
+              "figure": "<svg viewBox='0 0 320 208'><title>拉起、叠回再静置，乱的面筋会连成网</title><path d='M18 144 Q14 110 44 108 Q70 106 76 62 L96 62 Q98 100 103 126 Q104 144 90 144 Z' fill='gold-deep'/><path d='M18 140 Q14 106 44 104 Q70 102 76 58 L96 58 Q98 96 103 122 Q104 140 90 140 Z' fill='gold'/><path d='M30 118 L42 126 M50 114 L46 130 M60 128 L74 120 M78 132 L90 126 M82 92 L88 106' fill='none' stroke='gold-deep' stroke-width='4' stroke-linecap='round'/><path d='M74 14 H100 Q108 30 104 46 L99 68 Q94 74 90 68 L88 50 L84 50 L82 68 Q78 74 73 68 L69 46 Q66 30 74 14 Z' fill='skin' stroke='skin-deep' stroke-width='3' stroke-linejoin='round'/><line x1='48' y1='92' x2='48' y2='52' stroke='main' stroke-width='4' stroke-linecap='round' marker-end='arrow'/><path d='M118 128 Q118 104 160 104 Q202 104 202 128 Q202 144 188 144 H132 Q118 144 118 128 Z' fill='gold-deep'/><path d='M118 124 Q118 100 160 100 Q202 100 202 124 Q202 140 188 140 H132 Q118 140 118 124 Z' fill='gold'/><path d='M201 126 Q206 86 168 84 Q136 83 128 98 Q126 111 142 110 Q172 106 184 124' fill='gold' stroke='gold-deep' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M196 70 Q168 40 134 68' fill='none' stroke='main' stroke-width='4' stroke-linecap='round' marker-end='arrow'/><path d='M218 128 Q218 104 261 104 Q304 104 304 128 Q304 144 290 144 H232 Q218 144 218 128 Z' fill='gold-deep'/><path d='M218 124 Q218 100 261 100 Q304 100 304 124 Q304 140 290 140 H232 Q218 140 218 124 Z' fill='gold'/><path d='M228 116 Q261 106 294 116 M226 129 Q261 121 296 129 M240 111 L246 134 M261 108 V134 M282 111 L276 134' fill='none' stroke='gold-deep' stroke-width='4' stroke-linecap='round'/><circle cx='261' cy='62' r='23' fill='blue-deep'/><circle cx='261' cy='58' r='23' fill='blue'/><circle cx='261' cy='58' r='16' fill='white'/><path d='M261 48 V58 L268 62' fill='none' stroke='dark' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><text x='60' y='170' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>1 拉起</text><text x='160' y='170' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>2 叠回</text><text x='261' y='170' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>3 静置</text><text x='60' y='191' font-size='14' text-anchor='middle' fill='soft'>又乱又弱</text><text x='261' y='191' font-size='14' text-anchor='middle' fill='soft'>面筋继续连接</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "把每个做法和它的作用连起来",
+              "pairs": [
+                {
+                  "left": "持续揉面",
+                  "right": "靠连续用力强化面筋"
+                },
+                {
+                  "left": "折叠",
+                  "right": "拉起叠回，不用猛揉"
+                },
+                {
+                  "left": "静置",
+                  "right": "不动手，面筋自行连接"
+                }
+              ],
+              "explain": "揉和折叠都是动手强化面筋，静置则是把时间交给面团，让面筋自己连接并放松。"
+            },
+            {
+              "kind": "judge",
+              "statement": "静置时没有动手，所以面筋不会有任何变化，只是在浪费时间。",
+              "answer": false,
+              "explain": "静置时面粉继续吸水，面筋会自己连接，也会放松。所以歇过的面团往往更光滑、更好拉。"
+            },
+            {
+              "kind": "choice",
+              "prompt": "揉到一半，面团紧绷，一拉就缩回去，很难继续。最合适的做法是？",
+              "options": [
+                "盖好静置十来分钟再继续",
+                "马上加一大把面粉再揉",
+                "更用力地拉，直到不回缩",
+                "判定面团失败，重新和面"
+              ],
+              "answer": 0,
+              "explain": "回缩说明面筋此刻绷得紧，歇一会儿就会放松。加面粉会改变配方比例，让面团更干更硬，硬拉则容易扯破。"
+            },
+            {
+              "kind": "card",
+              "title": "拉开一小块看看",
+              "body": "揉了多久只能参考，面团状态才算数。做[[拉膜测试]]：取一小块面团，稍歇一下，用手指慢慢向四周拉开。很快就破、破口粗糙，说明面筋还弱；能拉成透光的薄膜而不马上破，说明面筋已经很强。",
+              "analogy": "像慢慢吹泡泡糖：韧性够才能又薄又不破；不过泡泡糖靠的是胶基，面团靠的是面筋网。",
+              "figure": "<svg viewBox='0 0 320 204'><title>拉得薄、透光又不马上破，面筋才算很强</title><g transform='translate(84 72)'><path d='M-66 70 V26 Q-64 4 -48 4 Q-34 8 -36 30 L-40 70 Z' fill='skin' stroke='skin-deep' stroke-width='3' stroke-linejoin='round'/><path d='M66 70 V26 Q64 4 48 4 Q34 8 36 30 L40 70 Z' fill='skin' stroke='skin-deep' stroke-width='3' stroke-linejoin='round'/><path d='M-50 4 Q-54 -40 -12 -46 Q30 -52 48 -24 Q60 6 42 30 Q22 50 -10 46 Q-46 42 -50 4 Z' fill='gold' stroke='gold-deep' stroke-width='5'/><path d='M-20 -18 L-8 -14 L0 -28 L7 -15 L22 -20 L17 -4 L28 6 L13 10 L10 25 L-2 15 L-16 22 L-15 7 L-28 0 L-16 -5 Z' fill='paper' stroke='gold-deep' stroke-width='5' stroke-linejoin='round'/><path d='M-54 46 L-34 28 M54 46 L34 28' fill='none' stroke='skin-deep' stroke-width='19' stroke-linecap='round'/><path d='M-54 46 L-34 28 M54 46 L34 28' fill='none' stroke='skin' stroke-width='14' stroke-linecap='round'/></g><g transform='translate(236 72)'><path d='M-66 70 V26 Q-64 4 -48 4 Q-34 8 -36 30 L-40 70 Z' fill='skin' stroke='skin-deep' stroke-width='3' stroke-linejoin='round'/><path d='M66 70 V26 Q64 4 48 4 Q34 8 36 30 L40 70 Z' fill='skin' stroke='skin-deep' stroke-width='3' stroke-linejoin='round'/><path d='M-50 14 L-18 -20 M-50 22 L-13 -2 M-50 30 L-15 16 M50 14 L18 -20 M50 22 L13 -2 M50 30 L15 16' fill='none' stroke='skin-deep' stroke-width='16' stroke-linecap='round'/><path d='M-50 14 L-18 -20 M-50 22 L-13 -2 M-50 30 L-15 16 M50 14 L18 -20 M50 22 L13 -2 M50 30 L15 16' fill='none' stroke='skin' stroke-width='11' stroke-linecap='round'/><path d='M-52 0 Q-52 -46 0 -46 Q52 -46 52 0 Q52 46 0 46 Q-52 46 -52 0 Z' fill='gold' fill-opacity='0.4' stroke='gold' stroke-width='5'/><path d='M-54 46 L-34 28 M54 46 L34 28' fill='none' stroke='skin-deep' stroke-width='19' stroke-linecap='round'/><path d='M-54 46 L-34 28 M54 46 L34 28' fill='none' stroke='skin' stroke-width='14' stroke-linecap='round'/></g><text x='84' y='166' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>很快就破</text><text x='236' y='166' font-size='16' font-weight='700' text-anchor='middle' fill='main'>薄而透光</text><text x='84' y='187' font-size='14' text-anchor='middle' fill='soft'>面筋还弱</text><text x='236' y='187' font-size='14' text-anchor='middle' fill='soft'>面筋已经很强</text></svg>"
+            },
+            {
+              "kind": "order",
+              "prompt": "把拉膜测试的步骤按先后排好",
+              "items": [
+                "从面团上取下一小块",
+                "让小面块稍歇一下",
+                "用手指慢慢向四周拉开",
+                "看薄膜是否透光、破口是否粗糙",
+                "决定继续揉还是停下"
+              ],
+              "explain": "先取样、放松，再慢慢拉，看到结果后才能决定下一步。拉得太急，好面团也可能被扯破。"
+            },
+            {
+              "kind": "card",
+              "title": "膜要多薄，看面包",
+              "body": "不是每种面包都要拉出极薄的膜。想要柔软拉丝的吐司，通常揉到膜薄而透光；很多乡村面包只需中等强度，后面靠[[折叠]]和发酵的时间继续增强。如果膜还不到位，先[[静置]]，再揉或折叠几下，然后重新测试。",
+              "analogy": "像煮鸡蛋，溏心还是全熟要看你想吃哪种；不过鸡蛋煮过头回不去，面筋偏弱还能继续补。",
+              "figure": "<svg viewBox='0 0 320 210'><title>吐司要拉出薄膜，很多乡村面包中等强度就够</title><path d='M44 102 V62 Q30 54 34 40 Q40 22 84 22 Q128 22 134 40 Q138 54 124 62 V102 Q124 110 116 110 H52 Q44 110 44 102 Z' fill='gold-deep'/><path d='M44 98 V58 Q30 50 34 36 Q40 18 84 18 Q128 18 134 36 Q138 50 124 58 V98 Q124 106 116 106 H52 Q44 106 44 98 Z' fill='gold' stroke='gold-deep' stroke-width='5' stroke-linejoin='round'/><path d='M62 48 Q72 40 82 44 M88 62 Q98 54 108 58 M62 78 Q72 70 82 74' fill='none' stroke='gold-deep' stroke-width='4' stroke-linecap='round'/><path d='M174 86 Q176 36 236 36 Q296 36 298 86 Q298 110 276 110 H196 Q174 110 174 86 Z' fill='gold-deep'/><path d='M174 82 Q176 32 236 32 Q296 32 298 82 Q298 106 276 106 H196 Q174 106 174 82 Z' fill='gold'/><path d='M200 76 Q202 58 214 50 M230 78 Q232 56 244 46 M260 78 Q262 62 272 54' fill='none' stroke='white' stroke-width='6' stroke-linecap='round'/><text x='84' y='131' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>吐司</text><text x='236' y='131' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>乡村面包</text><line x1='40' y1='156' x2='128' y2='156' stroke='main' stroke-width='4'/><circle cx='36' cy='156' r='14' fill='gold'/><circle cx='132' cy='156' r='14' fill='gold'/><line x1='192' y1='156' x2='280' y2='156' stroke='main' stroke-width='14'/><circle cx='188' cy='156' r='14' fill='gold'/><circle cx='284' cy='156' r='14' fill='gold'/><text x='84' y='192' font-size='15' text-anchor='middle' fill='main'>膜薄而透光</text><text x='236' y='192' font-size='15' text-anchor='middle' fill='main'>只需中等强度</text></svg>"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "面团一拉就破、破口粗糙，该怎么补救？",
+              "text": "一拉就破、破口粗糙，多半说明面筋还 ___。可以先 ___ 一会儿，再揉或折叠几下，然后重新做 ___ 测试。",
+              "answers": [
+                "偏弱",
+                "静置",
+                "拉膜"
+              ],
+              "distractors": [
+                "过强",
+                "烘烤",
+                "称重"
+              ],
+              "explain": "破得早、破口粗糙是面筋强度不足的常见表现。歇一歇再继续强化，并用拉膜测试确认，比只看时间可靠。"
+            }
+          ]
+        },
+        {
+          "id": "proofing-judgment",
+          "name": "判断发酵程度",
+          "type": "procedure",
+          "summary": "看体积、按手指印，判断面团没发够、刚好还是发过头",
+          "prereqs": [
+            "gluten",
+            "yeast-fermentation"
+          ],
+          "keywords": [
+            {
+              "term": "一次发酵",
+              "def": "揉好后整团发酵，通常发到约两倍大"
+            },
+            {
+              "term": "二次发酵",
+              "def": "整形之后、进烤箱之前的最后一次发酵"
+            },
+            {
+              "term": "指压测试",
+              "def": "轻按面团，缓慢回弹并留浅印，说明二次发酵差不多了"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "一次发酵：看体积，不看钟",
+              "body": "揉好的面团整团发酵，叫[[一次发酵]]，通常发到约**两倍大**。配方写的时间只是参考：厨房暖，酵母产气快，就提前到；厨房冷，就要多等。用直壁透明容器装面团，在起始高度贴条胶带，涨了多少一眼就能看出来。",
+              "analogy": "像煮饺子看浮没浮起来，而不是只盯着表；不过面团涨得慢，要隔一阵看一次。",
+              "figure": "<svg viewBox='0 0 320 220'><title>面团从胶带处涨到约两倍高，就发好了</title><rect x='30' y='34' width='100' height='153' rx='12' fill='line'/><rect x='190' y='34' width='100' height='153' rx='12' fill='line'/><rect x='30' y='30' width='100' height='153' rx='12' fill='paper'/><rect x='190' y='30' width='100' height='153' rx='12' fill='paper'/><path d='M32 125 Q80 117 128 125 V171 Q128 181 118 181 H42 Q32 181 32 171 Z' fill='gold'/><path d='M192 70 Q240 60 288 70 V171 Q288 181 278 181 H202 Q192 181 192 171 Z' fill='gold'/><circle cx='56' cy='152' r='3' fill='gold-deep'/><circle cx='84' cy='163' r='3' fill='gold-deep'/><circle cx='106' cy='146' r='3' fill='gold-deep'/><circle cx='212' cy='96' r='6' fill='gold-deep'/><circle cx='268' cy='90' r='7' fill='gold-deep'/><circle cx='216' cy='152' r='7' fill='gold-deep'/><circle cx='246' cy='163' r='5' fill='gold-deep'/><circle cx='270' cy='146' r='7' fill='gold-deep'/><rect x='30' y='30' width='100' height='153' rx='12' fill='none' stroke='soft' stroke-width='4'/><rect x='190' y='30' width='100' height='153' rx='12' fill='none' stroke='soft' stroke-width='4'/><rect x='25' y='120' width='110' height='10' rx='4' fill='main'/><rect x='185' y='120' width='110' height='10' rx='4' fill='main'/><line x1='240' y1='116' x2='240' y2='76' stroke='dark' stroke-width='4' marker-end='arrow'/><line x1='137' y1='125' x2='143' y2='125' stroke='soft' stroke-width='2'/><line x1='177' y1='125' x2='183' y2='125' stroke='soft' stroke-width='2'/><text x='160' y='130' font-size='14' text-anchor='middle' fill='ink'>胶带</text><text x='80' y='206' font-size='16' text-anchor='middle' fill='ink'>起始高度</text><text x='240' y='206' font-size='16' font-weight='bold' text-anchor='middle' fill='main'>约两倍大</text></svg>"
+            },
+            {
+              "kind": "slider",
+              "prompt": "面团放进直壁容器，压平后高 5 厘米。按“约两倍大”的标准，一次发酵发到大约多高就差不多了？",
+              "min": 5,
+              "max": 20,
+              "step": 0.5,
+              "unit": "厘米",
+              "answer": 10,
+              "tolerance": 1,
+              "explain": "直壁容器上下一样粗，高度翻倍就是体积翻倍，所以约 10 厘米。注意是涨到两倍，不是再涨两倍。"
+            },
+            {
+              "kind": "judge",
+              "statement": "配方写“一次发酵 60 分钟”，冬天厨房很冷，60 分钟到了面团只大了一点点，这时应该继续等。",
+              "answer": true,
+              "explain": "温度低时酵母产气慢，同样的时间发不到位。以体积为准，继续等到约两倍大再进行下一步。"
+            },
+            {
+              "kind": "card",
+              "title": "二次发酵：轻轻按一下",
+              "body": "整形之后、进烤箱之前的最后一次发酵，叫[[二次发酵]]。这时用[[指压测试]]：手指沾点面粉，轻按面团侧面约半厘米深。**马上弹回**，是没发够；**缓慢回弹、留浅印**，是差不多了；**不回弹甚至塌下去**，是发过头。",
+              "analogy": "像按气球：气少时松软，气足时紧绷；但面团正好有别，它发得越久，面筋撑得越薄，回弹反而越慢。",
+              "figure": "<svg viewBox='0 0 320 240'><title>手指移开后，看指印留下多少</title><g transform='translate(0,-4)'><path d='M28 76 C14 76 14 58 20 48 C30 30 52 26 74 26 C98 26 120 31 129 48 C135 60 134 76 120 76 Z' fill='gold-deep'/><path d='M28 72 C14 72 14 54 20 44 C30 26 52 22 74 22 C98 22 120 27 129 44 C135 56 134 72 120 72 Z' fill='gold'/><path d='M155 44 H176 Q180 36 190 36 H196 Q204 36 204 44 V68 Q204 76 196 76 H186 Q176 76 176 62 H155 A9 9 0 0 1 155 44 Z' fill='skin-deep'/><path d='M155 40 H176 Q180 32 190 32 H196 Q204 32 204 40 V64 Q204 72 196 72 H186 Q176 72 176 58 H155 A9 9 0 0 1 155 40 Z' fill='skin'/><rect x='149' y='42' width='11' height='6' rx='3' fill='white'/><text x='218' y='46' font-size='17' font-weight='bold' fill='ink'>没发够</text><text x='218' y='67' font-size='14' fill='ink'>马上弹回</text></g><g transform='translate(0,71)'><path d='M28 76 C14 76 14 58 20 48 C30 30 52 26 74 26 C98 26 118 30 126 42 C128 46 118 47 118 53 C118 59 131 58 131 64 C132 72 128 76 120 76 Z' fill='gold-deep'/><path d='M28 72 C14 72 14 54 20 44 C30 26 52 22 74 22 C98 22 118 26 126 38 C128 42 118 43 118 49 C118 55 131 54 131 60 C132 68 128 72 120 72 Z' fill='gold'/><path d='M155 44 H176 Q180 36 190 36 H196 Q204 36 204 44 V68 Q204 76 196 76 H186 Q176 76 176 62 H155 A9 9 0 0 1 155 44 Z' fill='skin-deep'/><path d='M155 40 H176 Q180 32 190 32 H196 Q204 32 204 40 V64 Q204 72 196 72 H186 Q176 72 176 58 H155 A9 9 0 0 1 155 40 Z' fill='skin'/><rect x='149' y='42' width='11' height='6' rx='3' fill='white'/><text x='218' y='36' font-size='17' font-weight='bold' fill='main'>差不多了</text><text x='218' y='56' font-size='14' fill='ink'>缓慢回弹</text><text x='218' y='74' font-size='14' fill='ink'>留浅印</text></g><g transform='translate(0,146)'><path d='M20 44 C30 26 52 22 74 22 C98 22 120 27 129 42' fill='none' stroke='soft' stroke-width='2' stroke-dasharray='5 5'/><path d='M26 76 C10 76 10 62 18 54 C30 42 50 38 72 40 C92 41 112 38 126 48 C130 52 104 50 102 58 C101 66 132 62 135 68 C137 74 130 76 124 76 Z' fill='gold-deep'/><path d='M26 72 C10 72 10 58 18 50 C30 38 50 34 72 36 C92 37 112 34 126 44 C130 48 104 46 102 54 C101 62 132 58 135 64 C137 70 130 72 124 72 Z' fill='gold'/><path d='M155 44 H176 Q180 36 190 36 H196 Q204 36 204 44 V68 Q204 76 196 76 H186 Q176 76 176 62 H155 A9 9 0 0 1 155 44 Z' fill='skin-deep'/><path d='M155 40 H176 Q180 32 190 32 H196 Q204 32 204 40 V64 Q204 72 196 72 H186 Q176 72 176 58 H155 A9 9 0 0 1 155 40 Z' fill='skin'/><rect x='149' y='42' width='11' height='6' rx='3' fill='white'/><text x='218' y='46' font-size='17' font-weight='bold' fill='ink'>发过头</text><text x='218' y='67' font-size='14' fill='ink'>不回弹</text></g></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "二次发酵时轻按面团，把手感和判断连起来",
+              "pairs": [
+                {
+                  "left": "马上弹回，不留印",
+                  "right": "没发够，再等等"
+                },
+                {
+                  "left": "缓慢回弹，留浅印",
+                  "right": "刚好，可以烤了"
+                },
+                {
+                  "left": "不回弹，还塌下去",
+                  "right": "发过头了"
+                }
+              ],
+              "explain": "没发够时面筋还紧，弹得快；发过头时面筋被撑得太薄，已经没力气弹回来。"
+            },
+            {
+              "kind": "card",
+              "title": "烤完再回头验证",
+              "body": "切开面包也能复查[[二次发酵]]。**没发够**：组织紧实、口感发沉，表皮常在意外的地方爆裂。**发过头**：面筋撑不住气，进炉后涨不高甚至塌陷，形状偏扁，酸味或酒味可能偏重。揉面不足等原因也会造成类似结果，所以要结合进炉前的指印一起判断。",
+              "analogy": "像考完试对答案：进炉前的指印是你的判断，切面帮你检查判断得准不准。",
+              "figure": "<svg viewBox='0 0 320 214'><title>没发够紧实爆裂，发过头塌陷偏扁</title><g transform='translate(0,-14)'><path d='M40 164 C22 164 22 142 28 124 C36 96 58 84 82 84 C94 84 102 88 108 92 L112 78 L122 88 L134 84 L132 102 C142 116 146 164 126 164 Z' fill='gold-deep' stroke='gold-deep' stroke-width='6' stroke-linejoin='round'/><path d='M40 160 C22 160 22 138 28 120 C36 92 58 80 82 80 C94 80 102 84 108 88 L112 74 L122 84 L134 80 L132 98 C142 112 146 160 126 160 Z' fill='gold' stroke='gold-deep' stroke-width='6' stroke-linejoin='round'/><path d='M108 90 L116 100 L130 98' fill='none' stroke='gold-deep' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><circle cx='46' cy='124' r='2' fill='gold-deep'/><circle cx='60' cy='108' r='2' fill='gold-deep'/><circle cx='78' cy='98' r='2' fill='gold-deep'/><circle cx='64' cy='130' r='2' fill='gold-deep'/><circle cx='82' cy='118' r='2' fill='gold-deep'/><circle cx='100' cy='112' r='2' fill='gold-deep'/><circle cx='46' cy='145' r='2' fill='gold-deep'/><circle cx='70' cy='148' r='2' fill='gold-deep'/><circle cx='90' cy='138' r='2' fill='gold-deep'/><circle cx='110' cy='130' r='2' fill='gold-deep'/><circle cx='108' cy='148' r='2' fill='gold-deep'/><circle cx='125' cy='140' r='2' fill='gold-deep'/><circle cx='122' cy='118' r='2' fill='gold-deep'/><path d='M190 164 C170 164 168 144 178 132 C190 118 212 118 226 126 C238 132 248 132 260 125 C276 117 296 122 302 136 C308 150 304 164 290 164 Z' fill='gold-deep' stroke='gold-deep' stroke-width='6' stroke-linejoin='round'/><path d='M190 160 C170 160 168 140 178 128 C190 114 212 114 226 122 C238 128 248 128 260 121 C276 113 296 118 302 132 C308 146 304 160 290 160 Z' fill='gold' stroke='gold-deep' stroke-width='6' stroke-linejoin='round'/><ellipse cx='194' cy='134' rx='7' ry='5' fill='gold-deep'/><ellipse cx='216' cy='145' rx='8' ry='4' fill='gold-deep'/><ellipse cx='242' cy='143' rx='6' ry='4' fill='gold-deep'/><ellipse cx='264' cy='136' rx='8' ry='5' fill='gold-deep'/><ellipse cx='288' cy='142' rx='6' ry='5' fill='gold-deep'/><text x='122' y='50' font-size='14' text-anchor='middle' fill='ink'>表皮爆裂</text><line x1='122' y1='56' x2='122' y2='74' stroke='soft' stroke-width='2'/><text x='243' y='92' font-size='14' text-anchor='middle' fill='ink'>塌陷</text><line x1='243' y1='98' x2='243' y2='118' stroke='soft' stroke-width='2'/><text x='84' y='190' font-size='17' font-weight='bold' text-anchor='middle' fill='main'>没发够</text><text x='84' y='210' font-size='14' text-anchor='middle' fill='ink'>组织紧实</text><text x='240' y='190' font-size='17' font-weight='bold' text-anchor='middle' fill='main'>发过头</text><text x='240' y='210' font-size='14' text-anchor='middle' fill='ink'>形状偏扁</text></g></svg>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "面团揉到位，烤箱温度也正常。进炉前轻按，指印完全不回弹，面团还有点塌。烤出来又扁又矮，最可能的原因是什么？",
+              "options": [
+                "二次发酵不够，气还太少",
+                "二次发酵过头，面筋撑不住气",
+                "二次发酵刚好，面包本该这样",
+                "酵母没有活性，完全没产气"
+              ],
+              "answer": 1,
+              "explain": "指印不回弹、面团塌，说明面筋已被撑得太薄，进炉后留不住气。下次应早点开始按压检查。"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "总结两次发酵各自的判断方法",
+              "text": "一次发酵主要看___，通常发到约两倍大；二次发酵轻按面团，___并留下浅印，就可以进烤箱了。",
+              "answers": [
+                "体积",
+                "缓慢回弹"
+              ],
+              "distractors": [
+                "钟表时间",
+                "立刻弹回",
+                "完全不回弹"
+              ],
+              "explain": "时间会随温度变化，面团的状态才可靠。立刻弹回是没发够，完全不回弹是发过头。"
+            }
+          ]
+        },
+        {
+          "id": "shaping",
+          "name": "整形",
+          "type": "procedure",
+          "summary": "排气、松弛后卷紧收口，让表面绷住，面包向上长",
+          "prereqs": [
+            "gluten"
+          ],
+          "keywords": [
+            {
+              "term": "表面张力",
+              "def": "面团外皮绷紧的状态，能撑住形状不摊开"
+            },
+            {
+              "term": "松弛",
+              "def": "整形前静置十几分钟，让面团不再回缩"
+            },
+            {
+              "term": "收口",
+              "def": "把面团接缝捏紧并朝下放，防止烤时裂开"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "先排气，再松弛",
+              "body": "一发后的面团里有大小不一的气泡。先轻压[[排气]]，赶走大气泡，让组织更均匀，但不必压到一点气都不剩。接着滚成松松的圆，盖好静置十几分钟，这叫[[松弛]]：绷紧的面筋放松下来，再擀卷时就不容易回缩。",
+              "analogy": "面筋像拉紧的橡皮筋，歇一会儿就没那么弹；不过橡皮筋放着不会自己变松，面筋会，这点两者不同。",
+              "figure": "<svg viewBox='0 0 320 180'><title>轻压赶走大气泡，留下的小气泡更均匀</title><path d='M20 116 C20 74 44 50 82 50 C120 50 144 74 144 116 Q144 134 126 134 L38 134 Q20 134 20 116 Z' fill='gold-deep'/><path d='M20 112 C20 70 44 46 82 46 C120 46 144 70 144 112 Q144 130 126 130 L38 130 Q20 130 20 112 Z' fill='gold'/><circle cx='64' cy='82' r='17' fill='gold-deep'/><circle cx='108' cy='98' r='14' fill='gold-deep'/><circle cx='92' cy='63' r='5' fill='gold-deep'/><circle cx='39' cy='110' r='6' fill='gold-deep'/><circle cx='76' cy='114' r='5' fill='gold-deep'/><circle cx='119' cy='76' r='4' fill='gold-deep'/><line x1='149' y1='108' x2='171' y2='108' stroke='soft' stroke-width='4' marker-end='arrow'/><path d='M176 116 C176 92 200 82 238 82 C276 82 300 92 300 116 Q300 134 282 134 L194 134 Q176 134 176 116 Z' fill='gold-deep'/><path d='M176 112 C176 88 200 78 238 78 C276 78 300 88 300 112 Q300 130 282 130 L194 130 Q176 130 176 112 Z' fill='gold'/><circle cx='214' cy='95' r='5' fill='gold-deep'/><circle cx='238' cy='95' r='5' fill='gold-deep'/><circle cx='262' cy='95' r='5' fill='gold-deep'/><circle cx='196' cy='113' r='5' fill='gold-deep'/><circle cx='217' cy='113' r='5' fill='gold-deep'/><circle cx='238' cy='113' r='5' fill='gold-deep'/><circle cx='259' cy='113' r='5' fill='gold-deep'/><circle cx='280' cy='113' r='5' fill='gold-deep'/><line x1='212' y1='38' x2='212' y2='68' stroke='main' stroke-width='5' marker-end='arrow'/><line x1='264' y1='38' x2='264' y2='68' stroke='main' stroke-width='5' marker-end='arrow'/><text x='238' y='32' font-size='16' font-weight='700' text-anchor='middle' fill='main'>轻压</text><text x='82' y='160' font-size='15' text-anchor='middle' fill='ink'>气泡大小不一</text><text x='238' y='160' font-size='15' text-anchor='middle' fill='ink'>组织更均匀</text></svg>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "你把面团擀成长片，一松手它就缩回去。最合适的做法是？",
+              "options": [
+                "盖好静置十几分钟再擀",
+                "加大力气反复擀到不缩",
+                "多撒干粉再马上接着擀",
+                "再揉几分钟让它更有劲"
+              ],
+              "answer": 0,
+              "explain": "回缩是因为面筋绷得太紧，静置能让它放松。硬擀容易扯破面团，再揉只会让面筋更紧。"
+            },
+            {
+              "kind": "judge",
+              "statement": "排气时，必须把面团里的气体全部压干净，面包才会松软。",
+              "answer": false,
+              "explain": "排气主要是赶走大气泡、让组织均匀。留下的小气泡会在二发和烘烤时继续胀大，用力过猛反而会伤到面筋。"
+            },
+            {
+              "kind": "card",
+              "title": "卷紧，让外皮绷住",
+              "body": "松弛后把面团擀开、卷起，边卷边轻轻收紧，外皮就会绷住，形成[[表面张力]]。它像一层有弹性的外衣，撑住面团不往两边摊，膨胀时就更多地向上长。但要紧而不破：外皮扯裂了，就兜不住形状。",
+              "analogy": "像把被子卷紧塞进收纳袋，卷得紧才立得住；不过面团还会继续胀大，所以不能勒到外皮破裂。",
+              "figure": "<svg viewBox='0 0 320 196'><title>外皮绷住，面团才向上长，不往两边摊</title><line x1='16' y1='157' x2='304' y2='157' stroke='line' stroke-width='3' stroke-linecap='round'/><path d='M22 136 C22 116 48 108 84 108 C120 108 146 116 146 136 Q146 154 128 154 L40 154 Q22 154 22 136 Z' fill='gold-deep'/><path d='M22 132 C22 112 48 104 84 104 C120 104 146 112 146 132 Q146 150 128 150 L40 150 Q22 150 22 132 Z' fill='gold'/><path d='M124 134 C112 114 48 112 46 130 C46 144 102 144 102 132 C102 124 72 124 72 131' fill='none' stroke='gold-deep' stroke-width='4' stroke-linecap='round'/><line x1='74' y1='88' x2='42' y2='88' stroke='blue' stroke-width='4' marker-end='arrow'/><line x1='94' y1='88' x2='126' y2='88' stroke='blue' stroke-width='4' marker-end='arrow'/><text x='84' y='68' font-size='15' text-anchor='middle' fill='blue'>往两边摊</text><path d='M192 132 C192 102 208 88 236 88 C264 88 280 102 280 132 Q280 154 260 154 L212 154 Q192 154 192 132 Z' fill='gold-deep'/><path d='M192 128 C192 98 208 84 236 84 C264 84 280 98 280 128 Q280 150 260 150 L212 150 Q192 150 192 128 Z' fill='gold' stroke='main' stroke-width='6'/><path d='M262 128 C258 104 214 100 212 122 C212 140 246 140 246 124 C246 114 230 114 230 123' fill='none' stroke='gold-deep' stroke-width='4' stroke-linecap='round'/><line x1='236' y1='74' x2='236' y2='34' stroke='main' stroke-width='5' marker-end='arrow'/><text x='252' y='54' font-size='16' font-weight='700' fill='main'>向上长</text><text x='206' y='60' font-size='15' text-anchor='end' fill='ink'>外皮绷住</text><line x1='188' y1='67' x2='199' y2='88' stroke='ink' stroke-width='2' stroke-linecap='round'/><text x='84' y='180' font-size='15' text-anchor='middle' fill='ink'>卷得松</text><text x='236' y='180' font-size='15' text-anchor='middle' fill='ink'>卷得紧</text></svg>"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "说清卷紧为什么能让面包长高",
+              "text": "卷紧后外皮绷住，形成表面___，面团不易往两边摊，膨胀时更多地向___长。",
+              "answers": [
+                "张力",
+                "上"
+              ],
+              "distractors": [
+                "水分",
+                "下",
+                "温度"
+              ],
+              "explain": "绷紧的外皮限制面团向两边摊开，膨胀的力量就更多地用在长高上。"
+            },
+            {
+              "kind": "card",
+              "title": "捏紧接缝，朝下放",
+              "body": "卷好后还剩一道接缝，它是外皮上最薄弱的地方。把接缝捏紧并朝下放，就是[[收口]]。这样面团自身的重量会压住接缝，二发和烘烤膨胀时，就不容易从这里裂开。捏之前别沾太多干粉，否则接缝粘不牢。",
+              "analogy": "像包饺子要捏紧边，不然一煮就开口；不同的是，面包还要靠自身重量把接缝压在底下。",
+              "figure": "<svg viewBox='0 0 320 190'><title>接缝朝下，面团的重量帮你压住它</title><line x1='16' y1='151' x2='304' y2='151' stroke='line' stroke-width='3' stroke-linecap='round'/><path d='M30 116 C30 86 46 70 70 66 L84 96 L98 66 C122 70 138 86 138 116 Q138 148 110 148 L58 148 Q30 148 30 116 Z' fill='gold-deep'/><path d='M30 112 C30 82 46 66 70 62 L84 92 L98 62 C122 66 138 82 138 112 Q138 144 110 144 L58 144 Q30 144 30 112 Z' fill='gold'/><polyline points='70,62 84,92 98,62' fill='none' stroke='main' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><line x1='74' y1='47' x2='46' y2='47' stroke='main' stroke-width='4' marker-end='arrow'/><line x1='94' y1='47' x2='122' y2='47' stroke='main' stroke-width='4' marker-end='arrow'/><text x='84' y='30' font-size='15' text-anchor='middle' fill='main'>容易裂开</text><text x='84' y='118' font-size='15' text-anchor='middle' fill='dark'>接缝</text><path d='M182 116 C182 82 206 64 236 64 C266 64 290 82 290 116 Q290 148 262 148 L210 148 Q182 148 182 116 Z' fill='gold-deep'/><path d='M182 112 C182 78 206 60 236 60 C266 60 290 78 290 112 Q290 144 262 144 L210 144 Q182 144 182 112 Z' fill='gold'/><line x1='236' y1='72' x2='236' y2='110' stroke='dark' stroke-width='5' marker-end='arrow'/><text x='209' y='101' font-size='15' text-anchor='middle' fill='dark'>重量</text><line x1='236' y1='124' x2='236' y2='142' stroke='main' stroke-width='5' stroke-linecap='round'/><text x='260' y='137' font-size='15' text-anchor='middle' fill='dark'>接缝</text><text x='236' y='46' font-size='15' text-anchor='middle' fill='leaf'>不容易裂开</text><text x='84' y='174' font-size='15' text-anchor='middle' fill='ink'>朝上放</text><text x='236' y='174' font-size='15' text-anchor='middle' fill='ink'>朝下放</text></svg>"
+            },
+            {
+              "kind": "order",
+              "prompt": "一发结束后做一条卷起来的吐司，按先后排好整形步骤",
+              "items": [
+                "轻压面团，排出大气泡",
+                "滚圆后盖好，松弛十几分钟",
+                "擀开面团，卷紧成条",
+                "捏紧接缝，朝下放进模具"
+              ],
+              "explain": "排气和滚圆会让面筋变紧，所以要先松弛再擀卷；卷完才有接缝，收口自然在最后。"
+            },
+            {
+              "kind": "match",
+              "prompt": "面包出了问题，最可能是整形的哪一步没做好？",
+              "pairs": [
+                {
+                  "left": "擀开后不断回缩",
+                  "right": "松弛时间不够"
+                },
+                {
+                  "left": "面团摊成扁饼",
+                  "right": "没卷紧，外皮松垮"
+                },
+                {
+                  "left": "烤时接缝处爆开",
+                  "right": "收口没捏紧"
+                },
+                {
+                  "left": "切开有零星大洞",
+                  "right": "大气泡没排掉"
+                }
+              ],
+              "explain": "这里只看整形环节的原因。发酵过度、面团太湿也可能让面团摊扁，实际判断时要一起排查。"
+            }
+          ]
+        },
+        {
+          "id": "baking",
+          "name": "烘烤",
+          "type": "concept",
+          "summary": "热量让面团先膨胀、再定型、最后上色，要管好温度和蒸汽",
+          "prereqs": [
+            "gluten",
+            "yeast-fermentation"
+          ],
+          "keywords": [
+            {
+              "term": "烘烤膨胀",
+              "def": "进烤箱头几分钟，气体受热让面团快速长高"
+            },
+            {
+              "term": "蒸汽",
+              "def": "烘烤初期的水汽让表皮晚点变硬，面包能长得更开"
+            },
+            {
+              "term": "美拉德反应",
+              "def": "蛋白质和糖受热后变褐、变香的反应"
+            },
+            {
+              "term": "中心温度",
+              "def": "面包内部的温度，多数到93-98℃就熟了"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "进炉后的三幕戏",
+              "body": "面团进炉，头几分钟气体受热变大，酵母也在最后冲刺，面团快速长高，这叫[[烘烤膨胀]]。内部升到约 60-80℃ 时，淀粉糊化、面筋蛋白凝固，骨架**定型**，不再长高。表皮变干、温度升得更高后，才明显**上色**。",
+              "analogy": "像吹气球再糊纸浆：先撑大，等外壳变硬，形状就留住了；不过面包是里面的骨架也一起变硬，不只是外壳。",
+              "figure": "<svg viewBox='0 0 320 214'><title>先长高，再定型，最后才上色</title><line x1='18' y1='72' x2='302' y2='72' stroke='soft' stroke-width='2' stroke-dasharray='6 6'/><text x='209' y='58' font-size='15' text-anchor='middle' fill='ink'>不再长高</text><rect x='14' y='146' width='292' height='12' rx='6' fill='blue-deep'/><rect x='14' y='142' width='292' height='12' rx='6' fill='blue'/><path d='M20 130 C20 60 104 60 104 130 Q104 140 94 140 H30 Q20 140 20 130 Z' fill='none' stroke='soft' stroke-width='3' stroke-dasharray='6 6'/><path d='M28 130 C28 98 96 98 96 130 Q96 140 86 140 H38 Q28 140 28 130 Z' fill='skin' stroke='skin-deep' stroke-width='4'/><line x1='62' y1='130' x2='62' y2='86' stroke='main' stroke-width='5' marker-end='arrow'/><path d='M118 130 C118 60 202 60 202 130 Q202 140 192 140 H128 Q118 140 118 130 Z' fill='skin' stroke='skin-deep' stroke-width='4'/><g fill='skin-deep'><ellipse cx='160' cy='94' rx='10' ry='7'/><ellipse cx='140' cy='107' rx='7' ry='6'/><ellipse cx='180' cy='108' rx='8' ry='6'/><ellipse cx='160' cy='114' rx='8' ry='7'/><ellipse cx='136' cy='126' rx='8' ry='6'/><ellipse cx='160' cy='131' rx='7' ry='4'/><ellipse cx='183' cy='126' rx='8' ry='6'/></g><path d='M216 130 C216 60 300 60 300 130 Q300 140 290 140 H226 Q216 140 216 130 Z' fill='gold-deep' stroke='gold-deep' stroke-width='4'/><path d='M225 128 C225 74 291 74 291 128 Q291 134 285 134 H231 Q225 134 225 128 Z' fill='skin'/><g fill='skin-deep'><ellipse cx='258' cy='99' rx='9' ry='6'/><ellipse cx='241' cy='110' rx='6' ry='5'/><ellipse cx='275' cy='110' rx='6' ry='5'/><ellipse cx='258' cy='115' rx='7' ry='6'/><ellipse cx='239' cy='125' rx='6' ry='4'/><ellipse cx='277' cy='125' rx='6' ry='4'/></g><text x='62' y='180' font-size='17' font-weight='bold' text-anchor='middle' fill='main'>长高</text><text x='160' y='180' font-size='17' font-weight='bold' text-anchor='middle' fill='ink'>定型</text><text x='258' y='180' font-size='17' font-weight='bold' text-anchor='middle' fill='ink'>上色</text><text x='62' y='199' font-size='14' text-anchor='middle' fill='soft'>气体变大</text><text x='160' y='199' font-size='14' text-anchor='middle' fill='soft'>内部60-80℃</text><text x='258' y='199' font-size='14' text-anchor='middle' fill='soft'>表皮变干</text></svg>"
+            },
+            {
+              "kind": "order",
+              "prompt": "把面团进炉后的主要变化按先后排好",
+              "items": [
+                "气体受热，面团快速长高",
+                "淀粉糊化、蛋白凝固，骨架定型",
+                "表皮变干变热，颜色明显加深"
+              ],
+              "explain": "先膨胀、再定型、最后上色。骨架一旦定型，面包就很难再长高了。"
+            },
+            {
+              "kind": "card",
+              "title": "蒸汽管前段，高温管上色",
+              "body": "烘烤初期的[[蒸汽]]让表皮保持湿软，晚点变硬，面包能长得更开。之后要放掉蒸汽，让表皮变干。表面够干够热，蛋白质和糖发生[[美拉德反应]]，变褐变香。欧式硬壳面包很需要蒸汽，软面包通常刷蛋液或牛奶就行。",
+              "analogy": "蒸汽像给面团敷湿毛巾，皮软才撑得开；但毛巾一直敷着，皮就干不了，也难变脆。",
+              "figure": "<svg viewBox='0 0 320 204'><title>先留蒸汽让面包长开，再放掉蒸汽上色</title><text x='79' y='30' font-size='15' font-weight='bold' text-anchor='middle' fill='blue'>初期：有蒸汽</text><text x='241' y='30' font-size='15' font-weight='bold' text-anchor='middle' fill='main'>之后：放掉蒸汽</text><rect x='14' y='46' width='130' height='120' rx='16' fill='blue-deep'/><rect x='14' y='42' width='130' height='120' rx='16' fill='blue'/><rect x='22' y='50' width='114' height='104' rx='10' fill='blue-bg'/><g fill='none' stroke='blue' stroke-width='5' stroke-linecap='round'><path d='M50 86 C42 78 58 70 50 60'/><path d='M79 86 C71 78 87 70 79 60'/><path d='M108 86 C100 78 116 70 108 60'/></g><path d='M47 132 C47 88 111 88 111 132 Q111 142 101 142 H57 Q47 142 47 132 Z' fill='skin' stroke='skin-deep' stroke-width='4'/><line x1='43' y1='122' x2='26' y2='122' stroke='main' stroke-width='3' marker-end='arrow'/><line x1='115' y1='122' x2='132' y2='122' stroke='main' stroke-width='3' marker-end='arrow'/><line x1='30' y1='147' x2='128' y2='147' stroke='blue-deep' stroke-width='4' stroke-linecap='round'/><line x1='149' y1='102' x2='171' y2='102' stroke='ink' stroke-width='4' marker-end='arrow'/><rect x='176' y='46' width='130' height='120' rx='16' fill='main-deep'/><rect x='176' y='42' width='130' height='120' rx='16' fill='main'/><rect x='184' y='50' width='114' height='104' rx='10' fill='gold-bg'/><rect x='198' y='56' width='86' height='7' rx='3.5' fill='main'/><g stroke='main' stroke-width='3'><line x1='213' y1='67' x2='213' y2='83' marker-end='arrow'/><line x1='241' y1='67' x2='241' y2='83' marker-end='arrow'/><line x1='269' y1='67' x2='269' y2='83' marker-end='arrow'/></g><path d='M195 130 C195 76 287 76 287 130 Q287 142 275 142 H207 Q195 142 195 130 Z' fill='gold-deep'/><g stroke='skin' stroke-width='6' stroke-linecap='round'><line x1='213' y1='121' x2='223' y2='105'/><line x1='236' y1='119' x2='246' y2='101'/><line x1='259' y1='121' x2='269' y2='105'/></g><line x1='192' y1='147' x2='290' y2='147' stroke='main-deep' stroke-width='4' stroke-linecap='round'/><text x='79' y='188' font-size='15' text-anchor='middle' fill='ink'>湿软，长得开</text><text x='241' y='188' font-size='15' text-anchor='middle' fill='ink'>变干，变褐变香</text></svg>"
+            },
+            {
+              "kind": "judge",
+              "statement": "烤欧式硬壳面包时，蒸汽从头留到尾，外壳会更脆。",
+              "answer": false,
+              "explain": "蒸汽只在前段有用。后段要放掉蒸汽，表皮变干才会脆，也更容易上色。"
+            },
+            {
+              "kind": "choice",
+              "prompt": "烤硬壳面包时没加蒸汽，成品偏矮，侧面还裂开一道不规则的口子。最可能的原因是？",
+              "options": [
+                "表皮太早变硬，内部还在胀，只好从弱处撑破",
+                "没有蒸汽，酵母吸不到水，所以没能产生气体",
+                "没有蒸汽，炉温升不上去，所以内部没有烤熟",
+                "表皮一直太湿太软，撑不住内部，所以裂开了"
+              ],
+              "answer": 0,
+              "explain": "没有蒸汽，表皮很快干硬，限制了膨胀，里面的气体就从薄弱处冲出来。割口太浅或发酵不足也会造成类似裂口，可以一并检查。"
+            },
+            {
+              "kind": "card",
+              "title": "颜色好看，不等于熟了",
+              "body": "表皮颜色只说明外面够热。判断里面熟没熟，要把探针温度计插到面包最厚处，量[[中心温度]]，多数面包到 93-98℃ 就熟了。如果颜色已够深、中心还不到，就在表面松松盖一张锡纸，继续烤。",
+              "analogy": "像煎厚肉排：外面焦黄了，里面可能还是生的；只是面包的熟成温度比肉高得多。",
+              "figure": "<svg viewBox='0 0 320 214'><title>表皮颜色一样，中心温度才说明熟没熟</title><path d='M16 160 C16 80 148 80 148 160 Q148 174 134 174 H30 Q16 174 16 160 Z' fill='gold-deep'/><path d='M26 158 C26 94 138 94 138 158 Q138 165 131 165 H33 Q26 165 26 158 Z' fill='skin'/><ellipse cx='82' cy='141' rx='36' ry='18' fill='skin-deep'/><path d='M172 160 C172 80 304 80 304 160 Q304 174 290 174 H186 Q172 174 172 160 Z' fill='gold-deep'/><path d='M182 158 C182 94 294 94 294 158 Q294 165 287 165 H189 Q182 165 182 158 Z' fill='skin'/><g fill='skin-deep'><ellipse cx='219' cy='126' rx='9' ry='6'/><ellipse cx='257' cy='126' rx='9' ry='6'/><ellipse cx='202' cy='143' rx='8' ry='6'/><ellipse cx='222' cy='146' rx='7' ry='6'/><ellipse cx='254' cy='146' rx='7' ry='6'/><ellipse cx='274' cy='143' rx='8' ry='6'/><ellipse cx='210' cy='157' rx='7' ry='4'/><ellipse cx='238' cy='157' rx='8' ry='4'/><ellipse cx='266' cy='157' rx='7' ry='4'/></g><line x1='82' y1='56' x2='82' y2='138' stroke='plum' stroke-width='5' stroke-linecap='round'/><circle cx='82' cy='140' r='6' fill='plum'/><line x1='238' y1='56' x2='238' y2='138' stroke='leaf' stroke-width='5' stroke-linecap='round'/><circle cx='238' cy='140' r='6' fill='leaf'/><rect x='38' y='22' width='88' height='36' rx='12' fill='plum-deep'/><rect x='38' y='18' width='88' height='36' rx='12' fill='plum'/><text x='82' y='42' font-size='16' font-weight='bold' text-anchor='middle' fill='on'>不到93℃</text><rect x='194' y='22' width='88' height='36' rx='12' fill='leaf-deep'/><rect x='194' y='18' width='88' height='36' rx='12' fill='leaf'/><text x='238' y='42' font-size='16' font-weight='bold' text-anchor='middle' fill='on'>93-98℃</text><text x='160' y='82' font-size='14' text-anchor='middle' fill='ink'>颜色一样</text><line x1='142' y1='90' x2='129' y2='111' stroke='soft' stroke-width='2'/><line x1='178' y1='90' x2='191' y2='111' stroke='soft' stroke-width='2'/><text x='82' y='197' font-size='16' font-weight='bold' text-anchor='middle' fill='plum'>中心没熟</text><text x='238' y='197' font-size='16' font-weight='bold' text-anchor='middle' fill='leaf'>中心熟了</text></svg>"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "吐司表面已经够深，中心却只有 85℃，该怎么办？",
+              "text": "这时面包内部___，应该在表面盖上___，然后继续烤。",
+              "answers": [
+                "还没熟",
+                "锡纸"
+              ],
+              "distractors": [
+                "已经熟了",
+                "湿布"
+              ],
+              "explain": "85℃ 低于多数面包的 93-98℃，还要再烤。锡纸挡住部分热量，让表面颜色加深得慢一些。"
+            },
+            {
+              "kind": "match",
+              "prompt": "把烘烤中的现象和最可能的原因连起来",
+              "pairs": [
+                {
+                  "left": "外皮焦黑，中心湿黏",
+                  "right": "炉温过高，外快内慢"
+                },
+                {
+                  "left": "中心已熟，表皮苍白",
+                  "right": "炉温偏低，上色不足"
+                },
+                {
+                  "left": "后段外壳潮软不脆",
+                  "right": "蒸汽没有及时放掉"
+                }
+              ],
+              "explain": "炉温决定外皮和内部的快慢差，蒸汽决定表皮何时变干。把颜色和中心温度放在一起看，就能找到该调哪一项。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "module-3",
+      "name": "稳定出品",
+      "objective": "能根据成品的样子找出失败原因，并知道下一次该改哪里",
+      "concepts": [
+        {
+          "id": "failure-diagnosis",
+          "name": "失败诊断",
+          "type": "design",
+          "summary": "从外形、切面和口感倒推原因，每次只改一处再验证",
+          "prereqs": [
+            "bakers-percentage",
+            "kneading",
+            "proofing-judgment",
+            "shaping",
+            "baking"
+          ],
+          "keywords": [
+            {
+              "term": "切面组织",
+              "def": "切开后气孔的大小和分布，能反映发酵和整形的情况"
+            },
+            {
+              "term": "发酵不足",
+              "def": "发得不够，常见表现是紧实、个头小、侧面爆裂"
+            },
+            {
+              "term": "发酵过度",
+              "def": "发过了头，常见表现是塌陷、发酸、上色浅"
+            },
+            {
+              "term": "单一变量",
+              "def": "每次只改一个条件，才知道是什么起了作用"
+            }
+          ],
+          "lesson": [
+            {
+              "kind": "card",
+              "title": "先看外形，再看切面",
+              "body": "面包放凉后再切开看。[[发酵不足]]：个头小、紧实，侧面常爆裂，因为酵母余力大，进炉后猛胀。[[发酵过度]]：塌陷、发酸、上色浅，因为面筋撑不住气，糖也被酵母吃掉不少。",
+              "analogy": "像吹气球：吹得太少又小又硬，吹过了头就撑不住；不过面团不会“砰”地炸开，而是慢慢漏气塌下去。",
+              "figure": "<svg viewBox='0 0 320 212'><title>不足是小而爆裂，过度是塌陷色浅</title><path d='M36 144 C30 104 50 76 86 76 C122 76 142 104 136 144 Q136 152 126 152 L46 152 Q36 152 36 144 Z' fill='gold-deep'/><path d='M36 140 C30 100 50 72 86 72 C122 72 142 100 136 140 Q136 148 126 148 L46 148 Q36 148 36 140 Z' fill='gold'/><path d='M48 128 L62 116 L74 122 L88 111 L102 119 L118 108 L129 115 L121 128 L107 134 L93 128 L79 137 L64 130 Z' fill='skin' stroke='gold-deep' stroke-width='4' stroke-linejoin='round'/><path d='M170 140 C166 112 182 96 202 98 C220 100 224 116 238 116 C252 116 256 100 274 98 C294 96 310 112 306 140 Q306 152 294 152 L182 152 Q170 152 170 140 Z' fill='skin-deep'/><path d='M170 136 C166 108 182 92 202 94 C220 96 224 112 238 112 C252 112 256 96 274 94 C294 92 310 108 306 136 Q306 148 294 148 L182 148 Q170 148 170 136 Z' fill='skin'/><path d='M218 124 Q238 134 258 124' fill='none' stroke='skin-deep' stroke-width='4' stroke-linecap='round'/><line x1='238' y1='52' x2='238' y2='100' stroke='main' stroke-width='4' marker-end='arrow'/><text x='86' y='32' font-size='18' font-weight='700' text-anchor='middle' fill='ink'>发酵不足</text><text x='238' y='32' font-size='18' font-weight='700' text-anchor='middle' fill='ink'>发酵过度</text><text x='252' y='76' font-size='16' font-weight='700' fill='main'>塌陷</text><text x='86' y='174' font-size='16' text-anchor='middle' fill='ink'>侧面爆裂</text><text x='86' y='196' font-size='16' text-anchor='middle' fill='ink'>个头小、紧实</text><text x='238' y='174' font-size='16' text-anchor='middle' fill='ink'>上色浅</text></svg>"
+            },
+            {
+              "kind": "match",
+              "prompt": "把看到的现象和背后的原因连起来",
+              "pairs": [
+                {
+                  "left": "侧面爆裂",
+                  "right": "进炉后余力过猛"
+                },
+                {
+                  "left": "顶部塌陷",
+                  "right": "面筋撑不住气"
+                },
+                {
+                  "left": "上色偏浅",
+                  "right": "面团里剩糖太少"
+                }
+              ],
+              "explain": "爆裂多指向发酵不足；塌陷和上色浅同时出现，多指向发酵过度。"
+            },
+            {
+              "kind": "choice",
+              "prompt": "你的吐司个头小，拿着沉，切开很紧实，侧面还裂了一道大口。最该先怀疑什么？",
+              "options": [
+                "发酵过度，气都跑光了",
+                "发酵不足，面团没发够",
+                "烤得太久，水分烤干了",
+                "糖放得少，颜色上不去"
+              ],
+              "answer": 1,
+              "explain": "小、紧实、侧裂三条线索都指向发酵不足。发酵过度也会让面包变矮，但更常见的是塌陷、发酸、上色浅。"
+            },
+            {
+              "kind": "card",
+              "title": "切面会说话",
+              "body": "[[切面组织]]要看气孔的大小和分布。整体紧密，多半是发酵不足；大体均匀，却有一两个突兀的大洞，常是整形时裹进了空气。中心湿黏，可能是没烤透，也可能是没放凉就切。一个现象可能有几种原因，要多条线索一起看。",
+              "analogy": "像医生看病：只凭发烧定不了病因，要把几个症状合起来判断。",
+              "figure": "<svg viewBox='0 0 320 200'><title>气孔大小和分布不同，先怀疑的原因也不同</title><g transform='translate(62 92)'><path d='M-36 44 L-36 0 C-50 -10 -44 -36 -20 -36 L20 -36 C44 -36 50 -10 36 0 L36 44 Q36 50 28 50 L-28 50 Q-36 50 -36 44 Z' fill='gold-deep'/><path d='M-36 40 L-36 -4 C-50 -14 -44 -40 -20 -40 L20 -40 C44 -40 50 -14 36 -4 L36 40 Q36 46 28 46 L-28 46 Q-36 46 -36 40 Z' fill='gold'/><path d='M-29 36 L-29 -8 C-40 -16 -34 -33 -18 -33 L18 -33 C34 -33 40 -16 29 -8 L29 36 Q29 39 25 39 L-25 39 Q-29 39 -29 36 Z' fill='skin'/><g fill='skin-deep'><circle cx='-18' cy='-20' r='1.5'/><circle cx='0' cy='-23' r='1.5'/><circle cx='18' cy='-19' r='1.5'/><circle cx='-10' cy='-7' r='1.5'/><circle cx='9' cy='-6' r='1.5'/><circle cx='-20' cy='7' r='1.5'/><circle cx='0' cy='9' r='1.5'/><circle cx='20' cy='8' r='1.5'/><circle cx='-10' cy='25' r='1.5'/><circle cx='11' cy='26' r='1.5'/></g></g><g transform='translate(160 92)'><path d='M-36 44 L-36 0 C-50 -10 -44 -36 -20 -36 L20 -36 C44 -36 50 -10 36 0 L36 44 Q36 50 28 50 L-28 50 Q-36 50 -36 44 Z' fill='gold-deep'/><path d='M-36 40 L-36 -4 C-50 -14 -44 -40 -20 -40 L20 -40 C44 -40 50 -14 36 -4 L36 40 Q36 46 28 46 L-28 46 Q-36 46 -36 40 Z' fill='gold'/><path d='M-29 36 L-29 -8 C-40 -16 -34 -33 -18 -33 L18 -33 C34 -33 40 -16 29 -8 L29 36 Q29 39 25 39 L-25 39 Q-29 39 -29 36 Z' fill='skin'/><g fill='skin-deep'><circle cx='-22' cy='-22' r='3'/><circle cx='22' cy='-22' r='3'/><circle cx='-20' cy='-6' r='3'/><circle cx='21' cy='-6' r='3'/><circle cx='-21' cy='11' r='3'/><circle cx='-7' cy='14' r='3'/><circle cx='8' cy='14' r='3'/><circle cx='21' cy='11' r='3'/><circle cx='-15' cy='28' r='3'/><circle cx='0' cy='29' r='3'/><circle cx='15' cy='28' r='3'/></g><ellipse cx='0' cy='-10' rx='14' ry='11' fill='dark'/></g><g transform='translate(258 92)'><path d='M-36 44 L-36 0 C-50 -10 -44 -36 -20 -36 L20 -36 C44 -36 50 -10 36 0 L36 44 Q36 50 28 50 L-28 50 Q-36 50 -36 44 Z' fill='gold-deep'/><path d='M-36 40 L-36 -4 C-50 -14 -44 -40 -20 -40 L20 -40 C44 -40 50 -14 36 -4 L36 40 Q36 46 28 46 L-28 46 Q-36 46 -36 40 Z' fill='gold'/><path d='M-29 36 L-29 -8 C-40 -16 -34 -33 -18 -33 L18 -33 C34 -33 40 -16 29 -8 L29 36 Q29 39 25 39 L-25 39 Q-29 39 -29 36 Z' fill='skin'/><g fill='skin-deep'><circle cx='-22' cy='-22' r='3'/><circle cx='-8' cy='-26' r='3'/><circle cx='8' cy='-26' r='3'/><circle cx='22' cy='-22' r='3'/><circle cx='-23' cy='30' r='3'/><circle cx='-8' cy='33' r='3'/><circle cx='8' cy='33' r='3'/><circle cx='23' cy='30' r='3'/></g><path d='M-19 4 C-21 -10 -10 -17 2 -15 C14 -17 22 -6 19 6 C21 18 10 25 -1 23 C-12 25 -21 16 -19 4 Z' fill='gold-deep'/><path d='M-9 -3 Q-5 -8 1 -8' fill='none' stroke='white' stroke-width='4' stroke-linecap='round'/></g><text x='62' y='34' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>整体紧密</text><text x='160' y='34' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>突兀大洞</text><text x='258' y='34' font-size='16' font-weight='700' text-anchor='middle' fill='ink'>中心湿黏</text><text x='62' y='164' font-size='15' text-anchor='middle' fill='main'>发酵不足？</text><text x='160' y='164' font-size='15' text-anchor='middle' fill='main'>裹进空气？</text><text x='258' y='164' font-size='15' text-anchor='middle' fill='main'>没烤透？</text><text x='258' y='184' font-size='15' text-anchor='middle' fill='main'>没放凉？</text></svg>"
+            },
+            {
+              "kind": "judge",
+              "statement": "面包切开后中心湿黏，就能断定是发酵不足。",
+              "answer": false,
+              "explain": "湿黏更常见的原因是没烤透，或没放凉就切。先确认这两点，再考虑别的原因。"
+            },
+            {
+              "kind": "card",
+              "title": "一次只改一处",
+              "body": "找到最可疑的原因后，下一炉只改这一处，其余照旧，这就是[[单一变量]]。比如怀疑发酵不足，就只延长最后发酵，配方、整形和炉温都不动。记下**改了什么、结果如何**，再决定下一步。",
+              "analogy": "像家里的灯不亮：只换灯泡就亮了，才知道是灯泡坏了；要是连开关一起换，就说不清是谁的问题。",
+              "figure": "<svg viewBox='0 0 320 196'><title>只延长最后发酵，结果变了才知道是谁的作用</title><text x='16' y='32' font-size='16' font-weight='700' fill='ink'>这一炉</text><rect x='16' y='46' width='60' height='44' rx='12' fill='blue-deep'/><rect x='16' y='42' width='60' height='44' rx='12' fill='blue'/><text x='46' y='70' font-size='16' font-weight='700' text-anchor='middle' fill='on'>整形</text><rect x='82' y='46' width='96' height='44' rx='12' fill='main-deep'/><rect x='82' y='42' width='96' height='44' rx='12' fill='main'/><text x='130' y='70' font-size='16' font-weight='700' text-anchor='middle' fill='on'>最后发酵</text><rect x='184' y='46' width='60' height='44' rx='12' fill='gold-deep'/><rect x='184' y='42' width='60' height='44' rx='12' fill='gold'/><text x='214' y='70' font-size='16' font-weight='700' text-anchor='middle' fill='dark'>烘烤</text><text x='16' y='122' font-size='16' font-weight='700' fill='ink'>下一炉</text><rect x='16' y='136' width='60' height='44' rx='12' fill='blue-deep'/><rect x='16' y='132' width='60' height='44' rx='12' fill='blue'/><text x='46' y='160' font-size='16' font-weight='700' text-anchor='middle' fill='on'>照旧</text><rect x='82' y='136' width='146' height='44' rx='12' fill='main-deep'/><rect x='82' y='132' width='146' height='44' rx='12' fill='main'/><text x='130' y='160' font-size='16' font-weight='700' text-anchor='middle' fill='on'>只延长发酵</text><line x1='178' y1='94' x2='178' y2='128' stroke='soft' stroke-width='2' stroke-dasharray='4 4'/><line x1='184' y1='154' x2='218' y2='154' stroke='on' stroke-width='4' marker-end='arrow'/><rect x='234' y='136' width='60' height='44' rx='12' fill='gold-deep'/><rect x='234' y='132' width='60' height='44' rx='12' fill='gold'/><text x='264' y='160' font-size='16' font-weight='700' text-anchor='middle' fill='dark'>照旧</text></svg>"
+            },
+            {
+              "kind": "cloze",
+              "prompt": "用一句话说清验证的方法",
+              "text": "怀疑发酵不足时，下一炉只延长___，其他条件保持___，这样才能看出是什么起了作用。",
+              "answers": [
+                "发酵时间",
+                "不变"
+              ],
+              "distractors": [
+                "烘烤时间",
+                "随意",
+                "同步调整"
+              ],
+              "explain": "只动可疑的那一处，结果的变化才能归到它头上。"
+            },
+            {
+              "kind": "choice",
+              "prompt": "上一炉塌陷、发酸、上色浅。下一炉怎么改，最能验证你的判断？",
+              "options": [
+                "只提高炉温，其他都照旧",
+                "只缩短发酵，其他都照旧",
+                "缩短发酵，同时提高炉温",
+                "只多加酵母，其他都照旧"
+              ],
+              "answer": 1,
+              "explain": "三条线索合起来指向发酵过度，所以只缩短发酵。同时提高炉温，就分不清是哪一处起了作用；多加酵母会发得更快，更容易过头。"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "build": {
+    "phase": "ready",
+    "message": ""
+  }
+}

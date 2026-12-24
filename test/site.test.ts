@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -7,6 +8,7 @@ import { PGliteDialect, sql } from 'kysely';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import sample from '../examples/quantum-101.json' with { type: 'json' };
+import { samples } from '../src/samples.ts';
 import { allConcepts, Course, levelId, stampOf } from '../shared/course.ts';
 import { codeOf, newCode, readCode, sharedId } from '../shared/share.ts';
 import { createSite } from '../site/app.ts';
@@ -199,13 +201,20 @@ test('网站：没登录时能学示例课，不能生成，进度只在内存�
   }
   const web = await import('../src/web.ts');
   assert.deepEqual(await web.getStatus(), { canCreate: false, canAsk: false, canInstall: false, plugins: [], canPublish: false, codes: true, guest: true });
-  const [first, ...rest] = await web.listCourses();
-  assert.deepEqual([first.mine, rest.length], [false, 0]);
-  assert.equal((await web.getSession(first.id)).mine, false);
+  const shown = await web.listCourses();
+  assert.deepEqual(shown.map(c => [c.id, c.mine]), samples.map(c => [c.id, false]), '示例课都列出来');
+  for (const c of shown) assert.equal((await web.getSession(c.id)).mine, false);
+  const first = shown.find(c => c.id === 'quantum-101')!;
   await assert.rejects(web.startSession('学吉他'), /登录后/);
   await assert.rejects(web.importCourse(first), /登录后/);
   await assert.rejects(web.getLevel(first.id, 'vector', 2), /登录后/);
   await assert.rejects(web.getExam(first.id, ['vector']), /登录后/);
+});
+
+test('示例课：examples 里的每一门网站版都有，不带对话和学习者情况', () => {
+  const files = readdirSync('examples').filter(f => f.endsWith('.json')).map(f => f.replace('.json', ''));
+  assert.deepEqual(samples.map(c => c.id).sort(), files.sort());
+  for (const c of samples) assert.deepEqual([c.build.phase, c.prompt, c.source], ['ready', undefined, undefined], c.id);
 });
 
 test('网站：登录了没填模型，能看示例课和导入，不能新建；填了就能建', async () => {
@@ -226,8 +235,9 @@ test('网站：登录了没填模型，能看示例课和导入，不能新建�
     await new Promise<void>(done => web.boot(done));
     const before = await web.getStatus();
     assert.deepEqual([before.canCreate, before.canAsk, before.needModel, before.guest], [false, true, true, undefined]);
-    const [sample, ...rest] = await web.listCourses();
-    assert.deepEqual([sample.mine, rest.length], [false, 0]);
+    const shown = await web.listCourses();
+    assert.deepEqual(shown.map(c => [c.id, c.mine]), samples.map(c => [c.id, false]));
+    const [sample] = shown;
     await assert.rejects(web.startSession('学吉他'), /未配置模型/);
     await assert.rejects(web.adapt(sample.id, '更简单'), /未配置模型/);
     assert.deepEqual((await (await api('GET', '/docs/courses')).json()).docs, [], '没有留下空课');

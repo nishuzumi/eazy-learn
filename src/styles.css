@@ -52,7 +52,7 @@ pre { margin: 0; padding: 16px 18px; border-radius: 14px; background: #2b1d18; c
 }
 
 @layer components {
-.note { font-size: 14px; color: var(--soft); }
+.note { font-size: 14px; color: var(--soft); } .samples { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 6px 16px; }
 .error { color: var(--plum); font-weight: 700; }
 
 /* 柿子 */
