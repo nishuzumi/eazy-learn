@@ -78,6 +78,19 @@ export function terms(shelf: Shelf): Term[] {
   return [...all.values()].map(({ near, ...t }) => ({ ...t, related: [...near] }));
 }
 
+/** 按课程分组，词按课里的先后排。几门课都讲过的词，每门课里各出现一次，但是同一条。 */
+export function byCourse(all: Term[]): { course: Course; terms: Term[] }[] {
+  const groups = new Map<string, { course: Course; terms: Map<Term, number> }>();
+  for (const t of all) for (const { course, concept } of t.at) {
+    const g = groups.get(course.id) ?? { course, terms: new Map() };
+    if (!g.terms.has(t)) g.terms.set(t, allConcepts(course).findIndex(c => c.id === concept.id));
+    groups.set(course.id, g);
+  }
+  return [...groups.values()].map(g => ({ course: g.course, terms: [...g.terms].sort((a, b) => a[1] - b[1]).map(([t]) => t) }));
+}
+/** 有几门课讲过。 */
+export const coursesOf = (t: Term) => new Set(t.at.map(p => p.course.id)).size;
+
 /** 搜索：空格分开的每个词都要出现在词条、解释、知识点或课程名里。 */
 export function search(all: Term[], text: string): Term[] {
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);

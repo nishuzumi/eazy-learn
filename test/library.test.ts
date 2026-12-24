@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { allConcepts, Course, masterOf, outlineOf, stampOf, type Concept, type Learned } from '../shared/course.ts';
-import { entries, recall, search, sourceOf, terms, twins, type Shelf } from '../shared/library.ts';
+import { byCourse, coursesOf, entries, recall, search, sourceOf, terms, twins, type Shelf } from '../shared/library.ts';
 import { createTutor, importCopy } from '../shared/tutor.ts';
 import { connect, daysLeft, echo, finish } from '../src/progress.ts';
 
@@ -43,6 +43,8 @@ test('词条：只收学过的；几门课里的同一个词合成一条，各�
     ['光圈', ['bbb/2'], ['iso感光度']],
   ]);
   assert.deepEqual(all[0].at.map(p => p.def), ['感光能力', '数字越大越亮']);
+  assert.deepEqual(byCourse(all).map(g => [g.course.id, g.terms.map(t => t.term)]), [['aaa', ['ISO 感光度', '噪点']], ['bbb', ['ISO 感光度', '光圈']]], '讲过的课里都有');
+  assert.deepEqual(all.map(coursesOf), [2, 1, 1]);
   assert.deepEqual(search(all, '越亮 课程AAA').map(t => t.term), ['ISO 感光度'], '每一处的内容都能搜到');
   assert.equal(search(all, '越亮 没有的词').length, 0);
 });

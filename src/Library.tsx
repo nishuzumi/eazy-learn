@@ -1,54 +1,93 @@
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { levelName, PASS, type Course, type Listed, type Session } from '../shared/course.ts';
-import { search, sourceOf, terms, twins, type Place, type Shelf, type Term } from '../shared/library.ts';
+import { byCourse, coursesOf, search, sourceOf, terms, twins, type Place, type Shelf, type Term } from '../shared/library.ts';
 import { unlearn } from './api.ts';
 import { againOf, daysLeft, echo, levelsOf, useProgress, type Store } from './progress.ts';
 import { Rich } from './Rich.tsx';
 import { Button } from './ui/button.tsx';
-import { Badge, Card, Input } from './ui/surface.tsx';
+import { Card, Input } from './ui/surface.tsx';
 
 const when = (left: number) => (left <= 0 ? '待复习' : left === 1 ? '明天复习' : `${left} 天后复习`);
 
-/** 个人知识库：各门课学过的词条。左边是列表，右边是选中的那一条；窄屏一次只显示一边。at 是选中词条的 key。 */
+/** 个人知识库：各门课学过的词条。左边按课程分组，右边是选中的那一条；窄屏一次只显示一边。at 是选中词条的 key。 */
 export function Library({ courses, at, canReview, onPick, onOpen }: { courses: Listed[] | null; at?: string; canReview: boolean; onPick: (key?: string) => void; onOpen: (course: string, concept: string) => void }) {
   const progress = useProgress();
   const [text, setText] = useState('');
+  const [only, setOnly] = useState<'stale' | 'shared' | null>(null);
+  /** 手动展开或收起过的课；没动过的，只展开最近学的那门。 */
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
   const all = useMemo(() => terms({ courses: courses ?? [], marks: progress.marks }), [courses, progress]);
   const left = (p: Place) => (canReview ? daysLeft(progress, p.course.id, p.concept.id) : null);
   const stale = (t: Term) => t.at.some(p => (left(p) ?? 1) <= 0);
-  const found = search(all, text).sort((a, b) => +stale(b) - +stale(a));
   const waiting = all.filter(stale).length;
+  const crossed = all.filter(t => coursesOf(t) > 1).length;
+  // 选中的那类没有了（比如都复习完了），就当没筛选
+  const by = only === 'stale' && waiting ? only : only === 'shared' && crossed ? only : null;
+  const found = search(all, text).filter(t => (by === 'stale' ? stale(t) : by === 'shared' ? coursesOf(t) > 1 : true));
+  const studied = (id: string) => Math.max(0, ...Object.values(progress.memory?.[id] ?? {}).map(m => m.at));
+  /** 最近学的课排前面。 */
+  const grouped = (x: Term[]) => byCourse(x).sort((a, b) => studied(b.course.id) - studied(a.course.id));
+  const latest = grouped(all)[0]?.course.id;
+  const groups = grouped(found);
+  const filtering = !!text.trim() || !!by;
+  const isOpen = (id: string) => opened[id] ?? id === latest;
   const picked = all.find(t => t.key === at);
-  const shown = picked ?? found[0];
+  const shown = picked ?? groups[0]?.terms[0];
 
-  const list = useRef<HTMLUListElement>(null);
+  /** 选中的词要看得到：它所在的课都收着时，展开一门。 */
+  const reveal = (t?: Term) => { if (t && !t.at.some(p => isOpen(p.course.id))) setOpened(o => ({ ...o, [t.at[0].course.id]: true })); };
+  useEffect(() => reveal(picked), [!!picked]);
+
+  const index = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLButtonElement>(null);
   const last = useRef(at);
+  /** 在哪门课里点的：同一个词会出现几次，返回时要回到点的那一个。 */
+  const from = useRef('');
   useEffect(() => {
     if (last.current === at) return;
-    const item = list.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(at ?? last.current ?? '')}"]`);
+    const items = [...index.current?.querySelectorAll<HTMLElement>(`[data-key="${CSS.escape(at ?? last.current ?? '')}"]`) ?? []];
+    const item = items.find(x => x.dataset.course === from.current) ?? items[0];
     last.current = at;
     item?.scrollIntoView({ block: 'nearest' });
     // 窄屏上另一边藏起来了，焦点跟着换过去
     if (!at) item?.focus();
     else if (back.current?.offsetParent) back.current.focus();
   }, [at]);
+  const filter = (name: 'stale' | 'shared', label: string) => <Button variant="outline" size="sm" aria-pressed={by === name} onClick={() => setOnly(by === name ? null : name)}>{label}</Button>;
 
   if (!all.length) return <div className="shelf library"><h1>知识库</h1><p className="note">{courses ? '通过任意一级后，术语将收录于此。' : '加载中…'}</p></div>;
   return (
     <div className="shelf library">
       <h1>知识库</h1>
       <div className={`terms${picked ? ' picked' : ''}`}>
-        <div className="index">
+        <div className="index" ref={index}>
           <Input type="search" aria-label="搜索词条" placeholder="搜索词条、解释或课程" value={text} onChange={e => setText(e.target.value)} />
-          <p className="note" role="status">{text.trim() ? `找到 ${found.length} 个词条` : `已学 ${all.length} 个词条${waiting ? `，${waiting} 个待复习` : ''}`}</p>
-          <ul ref={list}>{found.map(t => (
-            <li key={t.key}><Button variant="ghost" size="sm" data-key={t.key} className="w-full justify-between" aria-current={t === shown} onClick={() => onPick(t.key)}>
-              <span><Rich text={t.term} /></span>
-              {stale(t) ? <Badge>待复习</Badge> : t.at.length > 1 && <small>{t.at.length} 处</small>}
-            </Button></li>
-          ))}</ul>
+          <div className="bar">
+            <p className="note" role="status">{filtering ? `找到 ${found.length} 个词条` : `已学 ${all.length} 个词条`}</p>
+            {waiting > 0 && filter('stale', `待复习 ${waiting}`)}
+            {crossed > 0 && filter('shared', `跨课程 ${crossed}`)}
+          </div>
+          {groups.map(({ course, terms }) => {
+            const open = filtering || isOpen(course.id);
+            const due = terms.filter(stale).length;
+            return (
+              <section key={course.id}>
+                <h2><button aria-expanded={open} disabled={filtering} onClick={() => setOpened(o => ({ ...o, [course.id]: !open }))}>
+                  <ChevronRight /><span>{course.title}</span><small>{terms.length} 个{due > 0 && `，${due} 个待复习`}</small>
+                </button></h2>
+                {open && <div className="chips">{terms.map(t => {
+                  const n = coursesOf(t);
+                  return (
+                    <Button key={t.key} variant="outline" size="sm" data-key={t.key} data-course={course.id} className={`rounded-full${stale(t) ? ' border-primary text-primary' : ''}`} aria-pressed={t === shown}
+                      onClick={() => { from.current = course.id; onPick(t.key); }}>
+                      <span><Rich text={t.term} /></span>{n > 1 && <small aria-label={`${n} 门课`}>{n}</small>}{stale(t) && <span className="sr-only">待复习</span>}
+                    </Button>
+                  );
+                })}</div>}
+              </section>
+            );
+          })}
         </div>
         {shown && <Card className="entry" role="region" aria-label="词条">
           <Button ref={back} variant="ghost" size="sm" className="-mt-1.5 mb-2 -ml-2.5 hidden max-[760px]:inline-flex" onClick={() => onPick()}><ArrowLeft />全部词条</Button>
@@ -59,7 +98,7 @@ export function Library({ courses, at, canReview, onPick, onOpen }: { courses: L
               <li key={`${p.course.id}/${p.concept.id}`}>
                 <p><Rich text={p.def} /></p>
                 <Button variant="secondary" size="sm" className="h-auto min-h-10 w-full justify-between py-2 text-left whitespace-normal" onClick={() => onOpen(p.course.id, p.concept.id)}>
-                  <span>{p.course.title} · {p.concept.name}</span>
+                  <span>{p.concept.name}<small className="block font-medium text-muted-foreground">{p.course.title}</small></span>
                   <small>{levelName(p.level)}{days !== null && `，${when(days)}`}</small>
                 </Button>
               </li>
@@ -67,7 +106,7 @@ export function Library({ courses, at, canReview, onPick, onOpen }: { courses: L
           })}</ul>
           {shown.related.length > 0 && <>
             <h3>相关词条</h3>
-            <div className="related">{shown.related.map(key => <Button key={key} variant="outline" size="sm" className="rounded-full" onClick={() => onPick(key)}><Rich text={all.find(t => t.key === key)!.term} /></Button>)}</div>
+            <div className="related">{shown.related.map(key => <Button key={key} variant="outline" size="sm" className="rounded-full" onClick={() => { reveal(all.find(t => t.key === key)); onPick(key); }}><Rich text={all.find(t => t.key === key)!.term} /></Button>)}</div>
           </>}
         </Card>}
       </div>
