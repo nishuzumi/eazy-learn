@@ -7,14 +7,24 @@ import type { Message } from '../shared/course.ts';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { applyOutline, createTutor, importCopy, importNote } from '../shared/tutor.ts';
+import { applyOutline, createTutor as makeTutor, importCopy, importNote } from '../shared/tutor.ts';
 import { figureFlaws, figureProblem, parseFigure } from '../shared/figure.ts';
+import { agrees, CHECK, createCrew, DRAW, MEND, PROOF, puzzle, REDRAW } from '../shared/crew.ts';
 import { draw, moduleDeps, place } from '../src/layout.ts';
 import { mendTex, renderTex } from '../src/math.ts';
 import { againOf, connect, courseGrade, daysLeft, due, finish, gradeOf, fruitState, levelsOf, merge, nextStep, nextUpgrade, passExam, practiced, reviewed, streak } from '../src/progress.ts';
 
 const explain = '';
 const concept = (id: string, prereqs: string[] = []) => ({ id, name: id, type: 'concept' as const, summary: '', prereqs, keywords: [] });
+
+/** 这次调用是哪个角色。 */
+const roleOf = (instructions: string) => Object.entries({ 画图: DRAW, 重画: REDRAW, 核对: CHECK, 审题: PROOF, 改题: MEND }).find(([, rule]) => instructions.startsWith(rule))?.[0] ?? '出题';
+/** 只模拟出题的那个模型；画图和审校都说没有意见。 */
+const author = (generate: any) => async (o: any) => {
+  const role = roleOf(o.instructions);
+  return role === '出题' ? generate(o) : role === '审题' ? { answers: [], cards: [] } : role === '改题' ? { steps: [] } : { figures: [] };
+};
+const createTutor: typeof makeTutor = host => makeTutor({ ...host, generate: author(host.generate) });
 
 test('示例课程都有效，每道题都有解', () => {
   for (const f of readdirSync('examples').filter(f => f.endsWith('.json'))) {
@@ -263,8 +273,86 @@ test('示意图：示例课程的图都画得出来；脚本、外链、任意�
   assert.deepEqual(figureFlaws(wrap(`<line x1='0' y1='100' x2='320' y2='100' stroke='line'/><text x='20' y='60' font-size='14'>向量</text>`)), []);
   assert.equal(figureFlaws(wrap(`<line x1='0' y1='100' x2='320' y2='100' stroke='line'/><text x='20' y='105' font-size='14'>压线</text><text x='310' y='60' font-size='14'>出界了</text><text x='20' y='30' font-size='14'>重叠</text><text x='30' y='32' font-size='14'>重叠</text>`)).length, 3);
   assert.equal(figureFlaws(wrap(`<line x1='100' y1='150' x2='100' y2='80' stroke='main' stroke-width='10' marker-end='arrow'/><text x='108' y='90' font-size='14'>箭头盖住</text>`)).length, 1);
+  // 字色和底色
+  const label = (ground: string, tone: string) => figureFlaws(wrap(`<rect x='20' y='54' width='96' height='50' fill='${ground}-deep'/><rect x='20' y='50' width='96' height='50' fill='${ground}'/><text x='68' y='80' font-size='16' text-anchor='middle' fill='${tone}'>私钥</text>`));
+  assert.match(label('gold', 'on')[0], /看不清.*dark/);
+  for (const [ground, tone] of [['gold', 'dark'], ['blue', 'on'], ['main', 'on']]) assert.deepEqual(label(ground, tone), [], ground);
+  assert.equal(figureFlaws(wrap(`<text x='20' y='60' font-size='14' fill='on'>白底白字</text>`)).length, 1);
   const [shape] = parseFigure(wrap(`<rect x='1' onclick='alert(1)' style='fill:red' id='x' class='y' width='2'/>`)).shapes;
   assert.deepEqual(typeof shape === 'object' && shape.attrs, { x: '1', width: '2' });
+});
+
+test('三个角色：画图只拿讲解；和正文对不上就重画，还不对就去掉；画图或核对失败不拦出题', async () => {
+  const svg = (label: string) => `<svg viewBox='0 0 320 140'><title>${label}</title><text x='40' y='60' font-size='16' fill='ink'>${label}</text></svg>`;
+  const run = async (redrawn: string, broken = '') => {
+    const calls: string[] = [];
+    const course = Course.parse(JSON.parse(readFileSync('examples/quantum-101.json', 'utf8')));
+    const c = allConcepts(course)[0];
+    delete c.lesson;
+    const t = makeTutor({ load: async () => course, save: async () => {}, loadLevels: async () => null, saveLevels: async () => {}, concurrency: 1, generate: async ({ instructions, prompt, role: as }: any) => {
+      const role = roleOf(instructions);
+      // 每次都标明是哪个角色，好按角色选模型
+      assert.equal(as, { 出题: 'write', 改题: 'write', 画图: 'draw', 重画: 'draw', 审题: 'proof', 核对: 'check' }[role], role);
+      if (role !== '审题') calls.push(role);
+      if (role === broken) throw new Error('忙');
+      if (role === '出题') {
+        assert.ok(!instructions.includes('viewBox'));
+        return { steps: [{ kind: 'card', title: '一', body: '讲甲' }, { kind: 'card', title: '二', body: '讲甲' }, ...[1, 2, 3].map(n => ({ kind: 'judge', statement: `第${n}句`, answer: true, explain: '' }))] };
+      }
+      if (role === '画图') { assert.ok(!prompt.includes('第1句')); return { figures: [{ index: 0, svg: svg('甲') }, { index: 1, svg: svg('乙') }, { index: 2, svg: svg('题') }] }; }
+      if (role === '核对') return { figures: JSON.parse(prompt).map((f: any) => ({ index: f.index, shows: '', problems: f.svg.includes('甲') ? [] : ['图里不是甲'] })) };
+      if (role === '重画') { assert.match(prompt, /图里不是甲/); return { figures: [{ index: 1, svg: svg(redrawn) }] }; }
+      return { answers: [], cards: [] };
+    } } as any);
+    const steps = await t.level(course, c.id, 1);
+    assert.equal(steps.length, 5);
+    return { calls, figures: steps.slice(0, 2).map(s => (s.kind === 'card' ? s.figure : null)) };
+  };
+  assert.deepEqual(await run('甲甲'), { calls: ['出题', '画图', '核对', '重画', '核对'], figures: [svg('甲'), svg('甲甲')] });
+  assert.deepEqual(await run('丙'), { calls: ['出题', '画图', '核对', '重画', '核对'], figures: [svg('甲'), undefined] });
+  assert.deepEqual(await run('', '核对'), { calls: ['出题', '画图', '核对'], figures: [svg('甲'), svg('乙')] });
+  assert.deepEqual(await run('', '画图'), { calls: ['出题', '画图'], figures: [undefined, undefined] });
+});
+
+test('盲做：审校看不到答案；做出来不一样就改题，改后还不一样就丢掉；审校出故障不丢题', async () => {
+  const all: Exercise[] = [
+    { kind: 'choice', prompt: '选', options: ['甲', '乙', '丙'], answer: 1, explain: '解析' },
+    { kind: 'judge', statement: '句', answer: false, explain: '解析' },
+    { kind: 'cloze', prompt: '', text: '___ 和 ___', answers: ['子', '丑'], distractors: ['寅'], explain: '解析' },
+    { kind: 'match', prompt: '', pairs: [{ left: '1', right: '一' }, { left: '2', right: '二' }], explain: '解析' },
+    { kind: 'order', prompt: '', items: ['先', '中', '后'], explain: '解析' },
+    { kind: 'slider', prompt: '几', min: 0, max: 10, step: 1, unit: '', answer: 5, tolerance: 1, explain: '解析' },
+  ];
+  for (const s of all) {
+    const { ask, key } = puzzle(s);
+    assert.ok(!/解析|"answers?"|distractors|tolerance/.test(JSON.stringify(ask)), s.kind);
+    assert.ok(agrees(s, key, key), s.kind);
+    assert.ok(!agrees(s, key, s.kind === 'slider' ? ['8'] : [...key].reverse().map(k => (key.length > 1 ? k : k === '对' ? '错' : 'Z'))), s.kind);
+  }
+  assert.ok(agrees(all[5], ['5'], ['6']));
+  const [choice] = all;
+  const reversed = puzzle(choice, xs => [...xs].reverse());
+  assert.deepEqual([(reversed.ask as any).options, reversed.key], [{ A: '丙', B: '乙', C: '甲' }, ['B']]);
+
+  const j = (statement: string, answer = true) => ({ kind: 'judge' as const, statement, answer, explain: '' });
+  const run = async (truth: Record<string, boolean>, broken = '') => {
+    const roles: string[] = [];
+    const steps = [j('一'), j('二'), j('三'), j('四')];
+    const { proofread } = createCrew(async ({ instructions, prompt }: any) => {
+      const role = roleOf(instructions);
+      roles.push(role);
+      if (role === broken) throw new Error('忙');
+      if (role === '改题') return { steps: JSON.parse(prompt.slice(prompt.indexOf('[{'))).map((o: any) => ({ index: o.index, step: j(`${o.step.statement}改`, false) })) } as any;
+      return { cards: [], answers: JSON.parse(prompt.slice(prompt.indexOf('题目：') + 3)).map((q: any) => ({ index: q.index, think: '', answer: [truth[q.question] ? '对' : '错'], doubt: '' })) };
+    });
+    return [(await proofread(steps, '', [], '', '')).map(s => (s?.kind === 'judge' ? s.statement : s)), roles];
+  };
+  const ok = { 一: true, 二: true, 三: true, 四: true };
+  assert.deepEqual(await run(ok), [['一', '二', '三', '四'], ['审题']]);
+  assert.deepEqual(await run({ ...ok, 二: false }), [['一', '二改', '三', '四'], ['审题', '改题', '审题']]);
+  assert.deepEqual(await run({ ...ok, 二: false, 二改: true }), [['一', null, '三', '四'], ['审题', '改题', '审题']]);
+  assert.deepEqual(await run(ok, '审题'), [['一', '二', '三', '四'], ['审题']]);
+  assert.deepEqual(await run({ ...ok, 二: false }, '改题'), [['一', '二', '三', '四'], ['审题', '改题']]);
 });
 
 test('等级：两台设备逐级取最好，先升等级低的', () => {

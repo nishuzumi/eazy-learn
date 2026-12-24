@@ -9,7 +9,7 @@ import { allConcepts, EXAM_MAX, type Course, type Session } from '../shared/cour
 import { Ask, coach, Hurdle, toMessages } from '../shared/coach.ts';
 import { createTutor, importCopy, importNote, newCourse } from '../shared/tutor.ts';
 import { detect, tidyUrl } from '../shared/detect.ts';
-import { Endpoint, ENGINES, SettingsInput, settingsProblem, urlProblem } from '../shared/settings.ts';
+import { Endpoint, oneEach, ENGINES, SettingsInput, settingsProblem, urlProblem } from '../shared/settings.ts';
 import { generateObject, generateWith } from './agent.ts';
 import { keyFor, loadSettings, saveSettings, viewSettings, withKey } from './settings.ts';
 import { installedPlugins, setPlugin } from './plugins.ts';
@@ -119,7 +119,7 @@ app.post('/api/settings/test', async c => {
   if (!settings) return c.json({ error }, 400);
   const since = Date.now();
   try {
-    await generateWith(settings, { schema: z.object({ ok: z.boolean() }), instructions: '你在做连接测试。', prompt: '回复 ok 为 true。' });
+    await Promise.all(oneEach(settings).map(role => generateWith(settings, { schema: z.object({ ok: z.boolean() }), instructions: '你在做连接测试。', prompt: '回复 ok 为 true。', role })));
     return c.json({ ms: Date.now() - since });
   } catch (e) {
     return c.json({ error: e instanceof Error ? e.message : String(e) }, 502);

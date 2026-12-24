@@ -151,8 +151,9 @@ li:hover .del, .del:focus-visible { opacity: 1; }
 .split { display: grid; grid-template: auto minmax(0, 1fr) / 360px minmax(0, 1fr); }
 .split .chat { border-right: 1px solid var(--line); }
 .split:not(:has(.chat)) { grid-template-columns: minmax(0, 1fr); }
-.bar-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 10px 18px; border-bottom: 1px solid var(--line); min-height: 66px; }
-.bar-top > div:first-child { flex: 1; }
+/* 一行放不下时换行，不挤课程名 */
+.bar-top { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 18px; border-bottom: 1px solid var(--line); min-height: 66px; }
+.bar-top > div:first-child { flex: 1 1 240px; }
 .bar-top h1 { font-size: 19px; } .bar-top p { font-size: 14px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .grade b { font-style: normal; font-weight: 900; } .gS { color: light-dark(#a86a00, #ffc24a); } .gA { color: var(--act); } .gB { color: var(--leaf); } .gC { color: var(--plum); } .none { color: var(--soft); }
 .canvas { position: relative; min-height: 0; }

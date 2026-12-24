@@ -2,7 +2,7 @@ import { Blocks, Database, Sparkles, User, Wand } from 'lucide-react';
 import { Tabs as T } from 'radix-ui';
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { tidyUrl, type Found } from '../shared/detect.ts';
-import { EFFORTS, effortsOf, ENGINES, PROTOCOLS, settingsProblem, urlProblem, type Engine, type SettingsInput, type SettingsView } from '../shared/settings.ts';
+import { CLAUDE_MODELS, EFFORTS, effortsOf, ENGINES, PROTOCOLS, settingsProblem, urlProblem, type Engine, type SettingsInput, type SettingsView } from '../shared/settings.ts';
 import { PLUGINS } from '../shared/plugins.ts';
 import { install, uninstall, usePlugins } from './plugins.ts';
 import { ModelPicker } from './ModelPicker.tsx';
@@ -17,6 +17,20 @@ import { Tabs, TabsList, TabsTrigger } from './ui/tabs.tsx';
 const Field = ({ label, note, ...props }: { label: string; note?: string } & ComponentProps<'input'>) => (
   <label className="field"><b>{label}</b><Input spellCheck={false} autoCapitalize="off" autoComplete="off" {...props} />{note && <small>{note}</small>}</label>
 );
+
+const AUTO = '自动（推荐）', SAME = '留空则与出题模型相同';
+/** 从 Claude 的几个模型里选。空的是自动；用环境变量指定了别的，也列出来。 */
+function ClaudeModel({ label, value, auto, onChange }: { label: string; value: string; /** 自动时怎么分。 */ auto: string; onChange: (model: string) => void }) {
+  const options = [{ value: 'auto', name: AUTO, hint: auto }, ...CLAUDE_MODELS.map(m => ({ value: m.id, name: m.name, hint: m.hint }))];
+  if (value && !options.some(o => o.value === value)) options.push({ value, name: value, hint: '' });
+  return (
+    <div className="field">
+      <b>{label}</b>
+      <Select label={label} value={value || 'auto'} options={options} onChange={v => onChange(v === 'auto' ? '' : v)} />
+      <small>{options.find(o => o.value === (value || 'auto'))!.hint}</small>
+    </div>
+  );
+}
 
 const Tab = ({ value, icon, children }: { value: string; icon: ReactNode; children: ReactNode }) => <T.Trigger value={value}>{icon}{children}</T.Trigger>;
 const Pane = ({ value, title, children }: { value: string; title: string; children: ReactNode }) => (
@@ -142,24 +156,35 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
                     onBlur={() => { if (s.custom.baseUrl.trim()) find(s.custom.baseUrl, key).catch(() => {}); }}
                     note={s.web ? '仅保存在当前浏览器，直接发送至上述接口，不经过本站服务器' : '仅保存在本机，更换接口地址后需重新填写'} />
                   <div className="field">
-                    <div className="field-head"><b>模型</b><Button type="button" variant="link" disabled={finding || !!busy} onClick={() => find(s.custom.baseUrl, key, true).catch(() => {})}>{finding ? '正在获取…' : found ? '刷新列表' : '获取模型'}</Button></div>
-                    <ModelPicker value={s.models.custom} models={found?.models ?? []} onChange={m => change({ models: { ...s.models, custom: m } })} />
+                    <div className="field-head"><b>出题模型</b><Button type="button" variant="link" disabled={finding || !!busy} onClick={() => find(s.custom.baseUrl, key, true).catch(() => {})}>{finding ? '正在获取…' : found ? '刷新列表' : '获取模型'}</Button></div>
+                    <ModelPicker label="出题模型" value={s.models.custom} models={found?.models ?? []} onChange={m => change({ models: { ...s.models, custom: m } })} />
                     <small role="status" className={trouble || found?.denied ? 'error' : undefined}>{
                       trouble || (found?.denied ? (key || (key === undefined && s.hasKey) ? '密钥无效或无权限' : '此接口需要密钥')
                         : found ? (found.models.length ? `共 ${found.models.length} 个模型` : '未获取到模型列表，请手动填写') : '')
                     }</small>
                   </div>
+                  <div className="field">
+                    <b>审核模型</b>
+                    <ModelPicker label="审核模型" empty={SAME} value={s.reviewers.custom} models={found?.models ?? []} onChange={m => change({ reviewers: { ...s.reviewers, custom: m } })} />
+                  </div>
                 </>}
-                {s.engine !== 'custom' && <Field label="模型" value={s.models[s.engine]} onChange={e => change({ models: { ...s.models, [s.engine]: e.target.value } })} placeholder="留空则使用默认模型" />}
+                {s.engine === 'claude' && <>
+                  <ClaudeModel label="出题模型" value={s.models.claude} auto="讲解、题目和配图使用 Opus，对话和大纲使用 Sonnet" onChange={m => change({ models: { ...s.models, claude: m } })} />
+                  <ClaudeModel label="审核模型" value={s.reviewers.claude} auto="审题使用 Opus，核对配图使用 Sonnet" onChange={m => change({ reviewers: { ...s.reviewers, claude: m } })} />
+                </>}
+                {s.engine !== 'custom' && s.engine !== 'claude' && <>
+                  <Field label="出题模型" value={s.models[s.engine]} onChange={e => change({ models: { ...s.models, [s.engine]: e.target.value } })} placeholder="留空则使用默认模型" />
+                  <Field label="审核模型" value={s.reviewers[s.engine]} onChange={e => change({ reviewers: { ...s.reviewers, [s.engine]: e.target.value } })} placeholder={SAME} />
+                </>}
                 <div className="field">
                   <b>思考等级</b>
                   <Select label="思考等级" value={s.efforts[s.engine]} onChange={v => change({ efforts: { ...s.efforts, [s.engine]: v } })}
-                    options={effortsOf(s.engine).map(e => ({ value: e, name: EFFORTS[e] }))} />
+                    options={effortsOf(s.engine).map(e => ({ value: e, name: s.engine === 'claude' && e === 'default' ? AUTO : EFFORTS[e] }))} />
                   <small>等级越高，生成越慢，用量越多{s.engine === 'custom' ? '；需模型支持' : ''}</small>
                 </div>
               </div>
               <div className="settings-end">
-                <p className={said ? (said.ok ? 'fine' : 'error') : 'note'} role="status">{said?.text ?? (busy === 'test' ? '正在测试…' : '测试会发送一次请求，消耗少量额度')}</p>
+                <p className={said ? (said.ok ? 'fine' : 'error') : 'note'} role="status">{said?.text ?? (busy === 'test' ? '正在测试…' : '测试会消耗少量额度')}</p>
                 <div className="acts">
                   <Button type="submit" disabled={!!busy}>保存</Button>
                   <Button type="button" variant="secondary" className="h-12" disabled={!!busy} onClick={() => run('test')}>测试连接</Button>

@@ -1,11 +1,12 @@
 import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import { EFFORT_DEFAULTS, ENGINES, Settings, type Endpoint, type SettingsInput, type SettingsView } from '../shared/settings.ts';
+import { EFFORT_DEFAULTS, NO_MODELS, Settings, type Endpoint, type SettingsInput, type SettingsView } from '../shared/settings.ts';
 
 const FILE = join(resolve(process.env.DATA_DIR ?? 'data'), 'settings.json');
 const DEFAULTS: Settings = {
   engine: 'claude',
-  models: { claude: process.env.AGENT_MODEL ?? ENGINES.claude.model, codex: '', opencode: '', pi: '', custom: '' },
+  models: { ...NO_MODELS, claude: process.env.AGENT_MODEL ?? '' },
+  reviewers: { ...NO_MODELS, claude: process.env.AGENT_MODEL ?? '' },
   efforts: EFFORT_DEFAULTS,
   custom: { protocol: 'openai-completions', baseUrl: '' },
 };

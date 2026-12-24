@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Input } from './ui/surface.tsx';
 
 /** 从接口的模型列表里选，打字可筛选；列表里没有的也能直接填。 */
-export function ModelPicker({ value, models, onChange }: { value: string; models: string[]; onChange: (model: string) => void }) {
+export function ModelPicker({ label, value, models, empty, onChange }: { label: string; /** 不填时怎么办；不给表示必填。 */ empty?: string; value: string; models: string[]; onChange: (model: string) => void }) {
   const [open, setOpen] = useState(false);
   /** 打开后还没打字时显示全部，不拿已选的模型名去筛。 */
   const [typed, setTyped] = useState(false);
@@ -26,8 +26,8 @@ export function ModelPicker({ value, models, onChange }: { value: string; models
   return (
     <div className="picker" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
       <div className="picker-box">
-        <Input role="combobox" aria-label="模型" aria-expanded={showing} aria-controls={`${id}-list`} aria-autocomplete="list" aria-activedescendant={showing && at >= 0 ? `${id}-${at}` : undefined}
-          spellCheck={false} autoCapitalize="off" autoComplete="off" placeholder={models.length ? '选择或填写模型' : '填写模型名'} value={value}
+        <Input role="combobox" aria-label={label} aria-expanded={showing} aria-controls={`${id}-list`} aria-autocomplete="list" aria-activedescendant={showing && at >= 0 ? `${id}-${at}` : undefined}
+          spellCheck={false} autoCapitalize="off" autoComplete="off" placeholder={empty ?? (models.length ? '选择或填写模型' : '填写模型名')} value={value}
           onClick={show}
           onChange={e => { onChange(e.target.value); setTyped(true); setAt(-1); setOpen(true); }}
           onKeyDown={e => {
@@ -44,7 +44,7 @@ export function ModelPicker({ value, models, onChange }: { value: string; models
         {models.length > 0 && <ChevronDown aria-hidden />}
       </div>
       {showing && (
-        <ul ref={list} id={`${id}-list`} role="listbox" aria-label="模型列表" onMouseDown={e => e.preventDefault()}>
+        <ul ref={list} id={`${id}-list`} role="listbox" aria-label={`${label}列表`} onMouseDown={e => e.preventDefault()}>
           {shown.map((m, i) => <li key={m} id={`${id}-${i}`} role="option" aria-selected={m === value} data-active={i === at || undefined} onClick={() => pick(m)}>{m}</li>)}
         </ul>
       )}

@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { HarnessAgent } from '@ai-sdk/harness/agent';
 import { z } from 'zod';
 import { readJson } from '../shared/json.ts';
-import type { Effort } from '../shared/settings.ts';
+import { forRole, type Effort, type Role } from '../shared/settings.ts';
 import { mendTex } from '../src/math.ts';
 import { explain, setup } from './engines.ts';
 import { createLocalSession } from './local-session.ts';
@@ -17,6 +17,7 @@ type Request<T> = {
   schema: z.ZodType<T>;
   instructions: string;
   prompt: string;
+  role?: Role;
   onText?: (soFar: string) => void;
 };
 
@@ -24,7 +25,8 @@ type Request<T> = {
 export const generateObject = async <T>(o: Request<T>): Promise<T> => generateWith(await loadSettings(), o);
 
 /** 每次调用是一个独立会话。 */
-export async function generateWith<T>(s: Saved, o: Request<T>): Promise<T> {
+export async function generateWith<T>(saved: Saved, o: Request<T>): Promise<T> {
+  const s = forRole(saved, o.role);
   await mkdir(WORKSPACE, { recursive: true });
   const local = createLocalSession(WORKSPACE);
   const effort = s.efforts[s.engine];

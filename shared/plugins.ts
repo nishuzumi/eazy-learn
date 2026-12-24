@@ -15,7 +15,7 @@ export type Plugin = {
   modules: string[];
 };
 export const PLUGINS: readonly Plugin[] = [
-  { id: 'numpy', name: 'NumPy', about: '矩阵和向量运算', when: '课程代码要反复做矩阵、向量运算，如线性代数、机器学习、量子计算', how: 'NumPy（写 import numpy as np），只在矩阵、向量运算时用，标准库写得清楚就不用', modules: ['numpy'] },
+  { id: 'numpy', name: 'NumPy', about: '矩阵和向量运算', when: '课程代码要反复做矩阵、向量或大批数值运算', how: 'NumPy（写 import numpy as np），只在矩阵、向量运算时用，标准库写得清楚就不用', modules: ['numpy'] },
 ];
 
 /** 课程建议用的插件。use 没有值表示还没问过学习者。 */

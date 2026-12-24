@@ -1,7 +1,7 @@
 /** 网站版：和 api.ts 导出同样的函数。不登录能学现成的课；登录后数据存在网站的数据库，出题由浏览器直接连用户自己的模型。 */
 import { isBackup } from '../shared/backup.ts';
 import { detect, tidyUrl, type Found } from '../shared/detect.ts';
-import { EFFORT_DEFAULTS, ENGINES, settingsProblem, urlProblem, type Endpoint, type SettingsInput, type SettingsView } from '../shared/settings.ts';
+import { EFFORT_DEFAULTS, ENGINES, oneEach, settingsProblem, urlProblem, type Endpoint, type SettingsInput, type SettingsView, NO_MODELS } from '../shared/settings.ts';
 import { StopError } from '../shared/tutor.ts';
 import { z } from 'zod';
 import type { ShareState, Status } from './api.ts';
@@ -87,7 +87,7 @@ const db: Db = {
 
 /* 模型设置只留在这个浏览器里。 */
 const MODEL = 'shixue:model';
-const SavedModel = z.object({ protocol: z.enum(['openai-completions', 'anthropic-messages']), baseUrl: z.string(), model: z.string(), apiKey: z.string(), effort: z.enum(['default', 'low', 'medium', 'high']).default('default') });
+const SavedModel = z.object({ protocol: z.enum(['openai-completions', 'anthropic-messages']), baseUrl: z.string(), model: z.string(), reviewer: z.string().default(''), apiKey: z.string(), effort: z.enum(['default', 'low', 'medium', 'high']).default('default') });
 function loadModel(): Model | null {
   try { return SavedModel.parse(JSON.parse(localStorage.getItem(MODEL) ?? 'null')); } catch { return null; }
 }
@@ -95,7 +95,7 @@ const origin = (url: string) => (URL.canParse(url) ? new URL(url).origin : '');
 function toModel(s: SettingsInput): Model {
   const problem = settingsProblem(s);
   if (problem) throw new Error(problem);
-  return { ...s.custom, model: s.models.custom, effort: s.efforts.custom, apiKey: keyFor({ baseUrl: s.custom.baseUrl, apiKey: s.apiKey }) };
+  return { ...s.custom, model: s.models.custom, reviewer: s.reviewers.custom, effort: s.efforts.custom, apiKey: keyFor({ baseUrl: s.custom.baseUrl, apiKey: s.apiKey }) };
 }
 /** 换了服务器就不带上原来的密钥，免得发错地方。 */
 function keyFor({ baseUrl, apiKey }: Endpoint): string {
@@ -104,7 +104,8 @@ function keyFor({ baseUrl, apiKey }: Endpoint): string {
 }
 const view = (m: Model | null): SettingsView => ({
   engine: 'custom',
-  models: { claude: '', codex: '', opencode: '', pi: '', custom: m?.model ?? '' },
+  models: { ...NO_MODELS, custom: m?.model ?? '' },
+  reviewers: { ...NO_MODELS, custom: m?.reviewer ?? '' },
   efforts: { ...EFFORT_DEFAULTS, custom: m?.effort ?? 'default' },
   custom: { protocol: m?.protocol ?? 'openai-completions', baseUrl: m?.baseUrl ?? '' },
   hasKey: !!m?.apiKey,
@@ -124,7 +125,8 @@ export async function detectModels(q: Endpoint): Promise<Found> {
 }
 export async function testSettings(s: SettingsInput): Promise<{ ms: number }> {
   const since = Date.now();
-  await generateWith(toModel(s))({ schema: z.object({ ok: z.boolean() }), instructions: '你在做连接测试。', prompt: '回复 ok 为 true。' });
+  const generate = generateWith(toModel(s));
+  await Promise.all(oneEach(s).map(role => generate({ schema: z.object({ ok: z.boolean() }), instructions: '你在做连接测试。', prompt: '回复 ok 为 true。', role })));
   return { ms: Date.now() - since };
 }
 

@@ -101,19 +101,41 @@ export function figureProblem(svg: string): string | null {
   try { parseFigure(svg); return null; } catch (e) { return (e as Error).message; }
 }
 
-type Box = { text: string; x1: number; y1: number; x2: number; y2: number };
-/** 能画出来，但排版有毛病的地方：文字出界、互相重叠、压在直线上。字宽是估的，只报明显的；带 transform 的不查。 */
+/** 哪种底色上能写哪些颜色的字，深浅主题里都看得清。改配色（styles.css 的 .figure）时要一起核对。 */
+export function readableOn(ground: Tone | 'none'): readonly Tone[] {
+  if (ground === 'gold' || ground === 'white' || ground.startsWith('skin')) return ['dark'];
+  if (ground === 'main' || ground === 'blue' || ground === 'leaf' || ground === 'plum') return ['on'];
+  if (ground === 'dark' || ground.endsWith('-deep')) return ['white'];
+  if (ground === 'ink' || ground === 'soft') return ['paper'];
+  if (ground === 'line') return ['ink'];
+  return ['ink', 'soft', 'main', 'blue', 'leaf', 'plum'];
+}
+
+type Box = { tone: Tone; ground: Tone | 'none' | null; text: string; x1: number; y1: number; x2: number; y2: number };
+/** 能画出来，但看着有毛病的地方：文字出界、互相重叠、压在直线上、和底色分不清。字宽是估的，只报明显的；带 transform 的不查。 */
 export function figureFlaws(svg: string): string[] {
   const { viewBox, shapes } = parseFigure(svg);
   const [left, top, width, height] = viewBox.split(' ').map(Number);
   const boxes: Box[] = [];
   const lines: number[][] = [];
-  const walk = (nodes: (Shape | string)[], from: Record<string, string>, stroke?: string) => {
+  /** 画过的色块，后画的在上面。tone 为 null 的是不规则形状，不知道盖住了哪里。 */
+  const grounds: { tone: Tone | null; has: (x: number, y: number) => boolean }[] = [];
+  const walk = (nodes: (Shape | string)[], from: Record<string, string>, stroke?: string, fill?: Tone | 'none') => {
     for (const n of nodes) {
       if (typeof n === 'string' || n.attrs.transform) continue;
       const a = { ...from, ...n.attrs };
       const s = n.stroke ?? stroke;
       const num = (k: string, or = 0) => parseFloat(n.attrs[k] ?? '') || or;
+      const f = n.fill ?? fill;
+      if (f && f !== 'none' && n.tag !== 'g' && n.tag !== 'text' && n.tag !== 'tspan') {
+        // 半透明的色块近似成浅底
+        const faint = Number(a.opacity ?? 1) * Number(a['fill-opacity'] ?? 1) < 0.6;
+        const [x, y, w, h] = [num('x'), num('y'), num('width'), num('height')];
+        const [cx, cy, rx, ry] = [num('cx'), num('cy'), num('r') || num('rx'), num('r') || num('ry')];
+        if (n.tag === 'rect') grounds.push({ tone: faint ? 'paper' : f, has: (px, py) => px >= x && px <= x + w && py >= y && py <= y + h });
+        else if (n.tag === 'circle' || n.tag === 'ellipse') grounds.push({ tone: faint ? 'paper' : f, has: (px, py) => ((px - cx) / rx) ** 2 + ((py - cy) / ry) ** 2 <= 1 });
+        else if (n.tag !== 'line') grounds.push({ tone: null, has: () => true });
+      }
       if (n.tag === 'line' && s && s !== 'none') lines.push([num('x1'), num('y1'), num('x2'), num('y2'), parseFloat(a['stroke-width']) || 4, n.arrow ? 1 : 0]);
       if (n.tag === 'text' && n.children.every(c => typeof c === 'string')) {
         const text = n.children.join('').trim();
@@ -121,9 +143,10 @@ export function figureFlaws(svg: string): string[] {
         const w = [...text].reduce((sum, c) => sum + (c > '\u2e7f' ? 1 : 0.56), 0) * size;
         const x1 = num('x') + num('dx') - (a['text-anchor'] === 'middle' ? w / 2 : a['text-anchor'] === 'end' ? w : 0);
         const y2 = num('y') + num('dy') + size * (/middle|central/.test(a['dominant-baseline'] ?? '') ? 0.4 : 0.1);
-        if (text) boxes.push({ text, x1, x2: x1 + w, y1: y2 - size * 0.85, y2 });
+        const under = grounds.findLast(g => g.has(x1 + w / 2, y2 - size * 0.4));
+        if (text) boxes.push({ text, tone: f && f !== 'none' ? f : 'ink', ground: under ? under.tone : 'none', x1, x2: x1 + w, y1: y2 - size * 0.85, y2 });
       }
-      walk(n.children, Object.fromEntries(['stroke-width', 'font-size', 'text-anchor', 'dominant-baseline'].flatMap(k => (a[k] ? [[k, a[k]]] : []))), s);
+      walk(n.children, Object.fromEntries(['stroke-width', 'font-size', 'text-anchor', 'dominant-baseline', 'opacity', 'fill-opacity'].flatMap(k => (a[k] ? [[k, a[k]]] : []))), s, f);
     }
   };
   walk(shapes, {});
@@ -132,6 +155,7 @@ export function figureFlaws(svg: string): string[] {
   boxes.forEach((b, i) => {
     if (b.x1 < left - 2 || b.x2 > left + width + 2 || b.y1 < top - 2 || b.y2 > top + height + 2) flaws.push(`文字「${b.text}」超出画面`);
     for (const o of boxes.slice(i + 1)) if (Math.min(b.x2, o.x2) - Math.max(b.x1, o.x1) > 2 && Math.min(b.y2, o.y2) - Math.max(b.y1, o.y1) > 2) flaws.push(`文字「${b.text}」和「${o.text}」重叠`);
+    if (b.ground && !readableOn(b.ground).includes(b.tone)) flaws.push(`文字「${b.text}」看不清：${b.ground === 'none' ? '画面底色' : b.ground} 上不能用 ${b.tone}，改用 ${readableOn(b.ground).join('、')}`);
     // 箭头宽、长都约是线粗的 3.6 倍（见 Figure.tsx 的 marker）
     const hit = lines.some(([x1, y1, x2, y2, w, arrow]) => Array.from({ length: 101 }, (_, k) => k / 100).some(k => {
       const r = (arrow && Math.hypot(x2 - x1, y2 - y1) * (1 - k) < w * 2.5 ? w * 1.4 : w / 2) - 2;

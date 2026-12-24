@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import { z } from 'zod';
 import { readJson } from '../shared/json.ts';
 import { detect, tidyUrl } from '../shared/detect.ts';
-import { EFFORT_DEFAULTS, isAdaptive, settingsProblem } from '../shared/settings.ts';
+import { CLAUDE_MODELS, EFFORT_DEFAULTS, forRole, isAdaptive, NO_MODELS, oneEach, settingsProblem } from '../shared/settings.ts';
 import { createRelay } from '../server/relay.ts';
 import type { Saved } from '../server/settings.ts';
 
@@ -47,7 +47,21 @@ const base: Saved = {
   efforts: { ...EFFORT_DEFAULTS },
   // 故意和官方模型同名：不能因此发去官方地址
   models: { claude: '', codex: '', opencode: '', pi: '', custom: 'claude-opus-5-5' },
+  reviewers: NO_MODELS,
 };
+
+test('出题和审核各用各的模型：没选时 Claude Code 自动分工，别的审核跟着出题', () => {
+  const of = (s: Saved) => ([undefined, 'write', 'draw', 'proof', 'check'] as const).map(r => { const x = forRole(s, r); return `${x.models[s.engine]} ${x.efforts[s.engine]}`; });
+  const claude: Saved = { ...base, engine: 'claude' };
+  const [opus, sonnet, haiku] = CLAUDE_MODELS.map(m => m.id);
+  assert.deepEqual(of(claude), [`${sonnet} low`, `${opus} low`, `${opus} low`, `${opus} medium`, `${sonnet} low`]);
+  assert.deepEqual(oneEach(claude), [undefined, 'write']);
+  // 只选了一边，另一边仍是自动
+  assert.deepEqual(of({ ...claude, models: { ...NO_MODELS, claude: haiku } }), [`${haiku} low`, `${haiku} low`, `${haiku} low`, `${opus} medium`, `${sonnet} low`]);
+  assert.deepEqual(of({ ...claude, reviewers: { ...NO_MODELS, claude: haiku }, efforts: { ...base.efforts, claude: 'high' } }), [`${sonnet} high`, `${opus} high`, `${opus} high`, `${haiku} high`, `${haiku} high`]);
+  assert.deepEqual(new Set(of({ ...base, models: { ...NO_MODELS, custom: 'm' } })), new Set(['m default']));
+  assert.deepEqual(of({ ...base, models: { ...NO_MODELS, custom: 'm' }, reviewers: { ...NO_MODELS, custom: 'r' } }), ['m default', 'm default', 'm default', 'r default', 'r default']);
+});
 
 /** 假的模型服务。 */
 async function fakeModel(run: (url: string, seen: { url: string; headers: Record<string, unknown>; body: any }[], fail: (status: number) => void) => Promise<void>) {

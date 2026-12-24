@@ -135,6 +135,9 @@ test('浏览器直连模型：两种协议都能流式读，错误说人话', as
     const openai = { protocol: 'openai-completions' as const, baseUrl: `${baseUrl}/v1/`, model: 'm', apiKey: 'k', effort: 'default' as const };
     assert.deepEqual(await generateWith(openai)({ ...o, onText: t => texts.push(t) }), { ok: true, say: '中文' });
     assert.equal(texts.length, 2);
+    await generateWith({ ...openai, reviewer: 'r' })({ ...o, role: 'proof' });
+    await generateWith({ ...openai, reviewer: 'r' })({ ...o, role: 'write' });
+    assert.deepEqual(seen.splice(1).map(r => r.body.model), ['r', 'm']);
     assert.deepEqual([seen[0].url, seen[0].headers.authorization, seen[0].body.stream], ['/v1/chat/completions', 'Bearer k', true]);
     await generateWith({ ...openai, protocol: 'anthropic-messages', apiKey: '' })(o);
     assert.equal(seen[1].url, '/v1/messages');

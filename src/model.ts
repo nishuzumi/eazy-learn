@@ -5,7 +5,7 @@ import { StopError, type Host } from '../shared/tutor.ts';
 import { mendTex } from './math.ts';
 
 /** 网站版：浏览器直接连用户自己的模型接口，密钥不经过我们的服务器，localhost 也能连。 */
-export type Model = { protocol: Protocol; baseUrl: string; model: string; apiKey: string; effort: Settings['efforts']['custom'] };
+export type Model = { protocol: Protocol; baseUrl: string; model: string; /** 审题和核对图文用的，空的就用 model。 */ reviewer?: string; apiKey: string; effort: Settings['efforts']['custom'] };
 
 /** 这么久一个字都没来就算断了。本地模型第一次加载会很慢。 */
 const SILENT_MS = 3 * 60_000;
@@ -112,8 +112,9 @@ async function complete(m: Model, system: string, user: string, onText?: (soFar:
   }
 }
 
-export const generateWith = (m: Model): Host['generate'] => async ({ schema, instructions, prompt, onText }) => {
-  const reply = await complete(m, instructions, `${prompt}\n\n---\n只回复一个 JSON 对象，不要任何其他文字。它必须符合这个 JSON Schema：\n${JSON.stringify(z.toJSONSchema(schema))}`, onText);
+export const generateWith = (m: Model): Host['generate'] => async ({ schema, instructions, prompt, role, onText }) => {
+  const model = ((role === 'proof' || role === 'check') && m.reviewer) || m.model;
+  const reply = await complete({ ...m, model }, instructions, `${prompt}\n\n---\n只回复一个 JSON 对象，不要任何其他文字。它必须符合这个 JSON Schema：\n${JSON.stringify(z.toJSONSchema(schema))}`, onText);
   try {
     return schema.parse(mendTex(readJson(reply)));
   } catch (e) {
