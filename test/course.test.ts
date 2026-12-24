@@ -300,7 +300,7 @@ test('三个角色：画图只拿讲解；和正文对不上就重画，还不�
         return { steps: [{ kind: 'card', title: '一', body: '讲甲' }, { kind: 'card', title: '二', body: '讲甲' }, ...[1, 2, 3].map(n => ({ kind: 'judge', statement: `第${n}句`, answer: true, explain: '' }))] };
       }
       if (role === '画图') { assert.ok(!prompt.includes('第1句')); return { figures: [{ index: 0, svg: svg('甲') }, { index: 1, svg: svg('乙') }, { index: 2, svg: svg('题') }] }; }
-      if (role === '核对') return { figures: JSON.parse(prompt).map((f: any) => ({ index: f.index, shows: '', problems: f.svg.includes('甲') ? [] : ['图里不是甲'] })) };
+      if (role === '核对') return { figures: JSON.parse(prompt).map((f: any) => ({ index: f.index, shows: '', problems: f.svg?.includes('甲') ? [] : ['图里不是甲'] })) };
       if (role === '重画') { assert.match(prompt, /图里不是甲/); return { figures: [{ index: 1, svg: svg(redrawn) }] }; }
       return { answers: [], cards: [] };
     } } as any);
@@ -311,7 +311,30 @@ test('三个角色：画图只拿讲解；和正文对不上就重画，还不�
   assert.deepEqual(await run('甲甲'), { calls: ['出题', '画图', '核对', '重画', '核对'], figures: [svg('甲'), svg('甲甲')] });
   assert.deepEqual(await run('丙'), { calls: ['出题', '画图', '核对', '重画', '核对'], figures: [svg('甲'), undefined] });
   assert.deepEqual(await run('', '核对'), { calls: ['出题', '画图', '核对'], figures: [svg('甲'), svg('乙')] });
-  assert.deepEqual(await run('', '画图'), { calls: ['出题', '画图'], figures: [undefined, undefined] });
+  // 一张都没画成：当成漏画，再画一次
+  assert.deepEqual(await run('甲甲', '画图'), { calls: ['出题', '画图', '核对', '重画', '核对'], figures: [undefined, svg('甲甲')] });
+});
+
+test('漏画：没画的卡由审核判断，该画的补画，补得不对就不要；不该画的不动', async () => {
+  const svg = (label: string) => `<svg viewBox='0 0 320 140'><title>${label}</title><text x='40' y='60' font-size='16' fill='ink'>${label}</text></svg>`;
+  const run = async (missed: number[], drawn: string) => {
+    const asked: any[][] = [], drew: any[][] = [];
+    const { fixFigures } = createCrew(async ({ instructions, prompt }: any) => {
+      const cards = JSON.parse(prompt);
+      if (roleOf(instructions) === '重画') { drew.push(cards); return { figures: cards.map((c: any) => ({ index: c.index, svg: svg(drawn) })) } as any; }
+      asked.push(cards);
+      return { figures: cards.map((c: any) => ({ index: c.index, shows: '', problems: (c.svg ? c.svg.includes('错') : missed.includes(c.index)) ? ['该看见变化'] : [] })) };
+    });
+    const steps: Step[] = [{ kind: 'card', title: '一', body: '甲', figure: svg('甲') }, { kind: 'judge', statement: '句', answer: true, explain: '' }, { kind: 'card', title: '二', body: '乙' }, { kind: 'card', title: '三', body: '丙' }];
+    await fixFigures(steps, new Map([[2, '不用画']]), '');
+    return { asked, drew, figures: steps.map(s => (s.kind === 'card' ? s.figure : null)) };
+  };
+  const { asked, drew, figures } = await run([2], '补');
+  assert.deepEqual(asked[0].map(c => [c.index, !!c.svg, c.skipped]), [[0, true, undefined], [2, false, '不用画'], [3, false, '没有说明']]);
+  assert.deepEqual(drew.map(cs => cs.map(c => [c.index, c.problems])), [[[2, ['该看见变化']]]]);
+  assert.deepEqual(figures, [svg('甲'), null, svg('补'), undefined]);
+  assert.deepEqual((await run([2], '错')).figures, [svg('甲'), null, undefined, undefined]);
+  assert.deepEqual((await run([], '补')).drew, []);
 });
 
 test('盲做：审校看不到答案；做出来不一样就改题，改后还不一样就丢掉；审校出故障不丢题', async () => {

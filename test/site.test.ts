@@ -149,6 +149,9 @@ test('浏览器直连模型：两种协议都能流式读，错误说人话', as
     assert.deepEqual([seen[3].body.thinking, seen[3].body.output_config], [{ type: 'adaptive' }, { effort: 'low' }]);
     await generateWith({ ...openai, protocol: 'anthropic-messages', effort: 'high' })(o);
     assert.ok(seen[4].body.thinking.budget_tokens < seen[4].body.max_tokens);
+    const two = { ...openai, effort: 'low' as const, reviewEffort: 'high' as const }, from = seen.length;
+    for (const role of ['write', 'check'] as const) await generateWith(two)({ ...o, role });
+    assert.deepEqual(seen.slice(from).map(r => r.body.reasoning_effort), ['low', 'high']);
     end = 'length';
     await assert.rejects(generateWith(openai)(o), /被截断/);
     status = 401;

@@ -52,9 +52,9 @@ npm start
 | Pi | 用 `pi` 里 `/login` 的登录，或各家的 API Key 环境变量 |
 | 自定义 | 填接口地址，自动识别 OpenAI 或 Anthropic 协议并列出模型；不需要密钥的接口可以不填。DeepSeek、Kimi、GLM、Ollama 等都走这里 |
 
-每一项都能单独选思考等级，Claude Code 默认自动，Codex、OpenCode、Pi 默认是低，自定义接口默认不指定。
+两个模型各选各的思考等级。Claude Code、Codex、OpenCode、Pi 默认出题低、审核中，自定义接口默认不指定。
 
-模型分两个：**出题模型**写讲解、题目、配图和对话，**审核模型**审题、核对配图。Claude Code 默认自动：出题、画图和审题用 Opus，其他用 Sonnet，思考等级也自动选。别的引擎没选审核模型时，和出题用同一个。
+模型分两个：**出题模型**写讲解、题目、配图和对话，**审核模型**审题、核对配图。出题建议选高智商模型，审核可以选中等模型。Claude Code 默认出题用 Opus、审核用 Sonnet；别的引擎没填审核模型时，和出题用同一个。
 
 全部通过 Vercel AI SDK 的 `HarnessAgent` 驱动，都不给工具。第一次用 Claude Code 或 Codex 时，harness 会把它们各自的程序下载到 `~/.ai-sdk-harness`。
 
@@ -151,7 +151,7 @@ DeepTutor 连不上时会自动退回本机 agent，课程文件的 `outlineBy` 
 | `PORT` | `8787` | 端口；指定后不会自动换 |
 | `DEEPTUTOR_URL` | 无 | DeepTutor 后端地址 |
 | `DEEPTUTOR_TOKEN` | 无 | DeepTutor 开了登录时用的 Bearer token |
-| `AGENT_MODEL` | 空（自动） | 没在设置里改过时，Claude Code 出题和审核都用它 |
+| `AGENT_MODEL` | 出题 `claude-opus-5-6`，审核 `claude-sonnet-5-6` | 没在设置里改过时，Claude Code 出题和审核都用它 |
 | `BUILD_CONCURRENCY` | `3` | 同时出几个知识点的题 |
 | `DATA_DIR` | `data` | 课程和对话存在哪 |
 | `HOST` / `PORT` | `127.0.0.1` / `8787` | 服务地址 |

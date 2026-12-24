@@ -393,9 +393,15 @@ export function createTutor(host: Host) {
     const about = `课程：${course.title}\n学习者：${course.audience}\n本节知识点：${c.name} —— ${c.summary}`;
     const taught = level > 1 || retake ? (c.lesson ?? []).flatMap(s => (s.kind === 'card' ? [`${s.title}：${s.body}`] : [])) : [];
     // 画图和审题互不依赖，同时做；讲解被审题改过的，后面核对图文时会发现
-    const [figures, proofed] = await Promise.all([crew.illustrate(usable, about, where), crew.proofread(usable, about, taught, lessonRules(course, installed), where)]);
-    const good = proofed.flatMap((s, i): Step[] => (!s ? [] : s.kind === 'card' && figures.has(i) ? [{ ...s, figure: figures.get(i) }] : [s]));
-    await crew.fixFigures(good, where);
+    const [{ figures, skipped }, proofed] = await Promise.all([crew.illustrate(usable, about, where), crew.proofread(usable, about, taught, lessonRules(course, installed), where)]);
+    // 丢了题以后位置会变，没画的理由要跟着挪
+    const good: Step[] = [], unseen = new Map<number, string>();
+    proofed.forEach((s, i) => {
+      if (!s) return;
+      if (skipped.has(i)) unseen.set(good.length, skipped.get(i)!);
+      good.push(s.kind === 'card' && figures.has(i) ? { ...s, figure: figures.get(i) } : s);
+    });
+    await crew.fixFigures(good, unseen, where);
     for (const s of good) {
       const lost = dropBadFigure(s);
       if (lost) console.warn(`${where}: 去掉一张图（${lost}）`);

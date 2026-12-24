@@ -18,16 +18,16 @@ const Field = ({ label, note, ...props }: { label: string; note?: string } & Com
   <label className="field"><b>{label}</b><Input spellCheck={false} autoCapitalize="off" autoComplete="off" {...props} />{note && <small>{note}</small>}</label>
 );
 
-const AUTO = '自动（推荐）', SAME = '留空则与出题模型相同';
-/** 从 Claude 的几个模型里选。空的是自动；用环境变量指定了别的，也列出来。 */
-function ClaudeModel({ label, value, auto, onChange }: { label: string; value: string; /** 自动时怎么分。 */ auto: string; onChange: (model: string) => void }) {
-  const options = [{ value: 'auto', name: AUTO, hint: auto }, ...CLAUDE_MODELS.map(m => ({ value: m.id, name: m.name, hint: m.hint }))];
-  if (value && !options.some(o => o.value === value)) options.push({ value, name: value, hint: '' });
+const SAME = '留空则与出题模型相同', WRITER = '建议选择高智商模型', REVIEWER = '建议选择中等模型';
+/** 从 Claude 的几个模型里选。用环境变量指定了别的，也列出来。 */
+function ClaudeModel({ label, value, note, onChange }: { label: string; value: string; note: string; onChange: (model: string) => void }) {
+  const options: { value: string; name: string; hint?: string }[] = CLAUDE_MODELS.map(m => ({ value: m.id, name: m.name, hint: m.hint }));
+  if (value && !options.some(o => o.value === value)) options.push({ value, name: value });
   return (
     <div className="field">
       <b>{label}</b>
-      <Select label={label} value={value || 'auto'} options={options} onChange={v => onChange(v === 'auto' ? '' : v)} />
-      <small>{options.find(o => o.value === (value || 'auto'))!.hint}</small>
+      <Select label={label} value={value} options={options} onChange={onChange} />
+      <small>{note}</small>
     </div>
   );
 }
@@ -120,6 +120,18 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
     setBusy(null);
   };
 
+  /** 一个模型和它的思考等级，排在同一行。 */
+  const pair = (of: 'efforts' | 'reviewEfforts', model: ReactNode) => (
+    <div className="model-row">
+      {model}
+      <div className="field">
+        <b>思考等级</b>
+        <Select label={of === 'efforts' ? '出题模型的思考等级' : '审核模型的思考等级'} value={s![of][s!.engine]} onChange={v => change({ [of]: { ...s![of], [s!.engine]: v } })}
+          options={effortsOf(s!.engine).map(e => ({ value: e, name: EFFORTS[e] }))} />
+      </div>
+    </div>
+  );
+
   return (
     <Dialog title="设置" onClose={onClose} className="settings-sheet h-[min(640px,calc(100%-2rem))] w-[min(820px,calc(100%-2rem))] gap-0 overflow-hidden p-0">
       <T.Root className="contents" orientation="vertical" defaultValue="ai" onValueChange={() => setFailed('')}>
@@ -155,33 +167,29 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
                     onChange={e => { forget(); setSaid(null); setKey(e.target.value); }}
                     onBlur={() => { if (s.custom.baseUrl.trim()) find(s.custom.baseUrl, key).catch(() => {}); }}
                     note={s.web ? '仅保存在当前浏览器，直接发送至上述接口，不经过本站服务器' : '仅保存在本机，更换接口地址后需重新填写'} />
-                  <div className="field">
+                  {pair('efforts', <div className="field">
                     <div className="field-head"><b>出题模型</b><Button type="button" variant="link" disabled={finding || !!busy} onClick={() => find(s.custom.baseUrl, key, true).catch(() => {})}>{finding ? '正在获取…' : found ? '刷新列表' : '获取模型'}</Button></div>
                     <ModelPicker label="出题模型" value={s.models.custom} models={found?.models ?? []} onChange={m => change({ models: { ...s.models, custom: m } })} />
                     <small role="status" className={trouble || found?.denied ? 'error' : undefined}>{
                       trouble || (found?.denied ? (key || (key === undefined && s.hasKey) ? '密钥无效或无权限' : '此接口需要密钥')
-                        : found ? (found.models.length ? `共 ${found.models.length} 个模型` : '未获取到模型列表，请手动填写') : '')
+                        : found ? (found.models.length ? `共 ${found.models.length} 个模型` : '未获取到模型列表，请手动填写') : WRITER)
                     }</small>
-                  </div>
-                  <div className="field">
+                  </div>)}
+                  {pair('reviewEfforts', <div className="field">
                     <b>审核模型</b>
                     <ModelPicker label="审核模型" empty={SAME} value={s.reviewers.custom} models={found?.models ?? []} onChange={m => change({ reviewers: { ...s.reviewers, custom: m } })} />
-                  </div>
+                    <small>{REVIEWER}</small>
+                  </div>)}
                 </>}
                 {s.engine === 'claude' && <>
-                  <ClaudeModel label="出题模型" value={s.models.claude} auto="讲解、题目和配图使用 Opus，对话和大纲使用 Sonnet" onChange={m => change({ models: { ...s.models, claude: m } })} />
-                  <ClaudeModel label="审核模型" value={s.reviewers.claude} auto="审题使用 Opus，核对配图使用 Sonnet" onChange={m => change({ reviewers: { ...s.reviewers, claude: m } })} />
+                  {pair('efforts', <ClaudeModel label="出题模型" value={s.models.claude} note={WRITER} onChange={m => change({ models: { ...s.models, claude: m } })} />)}
+                  {pair('reviewEfforts', <ClaudeModel label="审核模型" value={s.reviewers.claude} note={REVIEWER} onChange={m => change({ reviewers: { ...s.reviewers, claude: m } })} />)}
                 </>}
                 {s.engine !== 'custom' && s.engine !== 'claude' && <>
-                  <Field label="出题模型" value={s.models[s.engine]} onChange={e => change({ models: { ...s.models, [s.engine]: e.target.value } })} placeholder="留空则使用默认模型" />
-                  <Field label="审核模型" value={s.reviewers[s.engine]} onChange={e => change({ reviewers: { ...s.reviewers, [s.engine]: e.target.value } })} placeholder={SAME} />
+                  {pair('efforts', <Field label="出题模型" value={s.models[s.engine]} onChange={e => change({ models: { ...s.models, [s.engine]: e.target.value } })} placeholder="留空则使用默认模型" note={WRITER} />)}
+                  {pair('reviewEfforts', <Field label="审核模型" value={s.reviewers[s.engine]} onChange={e => change({ reviewers: { ...s.reviewers, [s.engine]: e.target.value } })} placeholder={SAME} note={REVIEWER} />)}
                 </>}
-                <div className="field">
-                  <b>思考等级</b>
-                  <Select label="思考等级" value={s.efforts[s.engine]} onChange={v => change({ efforts: { ...s.efforts, [s.engine]: v } })}
-                    options={effortsOf(s.engine).map(e => ({ value: e, name: s.engine === 'claude' && e === 'default' ? AUTO : EFFORTS[e] }))} />
-                  <small>等级越高，生成越慢，用量越多{s.engine === 'custom' ? '；需模型支持' : ''}</small>
-                </div>
+                <small>思考等级越高，生成越慢，用量越多{s.engine === 'custom' ? '；需模型支持' : ''}</small>
               </div>
               <div className="settings-end">
                 <p className={said ? (said.ok ? 'fine' : 'error') : 'note'} role="status">{said?.text ?? (busy === 'test' ? '正在测试…' : '测试会消耗少量额度')}</p>

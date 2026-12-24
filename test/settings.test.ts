@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import { z } from 'zod';
 import { readJson } from '../shared/json.ts';
 import { detect, tidyUrl } from '../shared/detect.ts';
-import { CLAUDE_MODELS, EFFORT_DEFAULTS, forRole, isAdaptive, NO_MODELS, oneEach, settingsProblem } from '../shared/settings.ts';
+import { EFFORT_DEFAULTS, ENGINES, forRole, isAdaptive, NO_MODELS, oneEach, REVIEW_EFFORT_DEFAULTS, settingsProblem, type Engine } from '../shared/settings.ts';
 import { createRelay } from '../server/relay.ts';
 import type { Saved } from '../server/settings.ts';
 
@@ -27,7 +27,7 @@ test('读 JSON：围栏、前后的话、没转义的公式', () => {
 
 test('设置：密钥不给界面，不填沿用，换了服务器就不带过去', async () => {
   const s = await loadSettings();
-  assert.equal(s.engine, 'claude');
+  assert.deepEqual([s.engine, s.models.claude, s.reviewers.claude, s.efforts.claude, s.reviewEfforts.claude], ['claude', 'claude-opus-5-6', 'claude-sonnet-5-6', 'low', 'medium']);
   const custom = { protocol: 'openai-completions' as const, baseUrl: 'http://a.test/v1' };
   await saveSettings({ ...s, engine: 'custom', models: { ...s.models, custom: 'm' }, custom, apiKey: 'secret' });
   assert.equal((await stat(join(dir, 'settings.json'))).mode & 0o777, process.platform === 'win32' ? 0o666 : 0o600);
@@ -44,23 +44,22 @@ test('设置：密钥不给界面，不填沿用，换了服务器就不带过�
 
 const base: Saved = {
   engine: 'custom', apiKey: 'k', custom: { protocol: 'openai-completions', baseUrl: '' },
-  efforts: { ...EFFORT_DEFAULTS },
+  efforts: { ...EFFORT_DEFAULTS }, reviewEfforts: { ...REVIEW_EFFORT_DEFAULTS },
   // 故意和官方模型同名：不能因此发去官方地址
   models: { claude: '', codex: '', opencode: '', pi: '', custom: 'claude-opus-5-5' },
   reviewers: NO_MODELS,
 };
 
-test('出题和审核各用各的模型：没选时 Claude Code 自动分工，别的审核跟着出题', () => {
+test('出题和审核各用各的模型和思考等级，没填审核模型就用出题的', () => {
   const of = (s: Saved) => ([undefined, 'write', 'draw', 'proof', 'check'] as const).map(r => { const x = forRole(s, r); return `${x.models[s.engine]} ${x.efforts[s.engine]}`; });
-  const claude: Saved = { ...base, engine: 'claude' };
-  const [opus, sonnet, haiku] = CLAUDE_MODELS.map(m => m.id);
-  assert.deepEqual(of(claude), [`${sonnet} low`, `${opus} low`, `${opus} low`, `${opus} medium`, `${sonnet} low`]);
-  assert.deepEqual(oneEach(claude), [undefined, 'write']);
-  // 只选了一边，另一边仍是自动
-  assert.deepEqual(of({ ...claude, models: { ...NO_MODELS, claude: haiku } }), [`${haiku} low`, `${haiku} low`, `${haiku} low`, `${opus} medium`, `${sonnet} low`]);
-  assert.deepEqual(of({ ...claude, reviewers: { ...NO_MODELS, claude: haiku }, efforts: { ...base.efforts, claude: 'high' } }), [`${sonnet} high`, `${opus} high`, `${opus} high`, `${haiku} high`, `${haiku} high`]);
-  assert.deepEqual(new Set(of({ ...base, models: { ...NO_MODELS, custom: 'm' } })), new Set(['m default']));
-  assert.deepEqual(of({ ...base, models: { ...NO_MODELS, custom: 'm' }, reviewers: { ...NO_MODELS, custom: 'r' } }), ['m default', 'm default', 'm default', 'r default', 'r default']);
+  for (const engine of Object.keys(ENGINES) as Engine[]) {
+    const s: Saved = { ...base, engine, models: { ...NO_MODELS, [engine]: 'm' }, efforts: { ...EFFORT_DEFAULTS, [engine]: 'low' }, reviewEfforts: { ...EFFORT_DEFAULTS, [engine]: 'low' } };
+    assert.deepEqual([of(s), oneEach(s)], [Array(5).fill('m low'), ['write']]);
+    const two = { ...s, reviewers: { ...NO_MODELS, [engine]: 'r' } };
+    assert.deepEqual([of(two), oneEach(two)], [['m low', 'm low', 'm low', 'r low', 'r low'], ['write', 'proof']]);
+    const slow = { ...s, reviewEfforts: { ...s.reviewEfforts, [engine]: 'high' as const } };
+    assert.deepEqual([of(slow), oneEach(slow)], [['m low', 'm low', 'm low', 'm high', 'm high'], ['write', 'proof']]);
+  }
 });
 
 /** 假的模型服务。 */
