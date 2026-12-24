@@ -21,14 +21,15 @@ import { Score } from './Score.tsx';
 import { EnterCode } from './Share.tsx';
 import { Button } from './ui/button.tsx';
 
-/** 路由：空地址是新对话，#courses 是全部课程，#c-<id> 是一门课的知识图，#read-<id> 是它的闯关地图，后面可以带 /<知识点 id>。#library 是知识库。 */
-type Route = { page: 'new' | 'courses' | 'library' } | { page: 'course'; id: string; view: View; at?: string };
+/** 路由：空地址是新对话，还不能建课的人看到的是全部课程；#new 总是新对话，#courses 是全部课程，#c-<id> 是一门课的知识图，#read-<id> 是它的闯关地图，后面可以带 /<知识点 id>。#library 是知识库。 */
+type Route = { page: 'home' | 'new' | 'courses' | 'library' } | { page: 'course'; id: string; view: View; at?: string };
 const decode = (s: string) => { try { return decodeURIComponent(s); } catch { return undefined; } };
 function fromHash(): Route {
+  if (location.hash === '#new') return { page: 'new' };
   if (location.hash === '#courses') return { page: 'courses' };
   if (location.hash === '#library') return { page: 'library' };
   const m = /^#(c|read)-([a-z0-9-]+)(?:\/([\w%.~-]+))?$/.exec(location.hash);
-  return m ? { page: 'course', id: m[2], view: m[1] === 'c' ? 'graph' : 'read', at: m[3] && decode(m[3]) } : { page: 'new' };
+  return m ? { page: 'course', id: m[2], view: m[1] === 'c' ? 'graph' : 'read', at: m[3] && decode(m[3]) } : { page: 'home' };
 }
 const go = (hash: string) => { location.hash = hash; };
 const goCourse = (id: string, view: View = 'graph') => go(`${view === 'graph' ? 'c' : 'read'}-${id}`);
@@ -57,7 +58,12 @@ function App() {
     return () => { removeEventListener('hashchange', on); stop.forEach(f => f()); };
   }, []);
 
-  const owner = status?.canCreate ?? true;
+  // 权限没读到之前什么都不显示，免得先闪出建课页
+  const owner = !!status?.canCreate;
+  /** 网站版建课前还差哪一步。入口照样给，进去再提示。 */
+  const need = status?.guest ? { text: '创建课程需登录并配置模型', action: '登录', go: () => login() }
+    : status?.needModel ? { text: '创建课程需配置模型', action: '配置模型', go: () => setSetting(true) } : undefined;
+  const making = route.page === 'new' && (owner || !!need) || route.page === 'home' && owner;
   const open = (job: Promise<{ id: string }>) => job.then(r => goCourse(r.id), e => setError(e.message));
   const drop = async (cid: string) => {
     setRemoving(null);
@@ -88,16 +94,16 @@ function App() {
       <Button variant="ghost" size="icon" className="burger hidden max-[760px]:inline-flex" aria-label="菜单" aria-expanded={menu} onClick={() => setMenu(!menu)}><Menu /></Button>
       <nav className="side">
         <button className="logo" onClick={() => go('')}><Fruit state="done" size={28} />轻松学</button>
-        {owner && <Button variant="outline" size="sm" className="mt-2.5 justify-start" aria-current={route.page === 'new'} onClick={() => go('')}><Plus />新建课程</Button>}
-        <Button variant="ghost" size="sm" className="mt-1.5 justify-start" aria-current={route.page === 'courses'} onClick={() => go('courses')}><BookOpen />全部课程</Button>
+        {(owner || need) && <Button variant="outline" size="sm" className="mt-2.5 justify-start" aria-current={making} onClick={() => go('new')}><Plus />新建课程</Button>}
+        <Button variant="ghost" size="sm" className="mt-1.5 justify-start" aria-current={route.page === 'courses' || route.page === 'home' && !!status && !owner} onClick={() => go('courses')}><BookOpen />全部课程</Button>
         {status && !status.guest && <Button variant="ghost" size="sm" className="mt-1.5 justify-start" aria-current={route.page === 'library'} onClick={() => go('library')}><LibraryBig />知识库</Button>}
-        {(!status?.guest || mine.length > 0) && <h2>{status?.guest ? '最近打开' : '我的课程'}</h2>}
+        {status && (!status.guest || mine.length > 0) && <h2>{status.guest ? '最近打开' : '我的课程'}</h2>}
         <ul>{mine.map(row)}</ul>
-        {!mine.length && !status?.guest && !error && <p className="note">{courses ? '暂无课程' : '加载中…'}</p>}
+        {!mine.length && status && !status.guest && !error && <p className="note">{courses ? '暂无课程' : '加载中…'}</p>}
         {error && <p className="error" role="alert">{error}</p>}
         <footer>
           {status?.codes && <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => setEntering(true)}><Ticket />输入分享码</Button>}
-          {owner && <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => file.current!.click()}><FileUp />导入课程</Button>}
+          {(owner || status?.needModel) && <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => file.current!.click()}><FileUp />导入课程</Button>}
           {status?.guest && <div className="guest">
             <p className="note">登录可保存进度、创建课程</p>
             <Button size="md" onClick={() => login()}>登录</Button>
@@ -114,27 +120,33 @@ function App() {
       <main className="main">
         {route.page === 'course' ? <CourseId value={route.id}><Study key={route.id} id={route.id} at={route.at} courses={courses} view={route.view} onView={v => goCourse(route.id, v)} status={status} onChanged={reload} /></CourseId>
           : route.page === 'library' ? <Library courses={courses} canReview={!!status?.canAsk} onOpen={(cid, concept) => go(`read-${cid}/${encodeURIComponent(concept)}`)} />
-          : route.page === 'courses' || !owner ? <Courses courses={courses} guest={status?.guest} onOpen={cid => goCourse(cid, 'read')}>
-              {status?.guest ? <p className="note"><Button variant="link" onClick={() => login()}>登录</Button>后可创建任意主题的课程</p> : <Examples have={courses} onOpen={open} />}
+          : !status ? null
+          : !making ? <Courses courses={courses} samples={status.guest || status.needModel} onOpen={cid => goCourse(cid, 'read')}>
+              {need ? <p className="note"><Button variant="link" onClick={() => go('new')}>新建课程</Button></p> : <Examples have={courses} onOpen={open} />}
             </Courses>
-          : <Start canAttach={!!status?.canAttach} onOpen={open} />}
+          : <Start need={need} canAttach={!!status.canAttach} onOpen={open} />}
       </main>
       {entering && <EnterCode onClose={() => setEntering(false)} onOpen={cid => { setEntering(false); goCourse(cid, 'read'); void reload(); }} />}
-      {setting && <SettingsDialog onClose={() => setSetting(false)} onSaved={readStatus} />}
+      {setting && <SettingsDialog onClose={() => setSetting(false)} onSaved={() => { void readStatus(); void reload(); }} />}
     </div>
   );
 }
 
 type Open = (job: Promise<{ id: string }>) => void;
 
-function Start({ canAttach, onOpen }: { canAttach: boolean; onOpen: Open }) {
+function Start({ need, canAttach, onOpen }: { need?: { text: string; action: string; go: () => void }; canAttach: boolean; onOpen: Open }) {
   const at = useAttach(canAttach);
   return (
     <div className={`center start${at.over ? ' over' : ''}`} {...at.drop}>
       <h1>想学什么？</h1>
       <Composer autoFocus placeholder={at.docs.length ? '输入现有基础和学习目标，可不填' : canAttach ? '输入学习主题和现有基础，可粘贴网址、PDF 或图片' : '输入学习主题和现有基础'}
         tag={<Attached {...at} />} tools={canAttach && <AttachButton {...at} />} onPaste={at.onPaste} disabled={!!at.reading} ready={at.docs.length > 0}
-        onSend={async text => goCourse((await startSession(text || '学习附上的资料', await at.withLinks(text))).id)} />
+        onSend={async text => {
+          // 抛出去，输入的内容才会留着
+          if (need) { need.go(); throw new Error(need.text); }
+          goCourse((await startSession(text || '学习附上的资料', await at.withLinks(text))).id);
+        }} />
+      {need && <p className="note">{need.text}<Button variant="link" className="ml-2" onClick={need.go}>{need.action}</Button></p>}
       <Examples onOpen={onOpen} />
     </div>
   );

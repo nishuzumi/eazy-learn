@@ -100,15 +100,16 @@ DeepTutor 连不上时会自动退回本机 agent，课程文件的 `outlineBy` 
 
 ## 网站版
 
-线上地址：https://web-production-eecf3a5c.up.railway.app
+线上地址：https://learn.bytemahou.com
 
-不登录也能直接学示例课，但不能生成课程，进度只在内存里，刷新就没了。登录后可以生成课程，课程和进度存在数据库里，换设备接着学；出题由浏览器直接连你在「设置」里填的模型接口，`http://localhost` 上的也行，密钥只留在浏览器里。
+不登录也能直接学示例课，但不能生成课程，进度只在内存里，刷新就没了。网站不提供模型：登录后在「设置」里填了自己的模型才能新建课程，没填时可以学示例课、别人分享的课和导入的课。课程和进度存在数据库里，换设备接着学；出题由浏览器直接连你在「设置」里填的模型接口，`http://localhost` 上的也行，密钥只留在浏览器里。
 
 在本机试：`npm run site`，打开 http://localhost:8788。数据库是内嵌的 Postgres，存在 `data/site`，不用另外安装；没配发信时，登录链接显示在终端里。
 
 | 环境变量 | 用途 |
 |---|---|
 | `ADMIN_EMAILS` | 选填。管理员的登录邮箱，多个用逗号分开。只有管理员能安装插件 |
+| `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET` | Google 登录。回调地址填 `<网站地址>/api/auth/callback/google` |
 | `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET` | GitHub 登录。回调地址填 `<网站地址>/api/auth/callback/github` |
 | `RESEND_API_KEY`、`MAIL_FROM` | 用 Resend 发登录链接，`MAIL_FROM` 的域名要先在 Resend 验证 |
 | `ADMIN_EMAILS` | 管理员的登录邮箱，多个用逗号分隔。只有管理员能安装和卸载插件，全站生效；不填则没有人能改 |
@@ -132,7 +133,7 @@ DeepTutor 连不上时会自动退回本机 agent，课程文件的 `outlineBy` 
 | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
 | `AUTH_SECRET` | `openssl rand -base64 32` 的结果。更换后所有人需重新登录 |
 | `SITE_URL` | 网站地址，如 `https://example.com`。使用 Railway 域名时可不填 |
-| GitHub 或邮箱登录 | 见上表，至少配置一种 |
+| Google、GitHub、邮箱登录 | 见上表，至少配置一种；没配置的不显示 |
 | `ADMIN_EMAILS` | 见上表，可不填 |
 
 本地版的数据搬过去：本地版「设置 → 数据」里点「导出」，再到网站版点「导入课程」选这个文件。

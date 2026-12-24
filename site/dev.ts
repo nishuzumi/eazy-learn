@@ -21,17 +21,18 @@ const secret = await readFile(secretFile, 'utf8').catch(async () => {
   return made;
 });
 
-const { GITHUB_CLIENT_ID: clientId, GITHUB_CLIENT_SECRET: clientSecret, RESEND_API_KEY, MAIL_FROM } = process.env;
+const { GITHUB_CLIENT_ID: clientId, GITHUB_CLIENT_SECRET: clientSecret, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, RESEND_API_KEY, MAIL_FROM } = process.env;
 const { app, migrate } = createSite({
   dialect: new PGliteDialect({ pglite: new PGlite(join(DIR, 'db')) }),
   url: `http://localhost:${PORT}`,
   secret,
   admins: readAdmins(process.env.ADMIN_EMAILS),
+  ...(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET && { google: { clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_CLIENT_SECRET } }),
   ...(clientId && clientSecret && { github: { clientId, clientSecret } }),
   sendLink: RESEND_API_KEY && MAIL_FROM ? resend(RESEND_API_KEY, MAIL_FROM) : async (email, link) => console.log(`${email} 的登录链接：${link}`),
 });
 await migrate();
 pages(app);
 serve({ fetch: app.fetch, port: PORT, hostname: '127.0.0.1' }, () => {
-  console.log(`轻松学网站版（本机试用）：http://localhost:${PORT}\n${RESEND_API_KEY && MAIL_FROM ? '' : '未配置邮件服务，登录链接将显示在此处。'}${clientId ? '' : '未配置 GITHUB_CLIENT_ID，GitHub 登录已隐藏。'}`);
+  console.log(`轻松学网站版（本机试用）：http://localhost:${PORT}\n${RESEND_API_KEY && MAIL_FROM ? '' : '未配置邮件服务，登录链接将显示在此处。'}${GOOGLE_CLIENT_ID ? '' : '未配置 GOOGLE_CLIENT_ID，Google 登录已隐藏。'}${clientId ? '' : '未配置 GITHUB_CLIENT_ID，GitHub 登录已隐藏。'}`);
 });

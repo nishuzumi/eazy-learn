@@ -20,13 +20,15 @@ export function readConfig(env: Record<string, string | undefined>) {
     else wrong.push('SITE_URL 须以 https:// 开头');
   }
   const github = pair('GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET');
+  const google = pair('GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET');
   const mail = pair('RESEND_API_KEY', 'MAIL_FROM');
-  if (!github && !mail) wrong.push('GitHub 登录和邮箱登录至少配置一种');
+  if (!google && !github && !mail) wrong.push('Google、GitHub 和邮箱登录至少配置一种');
   const admins = readAdmins(env.ADMIN_EMAILS);
   for (const a of admins) if (!/^[^\s@]+@[^\s@]+$/.test(a)) wrong.push(`ADMIN_EMAILS 里的「${a}」不是邮箱`);
   if (wrong.length) throw new Error(`配置有误：\n${wrong.map(w => `- ${w}`).join('\n')}`);
   return {
     database, secret, url, admins, port: Number(env.PORT) || 8080,
+    google: google && { clientId: google[0], clientSecret: google[1] },
     github: github && { clientId: github[0], clientSecret: github[1] },
     mail: mail && { key: mail[0], from: mail[1] },
   };

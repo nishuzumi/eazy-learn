@@ -3,13 +3,13 @@ import { createRoot } from 'react-dom/client';
 import { Button } from './ui/button.tsx';
 import { Dialog } from './ui/dialog.tsx';
 import { Input } from './ui/surface.tsx';
-import { loggedIn, loginWays, loginWithGithub, sendLink, useLink as spend } from './web.ts';
+import { loggedIn, loginWays, loginWith, sendLink, useLink as spend } from './web.ts';
 
 type Props = { problem: string; /** 从邮件里的链接打开的。 */ token?: string };
 
 /** 网站版的登录窗口。邮箱收登录链接，第一次登录就是注册，不设密码。 */
 function Login({ problem, token, onClose }: Props & { onClose: () => void }) {
-  const [ways, setWays] = useState<{ github: boolean; email: boolean } | null>(null);
+  const [ways, setWays] = useState<{ google: boolean; github: boolean; email: boolean } | null>(null);
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -54,7 +54,8 @@ function Login({ problem, token, onClose }: Props & { onClose: () => void }) {
             <Button type="submit" disabled={busy}>发送登录链接</Button>
           </form>
         )}
-        {ways?.github && <Button variant="secondary" disabled={busy} onClick={() => run(loginWithGithub)}>使用 GitHub 登录</Button>}
+        {ways?.google && <Button variant="secondary" disabled={busy} onClick={() => run(() => loginWith('google'))}>使用 Google 登录</Button>}
+        {ways?.github && <Button variant="secondary" disabled={busy} onClick={() => run(() => loginWith('github'))}>使用 GitHub 登录</Button>}
       </>}
       <p className="error" role="alert">{error}</p>
     </div>

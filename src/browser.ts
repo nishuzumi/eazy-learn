@@ -162,6 +162,11 @@ const own = (id: string) => {
 };
 
 const getStatus = async (): Promise<Status> => (await platform.env()).status;
+/** 网站版没登录或没填模型时，示例课直接列出来；已经存成自己的就不重复。 */
+const showsSample = async () => {
+  const { guest, needModel } = await getStatus();
+  return (guest || needModel) && !mine.has(quantum.id);
+};
 
 async function listCourses(): Promise<Listed[]> {
   await ready();
@@ -169,8 +174,8 @@ async function listCourses(): Promise<Listed[]> {
   return [
     ...[...mine.values()].sort(newest).map(c => ({ ...view(c), mine: true })),
     ...[...library.values()].filter(c => !mine.has(c.id)).sort(newest).map(c => ({ ...c, mine: false, joined: !!codeOf(c.id) })),
-    // 没登录也有得看
-    ...((await platform.env()).status.guest ? [{ ...quantum, mine: false }] : []),
+    // 不能建课的人也有得看
+    ...(await showsSample() ? [{ ...quantum, mine: false }] : []),
   ];
 }
 

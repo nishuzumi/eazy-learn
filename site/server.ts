@@ -21,6 +21,7 @@ const { app, db, migrate } = createSite({
   admins: config.admins,
   // Railway 把访客的真实地址放在这里
   ipHeader: 'x-real-ip',
+  ...(config.google && { google: config.google }),
   ...(config.github && { github: config.github }),
   ...(config.mail && { sendLink: resend(config.mail.key, config.mail.from) }),
 });

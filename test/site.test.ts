@@ -40,7 +40,7 @@ async function login(email: string) {
 
 test('网站：建表可以重复跑；没登录什么数据都碰不到', async () => {
   await migrate();
-  assert.deepEqual(await (await send('GET', '/login')).json(), { github: false, email: true });
+  assert.deepEqual(await (await send('GET', '/login')).json(), { google: false, github: false, email: true });
   for (const [m, p] of [['GET', '/docs/courses'], ['GET', '/docs/progress/mine'], ['PUT', '/docs/courses/a'], ['DELETE', '/docs/courses/a']])
     assert.equal((await send(m, p, m === 'GET' ? undefined : { data: {} })).status, 401, `${m} ${p}`);
   assert.equal((await send('GET', '/docs/courses', undefined, { cookie: 'better-auth.session_token=fake.fake' })).status, 401);
@@ -165,13 +165,15 @@ test('浏览器直连模型：两种协议都能流式读，错误说人话', as
   assert.doesNotMatch(whyUnreachable('https://a.dev/v1', page), /禁止 https/);
 });
 
-test('网站：GitHub 登录跳去 GitHub，回来的地址是自己的', async () => {
-  const site = createSite({ dialect: new PGliteDialect({ pglite: new PGlite() }), url, secret: 'x'.repeat(40), github: { clientId: 'id1', clientSecret: 's' } });
+test('网站：Google 和 GitHub 登录跳去各自的网站，回来的地址是自己的', async () => {
+  const site = createSite({ dialect: new PGliteDialect({ pglite: new PGlite() }), url, secret: 'x'.repeat(40), github: { clientId: 'id1', clientSecret: 's' }, google: { clientId: 'id2', clientSecret: 's' } });
   await site.migrate();
-  const res = await site.app.request(`${url}/api/auth/sign-in/social`, { method: 'POST', headers: { origin: url, 'content-type': 'application/json' }, body: JSON.stringify({ provider: 'github', callbackURL: '/' }) });
-  const to = new URL((await res.json()).url);
-  assert.deepEqual([to.origin + to.pathname, to.searchParams.get('client_id'), to.searchParams.get('redirect_uri')], ['https://github.com/login/oauth/authorize', 'id1', `${url}/api/auth/callback/github`]);
-  assert.deepEqual(await (await site.app.request(`${url}/api/login`)).json(), { github: true, email: false });
+  for (const [provider, page, client] of [['github', 'https://github.com/login/oauth/authorize', 'id1'], ['google', 'https://accounts.google.com/o/oauth2/v2/auth', 'id2']]) {
+    const res = await site.app.request(`${url}/api/auth/sign-in/social`, { method: 'POST', headers: { origin: url, 'content-type': 'application/json' }, body: JSON.stringify({ provider, callbackURL: '/' }) });
+    const to = new URL((await res.json()).url);
+    assert.deepEqual([to.origin + to.pathname, to.searchParams.get('client_id'), to.searchParams.get('redirect_uri')], [page, client, `${url}/api/auth/callback/${provider}`]);
+  }
+  assert.deepEqual(await (await site.app.request(`${url}/api/login`)).json(), { google: true, github: true, email: false });
   await site.db.destroy();
 });
 
@@ -204,6 +206,42 @@ test('网站：没登录时能学示例课，不能生成，进度只在内存�
   await assert.rejects(web.importCourse(first), /登录后/);
   await assert.rejects(web.getLevel(first.id, 'vector', 2), /登录后/);
   await assert.rejects(web.getExam(first.id, ['vector']), /登录后/);
+});
+
+test('网站：登录了没填模型，能看示例课和导入，不能新建；填了就能建', async () => {
+  const g = globalThis as any;
+  const old = { localStorage: Object.getOwnPropertyDescriptor(g, 'localStorage'), location: Object.getOwnPropertyDescriptor(g, 'location'), fetch: g.fetch };
+  const disk = new Map<string, string>();
+  const put = (k: string, value: unknown) => Object.defineProperty(g, k, { configurable: true, writable: true, value });
+  put('localStorage', { getItem: (k: string) => disk.get(k) ?? null, setItem: (k: string, v: string) => void disk.set(k, v), removeItem: (k: string) => void disk.delete(k) });
+  put('location', { hash: '', search: '', pathname: '/' });
+  const api = await login('nomodel@test.dev');
+  g.fetch = async (path: string, init: RequestInit = {}) => {
+    if (path === '/api/auth/get-session') return api('GET', '/auth/get-session');
+    if (path.startsWith('/api/')) return api(init.method ?? 'GET', path.slice(4), init.body ? JSON.parse(String(init.body)) : undefined);
+    return new Promise(() => {}); // 模型接口：不回答
+  };
+  try {
+    const web: typeof import('../src/web.ts') = await import(`../src/web.ts?${'nomodel'}`);
+    await new Promise<void>(done => web.boot(done));
+    const before = await web.getStatus();
+    assert.deepEqual([before.canCreate, before.canAsk, before.needModel, before.guest], [false, true, true, undefined]);
+    const [sample, ...rest] = await web.listCourses();
+    assert.deepEqual([sample.mine, rest.length], [false, 0]);
+    await assert.rejects(web.startSession('学吉他'), /未配置模型/);
+    await assert.rejects(web.adapt(sample.id, '更简单'), /未配置模型/);
+    assert.deepEqual((await (await api('GET', '/docs/courses')).json()).docs, [], '没有留下空课');
+    await web.importCourse(sample);
+    assert.equal((await (await api('GET', '/docs/courses')).json()).docs.length, 1);
+    disk.set('shixue:model', JSON.stringify({ protocol: 'openai-completions', baseUrl: 'https://m.test/v1', model: 'm', apiKey: 'test' }));
+    const now = await web.getStatus();
+    assert.deepEqual([now.canCreate, now.canAsk, now.needModel], [true, true, undefined]);
+    assert.ok((await web.startSession('学吉他')).id);
+    await web.getStatus();
+  } finally {
+    g.fetch = old.fetch;
+    for (const k of ['localStorage', 'location'] as const) { if (old[k]) Object.defineProperty(g, k, old[k]!); else delete g[k]; }
+  }
 });
 
 test('分享码：不登录就能取，没学完只有大纲，学完才带题目；更新不换码，停用就失效，别人动不了，不带出对话里的个人情况', async () => {
@@ -283,9 +321,10 @@ test('网站上线：配置缺了或写错就不启动，并说清楚缺什么',
   const c = readConfig(good);
   assert.deepEqual([c.url, c.port, c.mail, c.github], ['https://a.dev', 8080, null, { clientId: 'i', clientSecret: 's' }]);
   assert.equal(readConfig({ ...good, SITE_URL: undefined, RAILWAY_PUBLIC_DOMAIN: 'b.up.railway.app' }).url, 'https://b.up.railway.app');
+  assert.deepEqual(readConfig({ ...good, GITHUB_CLIENT_ID: undefined, GITHUB_CLIENT_SECRET: undefined, GOOGLE_CLIENT_ID: 'g', GOOGLE_CLIENT_SECRET: 's' }).google, { clientId: 'g', clientSecret: 's' }, '只配 Google 也能启动');
   for (const [bad, why] of [
     [{ DATABASE_URL: '' }, /DATABASE_URL/], [{ AUTH_SECRET: 'short' }, /32/], [{ SITE_URL: undefined }, /SITE_URL/], [{ SITE_URL: 'http://a.dev' }, /https/],
-    [{ GITHUB_CLIENT_SECRET: undefined }, /GITHUB_CLIENT_SECRET/], [{ GITHUB_CLIENT_ID: undefined, GITHUB_CLIENT_SECRET: undefined }, /至少/], [{ RESEND_API_KEY: 'k' }, /MAIL_FROM/],
+    [{ GITHUB_CLIENT_SECRET: undefined }, /GITHUB_CLIENT_SECRET/], [{ GITHUB_CLIENT_ID: undefined, GITHUB_CLIENT_SECRET: undefined }, /至少/], [{ RESEND_API_KEY: 'k' }, /MAIL_FROM/], [{ GOOGLE_CLIENT_ID: 'g' }, /GOOGLE_CLIENT_SECRET/],
   ] as const) assert.throws(() => readConfig({ ...good, ...bad }), why);
 });
 

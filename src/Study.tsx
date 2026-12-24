@@ -180,7 +180,7 @@ export function Study({ id, at, courses, view, onView, status, onChanged }: { id
           <div className="cta" role="status">
             {error ? <span className="error">{error}</span>
               : thinking && phase === 'draft' ? <span>{thinking}…</span>
-              : phase === 'draft' && !owner ? <><span>{status?.canCreate ? '本课程仅分享大纲，保存为副本后可生成题目。' : status?.guest ? '本课程仅分享大纲，登录后可生成题目。' : '本课程仅分享大纲。'}</span>
+              : phase === 'draft' && !owner ? <><span>{status?.canCreate ? '本课程仅分享大纲，保存为副本后可生成题目。' : status?.guest ? '本课程仅分享大纲，登录后可生成题目。' : status?.needModel ? '本课程仅分享大纲，配置模型后可生成题目。' : '本课程仅分享大纲。'}</span>
                   {status?.canCreate ? <Button onClick={copy}>保存为副本</Button> : status?.guest && <Button onClick={() => login()}>登录</Button>}</>
               : phase === 'draft' ? <><span>{course.outlineBy === 'deeptutor' ? '大纲由 DeepTutor 生成。' : ''}请确认课程结构，可在对话中调整。{learnt > 0 && `${learnt} 个知识点已学过，可复习后放行。`}</span>{owner && <Button onClick={() => (priors.length && !plain ? setProbing('ask') : make())}>确认并生成题目</Button>}</>
               : selected ? null // 关卡或详情展开着，别挡住它的按钮

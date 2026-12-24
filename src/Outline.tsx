@@ -187,7 +187,7 @@ function Question({ step: s, answers, before }: { step: Exercise; answers: boole
 }
 
 /** 全部课程：自己的和课程库里的，一眼看到进度和评级。 */
-export function Courses({ courses, guest, onOpen, children }: { /** 网站版没登录：只有示例课。 */ guest?: boolean; courses: Listed[] | null; onOpen: (id: string) => void; children?: ReactNode }) {
+export function Courses({ courses, samples, onOpen, children }: { /** 网站版没登录或没填模型：别人的课只有示例课。 */ samples?: boolean; courses: Listed[] | null; onOpen: (id: string) => void; children?: ReactNode }) {
   const built = (courses ?? []).filter(c => c.modules.length);
   const card = (c: Course) => <CourseCard key={c.id} course={c} onOpen={() => onOpen(c.id)} />;
   const mine = built.filter(c => c.mine);
@@ -199,7 +199,7 @@ export function Courses({ courses, guest, onOpen, children }: { /** 网站版没
       {!built.length && <p className="note">{courses ? '暂无课程，点击「新建课程」开始。' : '加载中…'}</p>}
       {mine.length > 0 && <div className="cards">{mine.map(card)}</div>}
       {joined.length > 0 && <><h2>收到的课程</h2><div className="cards">{joined.map(card)}</div></>}
-      {others.length > 0 && <>{guest ? joined.length > 0 && <h2>示例课程</h2> : <><h2>课程库</h2><p className="note">来自其他用户的公开课程</p></>}<div className="cards">{others.map(card)}</div></>}
+      {others.length > 0 && <>{samples ? mine.length + joined.length > 0 && <h2>示例课程</h2> : <><h2>课程库</h2><p className="note">来自其他用户的公开课程</p></>}<div className="cards">{others.map(card)}</div></>}
       {children}
     </div>
   );

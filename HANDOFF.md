@@ -41,11 +41,13 @@
 
 ## 容易踩的坑
 
-- **网站版**：`site/app.ts` 只管登录（Better Auth，邮箱用 magic link，另有 GitHub）和按用户存数据，出题不经过服务器。用户 id 只从登录状态取，不要改成从请求里读。云端版和网站版共用 `src/browser.ts`，各自只提供登录、数据库和模型；模型直连在 `src/model.ts`。进度带版本号，撞上就合并再写。不登录也能进（用户要求）：`status.guest` 为真，只能学示例课的第 1 级，不能生成，进度只在内存里，不写 localStorage。邮件里的链接先打开登录窗口，点了才用掉，因为邮箱的安全扫描会抢先打开链接。退出登录会清掉浏览器里的进度和密钥，避免并进别人的账号。
+- **网站版**：`site/app.ts` 只管登录（Better Auth，邮箱用 magic link，另有 Google 和 GitHub）和按用户存数据，出题不经过服务器。用户 id 只从登录状态取，不要改成从请求里读。云端版和网站版共用 `src/browser.ts`，各自只提供登录、数据库和模型；模型直连在 `src/model.ts`。进度带版本号，撞上就合并再写。不登录也能进（用户要求）：`status.guest` 为真，只能学示例课的第 1 级，不能生成，进度只在内存里，不写 localStorage。邮件里的链接先打开登录窗口，点了才用掉，因为邮箱的安全扫描会抢先打开链接。退出登录会清掉浏览器里的进度和密钥，避免并进别人的账号。
 - **先做好本地版**，网站版往后放。分享规则见下面的「分享与改编」。
 - **动效**：都写在 `src/styles.css` 的「动效」一节，进场的位移和缩放乘以 `--m`。系统开了「减弱动态效果」时 `--m` 为 0，只剩淡入淡出；设置里可以固定用完整动效（`src/motion.ts`）。用户的 Mac 就开着这个选项，验收动效时先看 `<html data-motion>`。
 - **分享与改编**（用户定的）：没彻底学完只分享大纲（`outlineOf`），三级全过、没有跳过的（`finished`）才分享完整内容（`masterOf`，带 `master` 标记，第 2、3 级放在知识点的 `more`），叫母本。文件、分享码、课程库、局域网访客都走这条规则，网站版由服务器按存着的进度判断。都不带从对话里总结的 `topic` 和 `audience`。改编在聊天里完成（用户要求，不要另设按钮或表单）：助教先诊断是题难还是课不适合，自己决定改不改、改哪些，学习者不用下指令，改完说明改了什么（课堂助教回 `remake`，课程对话的 `action` 是 `remake`），由 `adapt` 另存为子本，再提意见就接着改同一个子本；`from` 记原课名；原课的题留在 `basis` 里供出题参考，不分享出去。收到的母本在对话里改了大纲，也会变成子本。
 - **分享码**：别人分享的课在界面里的 id 是 `s-<小写的码>`（`shared/share.ts`），链接就是 `/#read-s-<码>`，进度和题目也按它存，不会和自己的课混。分享的内容由服务器从库里取，并去掉 `topic` 和 `audience`，因为那是从用户的对话里总结的。取课接口不用登录，只对输错的计次数。
+- **网站版只作展示**（用户要求，2026-12-24）：不提供模型，也不送额度。登录了但没填模型时 `status.needModel` 为真，不能新建、改编或另存副本，仍可学习和导入。「新建课程」入口要一直保留（用户要求）：差哪一步就在建课页提示登录或配置模型，不要隐藏入口。
+- **域名**：`learn.bytemahou.com`，DNS 在 Cloudflare，用灰云（仅 DNS），不开代理：Railway 签证书和认访客 IP 都更稳。换域名时要一起改 `SITE_URL` 和 GitHub、Google 的回调地址。
 - **网站版计划**：第 1 步登录、数据库、直连模型（已上线）；第 2 步分享码（已上线）；第 3 步网页和本地版配对，好用上 Claude Code 和 http 地址。部署用 Railway 加它自带的 Postgres（用户已有 Railway，不用 Vercel 和 Neon）。
 - **线上入口**：`site/server.ts`，配置检查在 `site/config.ts`。构建和启动命令填在 Railway 的服务设置里（见 README），不能漏：默认会跑 `npm start`，那是本地版。不要用 `railway.json`：已被 Railway 弃用，新服务不读它；替代品是 `.railway/railway.ts`，只有一个服务，暂时用不上。限流按 `X-Real-IP` 认访客，换平台时要改 `ipHeader`。用 Docker 里的 Postgres 17 和干净安装的副本跑通过，2026-12-23 已部署到 Railway 的 `eazy-learn` 项目，网址见 README；推送 `main` 会自动更新线上网站。用户要求测试用的 Postgres 放 Docker，不装在本机。
 - **运行代码**（`src/Code.tsx`、`src/python/`、`public/python.html`）：用 Pyodide。课程可能是别人分享的，所以代码跑在 `sandbox="allow-scripts"` 的 iframe 里的 Worker 中，碰不到密钥和登录状态。不要加 `allow-same-origin`，也不要放宽那一页的 CSP。sandbox 里开不了 module Worker，所以用 classic 的。Python 本体由自己的网站提供，numpy 等库从 jsDelivr 下载；qiskit 没有浏览器版。标准库以外的库都由插件提供，没装就不下载。云端版打包成一个 HTML，放不下 Python，由 `none.ts` 顶替。线上的响应头禁止任何网页嵌入，只给 `/python.html` 放宽到同源（`site/pages.ts`），去掉就运行不了。点行首按钮是运行到那一步；点已经跑过的，会清空这段代码的变量，从头跑到那里。语法高亮是自己写的（`src/python/paint.ts`），只管颜色。只在 Chromium 里试过。

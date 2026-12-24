@@ -15,6 +15,7 @@ export type SiteOptions = {
   url: string;
   secret: string;
   github?: { clientId: string; clientSecret: string };
+  google?: { clientId: string; clientSecret: string };
   /** 把登录链接发到邮箱；没有就不提供邮箱登录。 */
   sendLink?: (email: string, link: string) => Promise<void>;
   /** 访客地址在哪个请求头里，限制次数时用。要选平台自己写的那个，访客改不了。 */
@@ -38,7 +39,7 @@ const MISS_MAX = 20;
 /** 一次最多回这么多，再多就分页：有的平台限制响应大小。 */
 const PAGE_MAX = 2_500_000;
 
-export function createSite({ dialect, url, secret, github, sendLink, ipHeader = 'x-forwarded-for', admins = [] }: SiteOptions) {
+export function createSite({ dialect, url, secret, github, google, sendLink, ipHeader = 'x-forwarded-for', admins = [] }: SiteOptions) {
   const db = new Kysely<Tables>({ dialect });
   const options = {
     appName: '轻松学',
@@ -47,7 +48,11 @@ export function createSite({ dialect, url, secret, github, sendLink, ipHeader = 
     database: { db: db as Kysely<any>, type: 'postgres' as const },
     telemetry: { enabled: false },
     advanced: { ipAddress: { ipAddressHeaders: [ipHeader] } },
-    socialProviders: github ? { github: { ...github, scope: ['user:email'] } } : {},
+    socialProviders: {
+      ...(github && { github: { ...github, scope: ['user:email'] } }),
+      // 每次都让选账号，免得浏览器里登着几个时直接用错
+      ...(google && { google: { ...google, prompt: 'select_account' as const } }),
+    },
     plugins: sendLink ? [magicLink({
       expiresIn: 15 * 60,
       storeToken: 'hashed' as const,
@@ -95,7 +100,7 @@ export function createSite({ dialect, url, secret, github, sendLink, ipHeader = 
   app.on(['GET', 'POST'], '/api/auth/*', c => auth.handler(c.req.raw));
   /** 平台用它判断新版本能不能接流量。 */
   app.get('/api/health', async c => { await sql`select 1`.execute(db); return c.json({ ok: true }); });
-  app.get('/api/login', c => c.json({ github: !!github, email: !!sendLink }));
+  app.get('/api/login', c => c.json({ google: !!google, github: !!github, email: !!sendLink }));
 
   /* 插件：装了哪些谁都能看，因为没登录也能运行课程代码；只有管理员能改。 */
   const installed = async () => (await db.selectFrom('plugins').select('id').orderBy('id').execute()).map(p => p.id);

@@ -139,17 +139,21 @@ export const setPlugin = async (id: string, on: boolean) => {
   return plugins.installed;
 };
 
+const NEED_MODEL = '未配置模型，请先在「设置」中填写';
+
 const core = createBrowser({
   async env() {
+    const model = user && loadModel();
     const status: Status = user
-      ? { canCreate: true, canAsk: true, canPublish: false, codes: true, engine: loadModel()?.model || ENGINES.custom.name }
+      // 模型只存在这个浏览器里：换了设备没填，已经出好的各级题仍要能学，所以 canAsk 不跟着关
+      ? { canCreate: !!model, canAsk: true, canPublish: false, codes: true, engine: model?.model || ENGINES.custom.name, ...(!model && { needModel: true }) }
       : { canCreate: false, canAsk: false, canPublish: false, codes: true, guest: true };
     return { db: user && db, uid: user?.id ?? null, status: { ...status, plugins: plugins.installed, canInstall: plugins.admin } };
   },
   generate(o) {
     if (!user) throw new StopError('登录后可生成课程和提问');
     const m = loadModel();
-    if (!m) throw new StopError('未配置模型，请先在「设置」中填写');
+    if (!m) throw new StopError(NEED_MODEL);
     return generateWith(m)(o);
   },
   explain: e => (e instanceof Error ? e : new Error(String(e))),
@@ -162,7 +166,15 @@ export async function getStatus(): Promise<Status> {
   plugins = await call<typeof plugins>('GET', '/plugins').catch(() => plugins);
   return core.getStatus();
 }
-export const { listCourses, listExamples, getSession, startSession, say, ask, getLead, adjust, getLevel, getExam, getMaking, choosePlugins, unlearn, build, openExample, exportCourse, adapt, publish, openCode } = core;
+export const { listCourses, listExamples, getSession, say, ask, getLead, adjust, getLevel, getExam, getMaking, choosePlugins, unlearn, build, openExample, exportCourse, publish, openCode } = core;
+
+/** 网站只作展示，不提供模型：没填自己的就不建课，免得留下一门空课。 */
+const withModel = <A extends unknown[], R>(make: (...a: A) => Promise<R>) => async (...a: A): Promise<R> => {
+  if (user && !loadModel()) throw new StopError(NEED_MODEL);
+  return make(...a);
+};
+export const startSession = withModel(core.startSession);
+export const adapt = withModel(core.adapt);
 
 /** 附资料只有本地版支持；status 里没有 canAttach，界面也不显示入口。 */
 const localOnly = async (): Promise<never> => { throw new Error('仅本地版支持添加资料'); };
@@ -183,14 +195,14 @@ export const importCourse = (raw: unknown) => (isBackup(raw) ? core.restore(raw)
 export const backup = async (): Promise<string> => { throw new Error('网站版暂不支持导出全部数据'); };
 
 /* 登录 */
-export const loginWays = () => call<{ github: boolean; email: boolean }>('GET', '/login');
+export const loginWays = () => call<{ google: boolean; github: boolean; email: boolean }>('GET', '/login');
 /** 登录后回到正在看的课：# 后面的部分经不起跳转，换成参数带着。 */
 function back() {
   const open = /^#((?:c|read)-[a-z0-9-]+)$/.exec(location.hash)?.[1];
   return open ? `/?open=${open}` : '/';
 }
-export async function loginWithGithub() {
-  const { url } = await auth<{ url: string }>('/sign-in/social', { provider: 'github', callbackURL: back(), errorCallbackURL: back() });
+export async function loginWith(provider: 'google' | 'github') {
+  const { url } = await auth<{ url: string }>('/sign-in/social', { provider, callbackURL: back(), errorCallbackURL: back() });
   location.href = url;
 }
 export const sendLink = (email: string) => auth('/sign-in/magic-link', { email, callbackURL: back() });
