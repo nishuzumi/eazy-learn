@@ -228,6 +228,14 @@ export async function signOut() {
   location.href = '/';
 }
 
+/** 注销账号：服务器上的全部删掉，这个浏览器里存的也清空。 */
+export async function deleteAccount() {
+  await call('DELETE', '/account');
+  belongTo(null);
+  localStorage.clear();
+  location.href = '/';
+}
+
 /** 地址里的登录链接。看过就从地址栏拿掉，换成要打开的课。 */
 function takeLink() {
   const m = /^#login=([A-Za-z]+)(?:&open=((?:c|read)-[a-z0-9-]+))?$/.exec(location.hash);

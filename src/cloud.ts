@@ -94,6 +94,7 @@ export const attachFile = (_: File): Promise<Doc> => fixed();
 export const attachUrl = (_: string): Promise<Doc> => fixed();
 
 export const signOut = async (): Promise<void> => {};
+export const deleteAccount = async (): Promise<void> => {};
 export const login = () => {};
 
 const webOnly = async (): Promise<never> => { throw new Error('仅网站版支持分享码'); };

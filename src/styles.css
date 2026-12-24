@@ -84,7 +84,7 @@ pre { margin: 0; padding: 16px 18px; border-radius: 14px; background: #2b1d18; c
 .go small { color: var(--soft); }
 .side .del { position: absolute; right: 0; scale: .8; opacity: 0; }
 li:hover .del, .del:focus-visible { opacity: 1; }
-.sure { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 8px 12px; border-radius: 10px; background: var(--plum-bg); font-size: 14px; }
+.sure { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: var(--plum-bg); font-size: 14px; }
 .sure span { flex: 1 0 100%; }
 .side > .note, .side > .error { padding: 0 12px; }
 .side footer { margin-top: auto; padding-top: 12px; }
@@ -118,6 +118,7 @@ li:hover .del, .del:focus-visible { opacity: 1; }
 /* 空白起点 */
 .plugin { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 14px; } .plugin span { display: grid; gap: 2px; }
 .login, .login form { display: grid; gap: 14px; }
+.textlink { justify-self: start; font-size: 14px; font-weight: 700; color: var(--act); text-decoration: underline; text-underline-offset: 4px; }
 .code { font-size: 34px; font-weight: 900; letter-spacing: .06em; text-align: center; font-variant-numeric: tabular-nums; user-select: all; }
 .guest { display: grid; gap: 10px; padding: 0 12px 8px; }
 .center { height: 100%; display: grid; align-content: center; justify-items: center; gap: 24px; padding: 24px; }

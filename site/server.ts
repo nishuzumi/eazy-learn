@@ -14,7 +14,7 @@ const pool = new pg.Pool({ connectionString: config.database, max: 10, connectio
 // 空闲的连接被数据库断开时会报到这里；不接住，整个服务会退出
 pool.on('error', e => console.error('数据库连接断开', e.message));
 
-const { app, db, migrate } = createSite({
+const { app, db, migrate, sweep } = createSite({
   dialect: new PostgresDialect({ pool }),
   url: config.url,
   secret: config.secret,
@@ -26,6 +26,9 @@ const { app, db, migrate } = createSite({
   ...(config.mail && { sendLink: resend(config.mail.key, config.mail.from) }),
 });
 await migrate();
+const clean = () => void sweep().catch(e => console.error('过期记录没有清掉', e.message));
+clean();
+setInterval(clean, 60 * 60 * 1000).unref();
 pages(app);
 const server = serve({ fetch: app.fetch, port: config.port, hostname: '0.0.0.0' }, () => console.log(`轻松学网站版已启动：${config.url}`));
 

@@ -6,7 +6,7 @@ import { CLAUDE_MODELS, EFFORTS, effortsOf, ENGINES, PROTOCOLS, settingsProblem,
 import { PLUGINS } from '../shared/plugins.ts';
 import { install, uninstall, usePlugins } from './plugins.ts';
 import { ModelPicker } from './ModelPicker.tsx';
-import { backup, detectModels, getSettings, saveFile, saveSettings, signOut, testSettings } from './api.ts';
+import { backup, deleteAccount, detectModels, getSettings, saveFile, saveSettings, signOut, testSettings } from './api.ts';
 import { always, setAlways } from './motion.ts';
 import { Button } from './ui/button.tsx';
 import { Dialog } from './ui/dialog.tsx';
@@ -223,7 +223,7 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
           <Pane value="more" title={s.web ? '账号' : '数据'}>
             <div className="settings-body">
               {s.web
-                ? <div className="plugin"><span>{s.web.email}</span><Button type="button" variant="secondary" size="sm" disabled={!!busy} onClick={() => signOut().catch(e => setFailed(e.message))}>退出登录</Button></div>
+                ? <Account email={s.web.email} busy={!!busy} onError={setFailed} />
                 : <div className="plugin"><span><b>全部数据</b><small>包含课程、对话和学习进度</small></span><Button type="button" variant="secondary" size="sm" disabled={!!busy} onClick={() => backup().then(b => saveFile('轻松学备份.json', b), e => setFailed(e.message))}>导出</Button></div>}
               {failed && <p className="error" role="alert">{failed}</p>}
             </div>
@@ -231,6 +231,29 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
         )}
       </T.Root>
     </Dialog>
+  );
+}
+
+/** 网站版的账号。注销要再确认一次，删了找不回来。 */
+function Account({ email, busy, onError }: { email: string; busy: boolean; onError: (text: string) => void }) {
+  const [leaving, setLeaving] = useState(false);
+  const [working, setWorking] = useState(false);
+  const run = (job: () => Promise<void>) => { setWorking(true); onError(''); void job().catch(e => { onError(e.message); setWorking(false); }); };
+  const off = busy || working;
+  return (
+    <>
+      <div className="plugin"><span>{email}</span><Button type="button" variant="secondary" size="sm" disabled={off} onClick={() => run(signOut)}>退出登录</Button></div>
+      {leaving ? (
+        <div className="sure" role="group" aria-label="注销账号">
+          <span>账号、课程和学习进度将永久删除，无法恢复，分享码同时失效。</span>
+          <Button type="button" variant="destructive" size="sm" disabled={off} onClick={() => run(deleteAccount)}>{working ? '正在注销…' : '永久删除'}</Button>
+          <Button type="button" variant="outline" size="sm" autoFocus disabled={off} onClick={() => setLeaving(false)}>取消</Button>
+        </div>
+      ) : (
+        <div className="plugin"><span><b>注销账号</b><small>永久删除账号和全部数据</small></span><Button type="button" variant="secondary" size="sm" disabled={off} onClick={() => setLeaving(true)}>注销</Button></div>
+      )}
+      <a className="textlink" href="/privacy" target="_blank">隐私说明</a>
+    </>
   );
 }
 

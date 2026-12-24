@@ -18,7 +18,7 @@ import { generateWith, whyUnreachable } from '../src/model.ts';
 
 const links = new Map<string, string>();
 const url = 'http://localhost:8788';
-const { app, db, migrate } = createSite({
+const { app, db, migrate, sweep } = createSite({
   dialect: new PGliteDialect({ pglite: new PGlite() }), url, secret: 'x'.repeat(40),
   sendLink: async (email, link) => void links.set(email, link), admins: ['boss@test.dev'],
 });
@@ -354,6 +354,57 @@ test('网站：别的网页不能嵌入，只有运行代码的隔离页能嵌�
   pages(app);
   const frame = async (path: string) => (await app.request(path)).headers.get('x-frame-options');
   assert.deepEqual([await frame('/'), await frame('/python.html')], ['DENY', 'SAMEORIGIN']);
+});
+
+test('网站：注销账号会删光自己的数据，各处都退出，不碰别人的', async () => {
+  const [gone, other, stay] = [await login('bye@test.dev'), await login('bye@test.dev'), await login('goodbye@test.dev')];
+  const course = { ...sample, id: 'bye1' };
+  for (const who of [gone, stay]) {
+    await who('PUT', '/docs/courses/bye1', { data: { course } });
+    await who('PUT', '/docs/progress/mine', { data: { marks: {}, xp: 5, days: [] } });
+  }
+  const codeFor = async (who: typeof gone) => (await (await who('POST', '/share/bye1', {})).json()).code as string;
+  const [mine, theirs] = [await codeFor(gone), await codeFor(stay)];
+  for (const email of ['bye@test.dev', 'goodbye@test.dev']) await send('POST', '/auth/sign-in/magic-link', { email }, { 'x-forwarded-for': '10.3.0.1' });
+  const uid = (await sql<{ id: string }>`select id from "user" where email = 'bye@test.dev'`.execute(db)).rows[0].id;
+
+  assert.equal((await send('DELETE', '/account', {})).status, 401, '没登录');
+  assert.equal((await app.request(`${url}/api/account`, { method: 'DELETE' })).status, 415, '别的网站发不出来');
+  assert.equal((await gone('DELETE', '/account', {})).status, 200);
+
+  const left = async (id: string) => (await sql<{ n: number }>`select ((select count(*) from "user" where id = ${id}) + (select count(*) from docs where user_id = ${id})
+    + (select count(*) from shares where user_id = ${id}) + (select count(*) from session where "userId" = ${id}) + (select count(*) from account where "userId" = ${id}))::int as n`.execute(db)).rows[0].n;
+  assert.equal(await left(uid), 0);
+  assert.deepEqual([(await gone('GET', '/docs/courses')).status, (await other('GET', '/docs/courses')).status], [401, 401], '别的设备也退出');
+  assert.equal((await send('GET', `/shared/${mine}`)).status, 404);
+  assert.match((await open(tokenOf('bye@test.dev'), { 'x-forwarded-for': '10.3.0.2' })).headers.get('location')!, /error=/, '发出去的登录链接也作废');
+
+  assert.equal((await (await stay('GET', '/docs/courses')).json()).docs.length, 1);
+  assert.equal((await send('GET', `/shared/${theirs}`)).status, 200);
+  assert.equal((await open(tokenOf('goodbye@test.dev'), { 'x-forwarded-for': '10.3.0.3' })).headers.get('location'), `${url}/`, '邮箱相近的不受影响');
+  assert.deepEqual((await (await (await login('bye@test.dev'))('GET', '/docs/courses')).json()).docs, [], '再登录是全新的账号');
+});
+
+test('网站：过期的访问记录和登录状态会清掉，没过期的留着', async () => {
+  const [old, now] = [await login('old@test.dev'), await login('now@test.dev')];
+  await sql`update session set "expiresAt" = now() - interval '1 minute' where "userId" = (select id from "user" where email = 'old@test.dev')`.execute(db);
+  await sql`insert into "rateLimit" (id, key, count, "lastRequest") values ('t1', 'old-ip', 1, ${Date.now() - 25 * 3600_000}), ('t2', 'new-ip', 1, ${Date.now()})`.execute(db);
+  await sql`insert into misses (who, at, n) values ('old-ip', now() - interval '2 hours', 1), ('new-ip', now(), 1)`.execute(db);
+  await sweep();
+  assert.deepEqual((await sql<{ key: string }>`select key from "rateLimit" where id in ('t1', 't2')`.execute(db)).rows, [{ key: 'new-ip' }]);
+  assert.deepEqual((await sql<{ who: string }>`select who from misses where who in ('old-ip', 'new-ip')`.execute(db)).rows, [{ who: 'new-ip' }]);
+  assert.deepEqual((await sql`select id from session where "expiresAt" < now()`.execute(db)).rows, []);
+  assert.deepEqual([(await old('GET', '/docs/courses')).status, (await now('GET', '/docs/courses')).status], [401, 200]);
+});
+
+test('网站：隐私说明不登录、不运行脚本就能看', async () => {
+  const app = new Hono();
+  pages(app);
+  const res = await app.request('/privacy');
+  const text = await res.text();
+  assert.deepEqual([res.status, res.headers.get('x-frame-options')], [200, 'DENY']);
+  assert.match(res.headers.get('content-type')!, /text\/html/);
+  assert.ok(text.includes('隐私说明') && text.includes('注销账号') && !text.includes('<script'));
 });
 
 test('网站：只有管理员能安装插件，装了对所有人生效', async () => {

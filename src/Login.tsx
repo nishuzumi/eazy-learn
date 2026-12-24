@@ -58,6 +58,7 @@ function Login({ problem, token, onClose }: Props & { onClose: () => void }) {
         {ways?.github && <Button variant="secondary" disabled={busy} onClick={() => run(() => loginWith('github'))}>使用 GitHub 登录</Button>}
       </>}
       <p className="error" role="alert">{error}</p>
+      <a className="textlink" href="/privacy" target="_blank">隐私说明</a>
     </div>
     </Dialog>
   );

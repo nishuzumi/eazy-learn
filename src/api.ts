@@ -122,6 +122,7 @@ export { saveFile } from './save.ts';
 export const backup = () => call<unknown>('GET', '/backup').then(b => JSON.stringify(b));
 /** 本地版不用登录。 */
 export const signOut = async (): Promise<void> => {};
+export const deleteAccount = async (): Promise<void> => {};
 export const login = () => {};
 
 /** 分享码只有网站版有。 */

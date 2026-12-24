@@ -29,6 +29,10 @@ type Tables = {
   shares: { code: string; user_id: string; course_id: string; data: string };
   misses: { who: string; at: unknown; n: number };
   plugins: { id: string };
+  user: { id: string };
+  verification: { value: string; expiresAt: unknown };
+  session: { expiresAt: unknown };
+  rateLimit: { lastRequest: unknown };
 };
 
 const KINDS = ['courses', 'chats', 'levels', 'progress', 'joined'];
@@ -96,7 +100,15 @@ export function createSite({ dialect, url, secret, github, google, sendLink, ipH
     await sql`create table if not exists plugins (id text primary key)`.execute(db);
   }
 
-  const app = new Hono<{ Variables: { uid: string } }>();
+  /** 清掉过期的访问记录和登录状态，里面有访客的 IP。留多久写在隐私说明里。 */
+  async function sweep() {
+    await sql`delete from misses where at < now() - interval '1 hour'`.execute(db);
+    await db.deleteFrom('rateLimit').where('lastRequest', '<', Date.now() - 24 * 60 * 60 * 1000).execute();
+    await db.deleteFrom('verification').where('expiresAt', '<', sql`now()`).execute();
+    await db.deleteFrom('session').where('expiresAt', '<', sql`now()`).execute();
+  }
+
+  const app = new Hono<{ Variables: { uid: string; email: string } }>();
   app.on(['GET', 'POST'], '/api/auth/*', c => auth.handler(c.req.raw));
   /** 平台用它判断新版本能不能接流量。 */
   app.get('/api/health', async c => { await sql`select 1`.execute(db); return c.json({ ok: true }); });
@@ -142,14 +154,24 @@ export function createSite({ dialect, url, secret, github, google, sendLink, ipH
   });
 
   // 以下只碰登录者自己的数据：用户 id 只从登录状态里取，不看请求里写了什么
-  const mine: MiddlewareHandler<{ Variables: { uid: string } }> = async (c, next) => {
+  const mine: MiddlewareHandler<{ Variables: { uid: string; email: string } }> = async (c, next) => {
     if (c.req.method !== 'GET' && !c.req.header('content-type')?.startsWith('application/json')) return c.json({ error: '需要 JSON' }, 415);
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
     if (!session) return c.json({ error: '登录已过期，请重新登录' }, 401);
     c.set('uid', session.user.id);
+    c.set('email', session.user.email);
     c.header('cache-control', 'no-store');
     await next();
   };
+  /** 注销账号。课程、进度、分享码和各处的登录状态都随用户一起删（外键 on delete cascade）；还没用掉的登录链接也作废。 */
+  app.delete('/api/account', mine, async c => {
+    await db.transaction().execute(async tx => {
+      await tx.deleteFrom('verification').where(sql<boolean>`position(${`"email":${JSON.stringify(c.var.email)}`} in value) > 0`).execute();
+      await tx.deleteFrom('user').where('id', '=', c.var.uid).execute();
+    });
+    return c.json({ ok: true });
+  });
+
   app.use('/api/share/*', mine);
   app.use('/api/docs/*', mine, async (c, next) => {
     if (!KINDS.includes(c.req.path.split('/')[3])) return c.json({ error: '数据类型不存在' }, 404);
@@ -255,5 +277,5 @@ export function createSite({ dialect, url, secret, github, google, sendLink, ipH
 
   app.all('/api/*', c => c.json({ error: '接口不存在' }, 404));
   app.onError((e, c) => { console.error(e); return c.json({ error: '服务器错误，请稍后再试' }, 500); });
-  return { app, auth, db, migrate };
+  return { app, auth, db, migrate, sweep };
 }
