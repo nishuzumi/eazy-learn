@@ -1,3 +1,4 @@
+import { retry } from '../src/retry.ts';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -471,6 +472,16 @@ test('通关：三级全过才解锁下一关，跳过只放行，做过的成�
   assert.equal(step({ a: lv(9, 9, 9), b: lv(9, 9, 9), x: lv(9, 9, 9) }, 2), null);
   const both = merge(p({ a: { state: 'skipped' } }), p({ a: lv(70) }));
   assert.deepEqual([both.marks.c.a.pass, both.marks.c.a.levels], [true, [70]]);
+});
+
+test('读取失败会自动再试，读到就停；停下后不再试', async () => {
+  let calls = 0, fails = 0;
+  const got = await new Promise(done => retry(async () => { if (++calls < 4) throw new Error('还没启动'); return '好'; }, done, () => fails++, 1));
+  assert.deepEqual([got, calls, fails], ['好', 4, 3]);
+  let more = 0;
+  const stop = retry(async () => { more++; throw new Error('一直不通'); }, () => {}, () => stop(), 1);
+  await new Promise(r => setTimeout(r, 40));
+  assert.equal(more, 1);
 });
 
 test('等级名：初级、中级、高级，重考前面空一格', () => {

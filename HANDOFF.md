@@ -15,7 +15,7 @@
 本地版在 Linux 和 macOS（Node 24）上跑通过，Windows 还没试过。请先在用户的机器上走一遍：
 
 1. `node -v` 要 22 以上；`claude` 已登录。
-2. `npm install`，`npm test`（应为 73 个通过），`npm start`。
+2. `npm install`，`npm test`（应为 74 个通过），`npm start`。
 3. 浏览器自动打开后，新建一门课，出题，做完一关的第 1 级，确认能接着进第 2 级。
 4. 重启服务，确认课程和进度还在（`data/`）。
 

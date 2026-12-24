@@ -3,6 +3,7 @@ import type { Making } from '../shared/tutor.ts';
 import type { Found } from '../shared/detect.ts';
 import type { Endpoint, SettingsInput, SettingsView } from '../shared/settings.ts';
 import { connect, type Store } from './progress.ts';
+import { retry } from './retry.ts';
 import type { Again, Exam, Exercise, Step, Course, Listed, Session } from '../shared/course.ts';
 
 export type Status = { canCreate: boolean; canAsk: boolean; canPublish: boolean; planner?: string; /** 现在用谁来生成；没有就是不能在这里改。 */ engine?: string; /** 网站版没登录：只能看和学，不能生成，进度不保存。 */ guest?: boolean; /** 能用分享码。 */ codes?: boolean; /** 已安装的插件。 */ plugins?: string[]; /** 能安装和卸载插件：本地版是主人，网站版是管理员。 */ canInstall?: boolean };
@@ -65,13 +66,15 @@ export const detectModels = (q: Endpoint) => call<Found>('POST', '/settings/dete
 /** 用还没保存的设置真问一句。 */
 export const testSettings = (s: SettingsInput) => call<{ ms: number }>('POST', '/settings/test', s);
 
-/** 先接上存在本机文件里的进度再显示。读不到就只用浏览器里的，也不往回写，免得盖掉文件。 */
+/** 先接上存在本机文件里的进度再显示。读不到就先用浏览器里的，不往回写，免得盖掉文件；后台接着读，读到了再合并。 */
 export function boot(start: () => void) {
-  void syncProgress().finally(start);
+  let shown = false;
+  const show = () => { if (!shown) { shown = true; start(); } };
+  retry(() => call<{ progress: Partial<Store> | null }>('GET', '/progress'), r => { syncProgress(r.progress); show(); }, show);
 }
 
-async function syncProgress() {
-  const saved = await call<{ progress: Partial<Store> | null }>('GET', '/progress').then(r => r.progress, () => null);
+/** 没有就是别人的电脑连过来看，进度只留在他的浏览器里。 */
+function syncProgress(saved: Partial<Store> | null) {
   if (saved) {
     // 一次只写一份，写的时候又有变化就再写最新的。
     let next: Store | null = null;

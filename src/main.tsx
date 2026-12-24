@@ -9,6 +9,7 @@ import { boot, getStatus, importCourse, listCourses, listExamples, login, openEx
 import { Composer } from './Chat.tsx';
 import { Fruit } from './Fruit.tsx';
 import { counts, due, setNeed, useProgress } from './progress.ts';
+import { retry } from './retry.ts';
 import { Courses } from './Outline.tsx';
 import { applyPlugins, CourseId } from './plugins.ts';
 import { SettingsDialog } from './Settings.tsx';
@@ -41,14 +42,15 @@ function App() {
   const [removing, setRemoving] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
 
-  const reload = useCallback(() => listCourses().then(c => { setCourses(c); setError(''); }, e => setError(e.message)), []);
-  const readStatus = () => getStatus().then(s => { setNeed(s.canAsk ? LEVELS.length : 1); applyPlugins(s); setStatus(s); }, () => {});
+  const showCourses = (c: Listed[]) => { setCourses(c); setError(''); };
+  const showStatus = (s: Status) => { setNeed(s.canAsk ? LEVELS.length : 1); applyPlugins(s); setStatus(s); };
+  const reload = useCallback(() => listCourses().then(showCourses, e => setError(e.message)), []);
+  const readStatus = () => getStatus().then(showStatus, () => {});
   useEffect(() => {
-    void reload();
-    void readStatus();
+    const stop = [retry(listCourses, showCourses, e => setError(e.message)), retry(getStatus, showStatus)];
     const on = () => { setRoute(fromHash()); setMenu(false); void reload(); };
     addEventListener('hashchange', on);
-    return () => removeEventListener('hashchange', on);
+    return () => { removeEventListener('hashchange', on); stop.forEach(f => f()); };
   }, []);
 
   const owner = status?.canCreate ?? true;
