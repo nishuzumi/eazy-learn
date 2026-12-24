@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { readJson } from '../shared/json.ts';
 import { forRole, type Effort, type Role } from '../shared/settings.ts';
 import { mendTex } from '../src/math.ts';
+import type { Picture } from '../shared/source.ts';
 import { explain, setup } from './engines.ts';
 import { createLocalSession } from './local-session.ts';
 import { loadSettings, type Saved } from './settings.ts';
@@ -18,6 +19,8 @@ type Request<T> = {
   instructions: string;
   prompt: string;
   role?: Role;
+  /** 随提示词一起给模型看的图。直接放在消息里，不用给它读文件的工具。 */
+  images?: Picture[];
   onText?: (soFar: string) => void;
 };
 
@@ -43,9 +46,10 @@ export async function generateWith<T>(saved: Saved, o: Request<T>): Promise<T> {
   try {
     const session = await agent.createSession({ sandboxId: 'local' });
     // 不是每个 harness 都支持结构化输出，所以统一把格式写进提示，回来再校验。
+    const prompt = `${o.prompt}\n\n---\n只回复一个 JSON 对象，不要任何其他文字。它必须符合这个 JSON Schema：\n${JSON.stringify(z.toJSONSchema(o.schema))}`;
     const result = await agent.stream({
       session,
-      prompt: `${o.prompt}\n\n---\n只回复一个 JSON 对象，不要任何其他文字。它必须符合这个 JSON Schema：\n${JSON.stringify(z.toJSONSchema(o.schema))}`,
+      prompt: o.images?.length ? [{ role: 'user', content: [...o.images.map(i => ({ type: 'image' as const, image: i.data, mediaType: i.mediaType })), { type: 'text', text: prompt }] }] : prompt,
       abortSignal: AbortSignal.timeout(timeout(effort)),
     });
     // 真正的失败原因只出现在流里。

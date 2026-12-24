@@ -1,11 +1,13 @@
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { Course, type Message, type MoreLevels } from '../shared/course.ts';
+import type { Source } from '../shared/source.ts';
 
 const DATA = resolve(process.env.DATA_DIR ?? 'data');
 const DIR = join(DATA, 'courses');
 const CHATS = join(DATA, 'chats');
 const LEVELS = join(DATA, 'levels');
+const SOURCES = join(DATA, 'sources');
 const EXAMPLES = resolve('examples');
 const file = (id: string) => join(DIR, `${id}.json`);
 
@@ -47,7 +49,19 @@ export async function remove(id: string) {
   await rm(file(id), { force: true });
   await rm(join(CHATS, `${id}.json`), { force: true });
   await rm(join(LEVELS, id), { recursive: true, force: true });
+  await rm(join(SOURCES, `${id}.json`), { force: true });
 }
+
+/** 建课用的资料，和课程分开存：不随课程分享和导出。 */
+export async function loadSource(id: string): Promise<Source | null> {
+  try {
+    return JSON.parse(await readFile(join(SOURCES, `${id}.json`), 'utf8'));
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw e;
+  }
+}
+export const saveSource = (id: string, source: Source) => writeJson(join(SOURCES, `${id}.json`), source);
 
 const levelFile = (id: string, concept: string) => join(LEVELS, id, `${encodeURIComponent(concept).replaceAll('.', '%2E')}.json`);
 export async function loadLevels(id: string, concept: string): Promise<MoreLevels | null> {

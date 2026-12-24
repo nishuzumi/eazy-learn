@@ -48,7 +48,7 @@ function custom({ custom: c, models, efforts, apiKey }: Saved): Setup {
           // 第三方的 Anthropic 接口有的认 x-api-key，有的认 Bearer，两个都给
           ...(anthropic && apiKey && new URL(baseUrl).hostname !== 'api.anthropic.com' && { headers: { Authorization: `Bearer ${apiKey}` } }),
           models: [{
-            id: models.custom, name: models.custom, reasoning: thinks, input: ['text'],
+            id: models.custom, name: models.custom, reasoning: thinks, input: ['text', 'image'],
             cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, contextWindow: 128_000,
             // 思考也算在输出长度里
             maxTokens: thinks ? 32_000 : 16_000,

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { allConcepts, EXAM_MAX, levelName, LEVELS, PASS, REVIEW_MAX, type Concept, type Message, type Course, type Session, type Again } from '../shared/course.ts';
+import { toProbe } from '../shared/prior.ts';
+import { cited } from '../shared/source.ts';
 import { pending, type Plugin } from '../shared/plugins.ts';
 import { build, choosePlugins, getSession, importCourse, login, say, type Status } from './api.ts';
 import { Canvas } from './Canvas.tsx';
@@ -8,6 +10,7 @@ import { moduleDeps } from './layout.ts';
 import { Levels } from './Levels.tsx';
 import { Placement, Play } from './Lesson.tsx';
 import { Trail } from './Outline.tsx';
+import { Probe } from './Probe.tsx';
 import { canInstall, install, installed } from './plugins.ts';
 import { available } from './python/kernel.ts';
 import { Rich } from './Rich.tsx';
@@ -17,7 +20,7 @@ import { Score } from './Score.tsx';
 import { Share } from './Share.tsx';
 import { Button } from './ui/button.tsx';
 import { Dialog } from './ui/dialog.tsx';
-import { Card } from './ui/surface.tsx';
+import { Badge, Card } from './ui/surface.tsx';
 import { Tabs, TabsList, TabsTrigger } from './ui/tabs.tsx';
 
 /** 够宽时对话和地图并排，不需要「对话」标签。跟 styles.css 里的 1080px 是同一个断点。 */
@@ -42,6 +45,8 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
   const wide = useSyncExternalStore(onWide, () => WIDE.matches);
   const [filled, setFilled] = useState(0); // 点了快捷要求，输入框要换上新的草稿
   const [sharing, setSharing] = useState(false);
+  const [probing, setProbing] = useState<'ask' | 'on' | null>(null); // 前置摸底：先问，再测
+  const [plain, setPlain] = useState(false); // 选了从头学，不再提摸底
   const [asking, setAsking] = useState<{ plugins: Plugin[]; then: () => void } | null>(null); // 课程建议的插件装不装
 
   const refresh = useCallback(() => getSession(id).then(s => { setSession(s); setError(''); }, e => setError(e.message)), [id]);
@@ -103,6 +108,14 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
   if (exam?.review) return <Placement key={exam.n} course={course} ids={exam.ids} proven={[]} review={exam.review} onExit={() => { setExam(null); void refresh(); }} onAgain={stale.length ? review : undefined} />;
   if (exam) return <Placement key={exam.n} course={course} ids={exam.ids} proven={exam.proven} onExit={() => { setExam(null); void refresh(); }} onAgain={ids => setExam({ ids, proven: [], n: exam.n + 1 })} />;
 
+  // 还没学也没放行的前置，难的在前
+  const priors = canAsk ? toProbe(course, c => !levelAt(c.id) && ['open', 'far'].includes(fruitState(progress, course, c))) : [];
+  const act = (job: Promise<unknown>) => job.then(refresh, e => setError(e.message));
+  // 已经放行的先不出题，点开时再出
+  const make = () => void prepare(() => void act(build(id, allConcepts(course).filter(c => !c.lesson && fruitState(progress, course, c) === 'skipped').map(c => c.id))));
+  const drafted = owner && phase === 'draft';
+  if (probing === 'on') return <Probe course={course} ids={priors} next={drafted ? '生成题目' : '继续'} onExit={() => { setProbing(null); void refresh(); }} onDone={() => { setProbing(null); setPlain(true); if (drafted) make(); }} />;
+
   // 想跳的关里，第 1 级都没过的要先测；学过一些的已经证明过了，不用再测
   const onSkip = (ids: string[]) => {
     const left = ids.filter(cid => ['open', 'far'].includes(fruitState(progress, course, allConcepts(course).find(c => c.id === cid)!)));
@@ -120,13 +133,12 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
   // 大纲确认之前是在商量课程，之后就是助教
   const tutor = grown && phase !== 'draft';
   const nameOf = (cid: string) => allConcepts(course).find(c => c.id === cid)?.name;
-  const act = (job: Promise<unknown>) => job.then(refresh, e => setError(e.message));
 
   return (
     <div className={`study ${grown ? `split show-${owner && talking ? 'chat' : 'work'}` : ''}`}>
       {grown && (
         <header className="bar-top">
-          <div><h1>{course.title}</h1><p>{course.master ? '母本。' : course.from ? `改编自「${course.from}」。` : ''}{course.subtitle}</p></div>
+          <div><h1>{course.title}</h1><p>{course.master ? '母本。' : course.from ? `改编自「${course.from}」。` : ''}{course.source && `资料：${course.source.map(s => s.name).join('、')}。`}{course.subtitle}</p></div>
           <Score course={course} />
           <Tabs className="tabs" value={talking && owner && !wide ? 'chat' : view} onValueChange={v => { setTalking(v === 'chat'); if (v !== 'chat') onView(v as View); }}>
             <TabsList>
@@ -162,10 +174,11 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
               : thinking && phase === 'draft' ? <span>{thinking}…</span>
               : phase === 'draft' && !owner ? <><span>{status?.canCreate ? '本课程仅分享大纲，保存为副本后可生成题目。' : status?.guest ? '本课程仅分享大纲，登录后可生成题目。' : '本课程仅分享大纲。'}</span>
                   {status?.canCreate ? <Button onClick={copy}>保存为副本</Button> : status?.guest && <Button onClick={() => login()}>登录</Button>}</>
-              : phase === 'draft' ? <><span>{course.outlineBy === 'deeptutor' ? '大纲由 DeepTutor 生成。' : ''}请确认课程结构，可在对话中调整。</span>{owner && <Button onClick={() => void prepare(() => void act(build(id)))}>确认并生成题目</Button>}</>
+              : phase === 'draft' ? <><span>{course.outlineBy === 'deeptutor' ? '大纲由 DeepTutor 生成。' : ''}请确认课程结构，可在对话中调整。</span>{owner && <Button onClick={() => (priors.length && !plain ? setProbing('ask') : make())}>确认并生成题目</Button>}</>
               : selected ? null // 关卡或详情展开着，别挡住它的按钮
+              : priors.length > 0 && !plain && !n.levels && !n.skipped ? <><span>{priors.length} 个前置知识点可先摸底</span><div className="acts"><Button variant="ghost" onClick={() => setPlain(true)}>从头学习</Button><Button onClick={() => setProbing('on')}>开始摸底</Button></div></>
               : phase === 'lessons' ? <span>{course.build.message}，可先开始学习</span>
-              : phase === 'error' || phase === 'paused' ? <><span>{course.build.message}</span>{owner && <Button onClick={() => void prepare(() => void act(build(id)))}>继续生成</Button>}</>
+              : phase === 'error' || phase === 'paused' ? <><span>{course.build.message}</span>{owner && <Button onClick={make}>继续生成</Button>}</>
               : stale.length && !later ? <><span>{stale.length} 个知识点待复习</span><div className="acts"><Button variant="ghost" onClick={() => setLater(true)}>稍后</Button><Button onClick={review}>开始复习</Button></div></>
               : view === 'read' || !next || !(next.concept.lesson || canMake) ? null
               : <Button onClick={() => start(next.concept.id, next.level)}>{againOf(progress, course.id, next.concept.id, next.level) ? '重考' : n.levels ? '继续学习' : '开始学习'}：{next.concept.name}</Button>}
@@ -185,6 +198,13 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
           {skipping.filter(cid => !levelAt(cid)).length > EXAM_MAX && <p className="note">每次最多测试 {EXAM_MAX} 关，本次测试前 {EXAM_MAX} 关。</p>}
           <Button autoFocus onClick={() => { setExam({ ids: toTest, proven: skipping.filter(levelAt), n: 0 }); setSkipping(null); }}>开始测试</Button>
           <Button variant="secondary" onClick={() => { skip(course.id, skipping); setSkipping(null); }}>直接跳过，不获得等级</Button>
+        </Dialog>
+      )}
+      {probing === 'ask' && (
+        <Dialog title="前置摸底" onClose={() => setProbing(null)}>
+          <p>本课程包含 {priors.length} 个前置知识点。摸底后，已掌握的自动跳过，其余保留。</p>
+          <Button autoFocus onClick={() => setProbing('on')}>开始摸底</Button>
+          <Button variant="secondary" onClick={() => { setProbing(null); setPlain(true); make(); }}>从头学习</Button>
         </Dialog>
       )}
       {asking && (
@@ -215,7 +235,9 @@ function ConceptDetail({ course, concept: c, chat, canMore, canMake, onSelect, o
     <>
       <p className={`state ${state}`}>{level ? `${levelName(level)}。评级 ${gradeOf(mark!.accuracy)}` : STATE[state]}</p>
       <h2>{c.name}</h2>
+      {c.prior && <Badge variant="secondary">前置知识点</Badge>}
       <p><Rich text={c.summary} /></p>
+      {c.refs && <p className="note">出处：{cited(c.refs)}</p>}
       {blocker && <p className="lockd"><Lock />通关「{blocker.name}」后解锁</p>}
       <Levels course={course.id} concept={c} canMore={canMore} canMake={canMake} locked={!!blocker} onStart={onStart} />
       <div className="acts">

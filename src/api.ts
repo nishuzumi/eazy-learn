@@ -1,12 +1,13 @@
 import type { Ask, Coached, Hurdle } from '../shared/coach.ts';
 import type { Making } from '../shared/tutor.ts';
+import { docsProblem, type Doc, type Fetched } from '../shared/source.ts';
 import type { Found } from '../shared/detect.ts';
 import type { Endpoint, SettingsInput, SettingsView } from '../shared/settings.ts';
 import { connect, type Store } from './progress.ts';
 import { retry } from './retry.ts';
 import type { Again, Exam, Exercise, Step, Course, Listed, Session } from '../shared/course.ts';
 
-export type Status = { canCreate: boolean; canAsk: boolean; canPublish: boolean; planner?: string; /** 现在用谁来生成；没有就是不能在这里改。 */ engine?: string; /** 网站版没登录：只能看和学，不能生成，进度不保存。 */ guest?: boolean; /** 能用分享码。 */ codes?: boolean; /** 已安装的插件。 */ plugins?: string[]; /** 能安装和卸载插件：本地版是主人，网站版是管理员。 */ canInstall?: boolean };
+export type Status = { canCreate: boolean; canAsk: boolean; canPublish: boolean; planner?: string; /** 现在用谁来生成；没有就是不能在这里改。 */ engine?: string; /** 网站版没登录：只能看和学，不能生成，进度不保存。 */ guest?: boolean; /** 能用分享码。 */ codes?: boolean; /** 已安装的插件。 */ plugins?: string[]; /** 能安装和卸载插件：本地版是主人，网站版是管理员。 */ canInstall?: boolean; /** 建课时能附资料，只有本地版支持。 */ canAttach?: boolean };
 /** 我的课有没有分享码；stale 表示分享之后课程又改过。 */
 export type ShareState = { code: string | null; stale: boolean };
 export type Example = Pick<Course, 'id' | 'title' | 'audience'>;
@@ -29,9 +30,29 @@ export const getStatus = () => call<Status>('GET', '/status');
 export const listCourses = () => call<Listed[]>('GET', '/courses');
 export const listExamples = () => call<Example[]>('GET', '/examples');
 export const getSession = (id: string) => call<Session>('GET', `/courses/${id}`);
-export const startSession = (text: string) => call<Ref>('POST', '/courses', { text });
+export const startSession = (text: string, docs: Doc[] = []) => call<Ref>('POST', '/courses', { text, ...(docs.length && { docs }) });
+/** 读一个 PDF 或图片，内容留在浏览器里，建课时一起发。 */
+export async function attachFile(file: File): Promise<Doc> {
+  const { readImage, readPdf } = await import('./pdf.ts');
+  if (file.size > 100 * 1024 * 1024) throw new Error('文件最大 100 MB');
+  const pdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+  return checked(await (pdf ? readPdf(new Uint8Array(await file.arrayBuffer()), file.name) : readImage(file, file.name)));
+}
+/** 由本机服务去抓网页；是 PDF 就拿回来在这里读。 */
+export async function attachUrl(url: string): Promise<Doc> {
+  const got = await call<Fetched>('POST', '/fetch', { url });
+  if ('doc' in got) return checked(got.doc);
+  const { readPdf } = await import('./pdf.ts');
+  return checked(await readPdf(Uint8Array.from(atob(got.pdf), x => x.charCodeAt(0)), got.name, got.url));
+}
+const checked = (doc: Doc) => {
+  const problem = docsProblem([doc]);
+  if (problem) throw new Error(problem);
+  return doc;
+};
 export const say = (id: string, text: string, focus?: string) => call<Ref>('POST', `/courses/${id}/chat`, { text, focus });
-export const build = (id: string) => call<Ref>('POST', `/courses/${id}/build`);
+/** skip 是已经放行的知识点，先不出题。 */
+export const build = (id: string, skip: string[] = []) => call<Ref>('POST', `/courses/${id}/build`, { skip });
 /** 记下这门课用不用建议的插件。 */
 export const choosePlugins = (id: string, picks: Record<string, boolean>) => call<Ref>('POST', `/courses/${id}/plugins`, picks);
 /** 取第 n 级的题；第 2、3 级没出过的话现出。带上 again 就是重考，取换过的那套。renew：还没开始做，学习者又提过难点的话换一套。 */

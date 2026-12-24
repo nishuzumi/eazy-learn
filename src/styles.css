@@ -137,6 +137,15 @@ li:hover .del, .del:focus-visible { opacity: 1; }
 .send { position: absolute; right: 10px; bottom: 14px; }
 .focus { background: var(--field); border-radius: 8px; padding: 3px 10px; margin-bottom: 8px; font-size: 14px; font-weight: 700; }
 .focus span { margin-left: 8px; color: var(--soft); }
+/* 附上的资料 */
+.docs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 -42px 10px 0; padding: 0; list-style: none; }
+.docs li { display: flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px 6px 6px 10px; border-radius: 10px; background: var(--field); font-size: 14px; font-weight: 700; }
+.docs li svg { flex: none; width: 16px; height: 16px; } .docs span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .docs small { flex: none; color: var(--soft); }
+.docs button { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; color: var(--soft); } .docs button:hover { background: var(--line); }
+.docs .reading { padding-right: 10px; color: var(--soft); }
+.docs .picture { position: relative; padding: 0; } .docs img { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; } .docs .picture button { position: absolute; top: 4px; right: 4px; background: var(--paper); }
+.attach { display: flex; align-items: center; gap: 8px; min-height: 40px; margin: 6px 0 -6px -10px; }
+.start.over .composer { border-color: var(--act); border-style: dashed; }
 .study { height: 100%; }
 .chat { height: 100%; min-height: 0; display: flex; flex-direction: column; padding: 16px; width: 100%; max-width: 740px; margin-inline: auto; }
 .messages { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 16px; padding-bottom: 16px; }

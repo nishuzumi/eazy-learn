@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { StopError } from '../shared/tutor.ts';
+import type { Doc } from '../shared/source.ts';
 import type { Found } from '../shared/detect.ts';
 import type { Endpoint, SettingsInput, SettingsView } from '../shared/settings.ts';
 import type { ShareState, Status } from './api.ts';
@@ -87,6 +88,10 @@ export const getSettings = (): Promise<SettingsView> => fixed();
 export const saveSettings = (_: SettingsInput): Promise<SettingsView> => fixed();
 export const detectModels = (_: Endpoint): Promise<Found> => fixed();
 export const testSettings = (_: SettingsInput): Promise<{ ms: number }> => fixed();
+
+/** 附资料只有本地版支持；status 里没有 canAttach，界面也不显示入口。 */
+export const attachFile = (_: File): Promise<Doc> => fixed();
+export const attachUrl = (_: string): Promise<Doc> => fixed();
 
 export const signOut = async (): Promise<void> => {};
 export const login = () => {};

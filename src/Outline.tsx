@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { allConcepts, codeBefore, levelName, readable, type Concept, type Course, type Exercise, type Listed, type Module } from '../shared/course.ts';
+import { cited } from '../shared/source.ts';
 import { Fruit } from './Fruit.tsx';
 import { Levels, Stop } from './Levels.tsx';
 import { counts, courseGrade, fruitState, gradeOf, levelsOf, nextConcept, unskip, useProgress } from './progress.ts';
@@ -128,7 +129,9 @@ function Station({ course, concept: c, canMore, canMake, ahead, onGo, onStart, o
   const needs = allConcepts(course).filter(x => c.prereqs.includes(x.id));
   return (
     <Card className="station">
+      {c.prior && <Badge variant="secondary">前置知识点</Badge>}
       <p><Rich text={c.summary} /></p>
+      {c.refs && <p className="note">出处：{cited(c.refs)}</p>}
       {needs.length > 0 && <p className="note">前置知识：{needs.map(x => x.name).join('、')}</p>}
       {ahead.length > 0 && <p className="lockd"><Lock />通关「{ahead[0].name}」后解锁</p>}
       <Levels course={course.id} concept={c} canMore={canMore} canMake={canMake} locked={state === 'far'} onStart={onStart} />

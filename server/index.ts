@@ -4,10 +4,13 @@ import { getConnInfo } from '@hono/node-server/conninfo';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono, type Context } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import { allConcepts, EXAM_MAX, type Course, type Session } from '../shared/course.ts';
 import { Ask, coach, Hurdle, toMessages } from '../shared/coach.ts';
 import { createTutor, importCopy, importNote, newCourse } from '../shared/tutor.ts';
+import { Doc, docsProblem, originsOf, toSource } from '../shared/source.ts';
+import { fetchPage } from './web.ts';
 import { detect, tidyUrl } from '../shared/detect.ts';
 import { Endpoint, oneEach, ENGINES, SettingsInput, settingsProblem, urlProblem } from '../shared/settings.ts';
 import { generateObject, generateWith } from './agent.ts';
@@ -15,9 +18,9 @@ import { keyFor, loadSettings, saveSettings, viewSettings, withKey } from './set
 import { installedPlugins, setPlugin } from './plugins.ts';
 import { PLUGINS } from '../shared/plugins.ts';
 import { deeptutorConfigured, draftOutline } from './deeptutor.ts';
-import { allLevels, appendChat, list, listExamples, load, loadChat, loadLevels, loadProgress, remove, save, saveLevels, saveProgress } from './store.ts';
+import { allLevels, appendChat, list, listExamples, load, loadChat, loadLevels, loadProgress, loadSource, remove, save, saveLevels, saveProgress, saveSource } from './store.ts';
 
-const { thinking, isBuilding, startTurn, startBuild, choosePlugins, view, level, exam, levelProgress, adjust, lead, adapt, forOthers } = createTutor({
+const { originalOf, thinking, isBuilding, startTurn, startBuild, choosePlugins, view, level, exam, levelProgress, adjust, lead, adapt, forOthers } = createTutor({
   generate: generateObject,
   load,
   save,
@@ -25,6 +28,8 @@ const { thinking, isBuilding, startTurn, startBuild, choosePlugins, view, level,
   appendChat,
   loadLevels,
   saveLevels,
+  loadSource,
+  saveSource,
   draftOutline: deeptutorConfigured ? draftOutline : undefined,
   installedPlugins,
   concurrency: Number(process.env.BUILD_CONCURRENCY ?? 3),
@@ -65,16 +70,18 @@ const MISSING = { error: '课程不存在' };
 
 app.get('/api/status', async c => {
   const engine = await loadSettings().then(s => (s.engine === 'custom' ? s.models.custom : ENGINES[s.engine].name), () => '设置无效');
-  return c.json({ canCreate: isOwner(c), canAsk: isOwner(c), canPublish: false, planner: deeptutorConfigured ? 'DeepTutor' : engine, plugins: await installedPlugins(), canInstall: isOwner(c), ...(isOwner(c) && { engine }) });
+  return c.json({ canCreate: isOwner(c), canAsk: isOwner(c), canPublish: false, planner: deeptutorConfigured ? 'DeepTutor' : engine, plugins: await installedPlugins(), canInstall: isOwner(c), canAttach: isOwner(c) && isLocalhost(c), ...(isOwner(c) && { engine }) });
 });
+
+/** 地址栏也是本机：挡住别的网站把域名指到 127.0.0.1 来冒充主人。 */
+const isLocalhost = (c: Context) => ['localhost', '127.0.0.1', '[::1]'].includes((c.req.header('host') ?? '').replace(/:\d+$/, ''));
 
 /**
  * 设置里能填要执行的命令，所以比别的接口更严：除了来自本机，地址栏也必须是本机。
  * 否则别的网站可以把自己的域名指到 127.0.0.1，冒充主人改命令。
  */
 app.use('/api/settings/*', async (c, next) => {
-  const host = (c.req.header('host') ?? '').replace(/:\d+$/, '');
-  if (!isOwner(c) || !['localhost', '127.0.0.1', '[::1]'].includes(host)) return c.json({ error: '仅支持通过 localhost 修改设置' }, 403);
+  if (!isOwner(c) || !isLocalhost(c)) return c.json({ error: '仅支持通过 localhost 修改设置' }, 403);
   await next();
 });
 /** 安装或卸载插件，对打开这个页面的所有人生效。 */
@@ -165,10 +172,32 @@ app.get('/api/courses/:id', async c => {
 
 const Say = z.object({ text: z.string().trim().min(1).max(4000), focus: z.string().max(80).optional() });
 
-app.post('/api/courses', async c => {
-  const said = Say.safeParse(await c.req.json().catch(() => null));
+/** 抓学习者给的网址。会替他访问外面的网站，所以和设置一样严。 */
+app.post('/api/fetch', async c => {
+  if (!isLocalhost(c)) return c.json({ error: '仅支持通过 localhost 添加网址' }, 403);
+  const q = z.object({ url: z.string().trim().min(1).max(2000) }).safeParse(await c.req.json().catch(() => null));
+  if (!q.success) return c.json({ error: '网址格式不正确' }, 400);
+  try {
+    return c.json(await fetchPage(q.data.url));
+  } catch (e) {
+    return c.json({ error: e instanceof Error ? e.message : String(e) }, 502);
+  }
+});
+/** 浏览器读 PDF 要用的字体编码表和解码器。 */
+app.use('/api/pdfjs/*', serveStatic({ root: './node_modules/pdfjs-dist', rewriteRequestPath: p => p.replace('/api/pdfjs', '') }));
+
+const tooBig = bodyLimit({ maxSize: 64 * 1024 * 1024, onError: c => c.json({ error: '资料过大，请拆分后添加' }, 413) });
+app.post('/api/courses', tooBig, async c => {
+  const said = Say.extend({ docs: z.array(Doc).default([]) }).safeParse(await c.req.json().catch(() => null));
   if (!said.success) return c.json({ error: '请输入内容，最多 4000 字' }, 400);
+  const { docs } = said.data;
+  const problem = docs.length ? docsProblem(docs) : null;
+  if (problem) return c.json({ error: problem }, 400);
   const course = newCourse(said.data.text);
+  if (docs.length) {
+    course.source = originsOf(docs);
+    await saveSource(course.id, toSource(docs));
+  }
   await save(course);
   startTurn(course.id, { role: 'user', text: said.data.text });
   return c.json({ id: course.id }, 201);
@@ -223,7 +252,7 @@ app.post('/api/courses/:id/ask', async c => {
   try {
     const { concept, level: n, again, visit } = q.data;
     const steps = n > 1 || again ? await level(course, concept, n, again ? { n: again, missed: [] } : undefined) : undefined;
-    const answer = await coach(generateObject, course, q.data, steps, await loadChat(course.id));
+    const answer = await coach(generateObject, course, q.data, steps, await loadChat(course.id), await originalOf(course, allConcepts(course).filter(k => k.id === concept)));
     // 等回复的时候课程可能已经删了，别再留下一份对话
     const saved = !!visit && !!(await load(course.id)) && await appendChat(course.id, ...toMessages(course, q.data, answer.reply, steps)).then(() => true, e => { console.error('对话没有存上:', e); return false; });
     return c.json({ ...answer, saved });
@@ -284,7 +313,8 @@ app.post('/api/courses/:id/build', async c => {
   if (!course) return c.json(MISSING, 404);
   if (!course.modules.length) return c.json({ error: '知识图未生成' }, 409);
   if (thinking(course.id)) return c.json({ error: '知识图修改中，请稍后再试' }, 409);
-  if (allConcepts(course).some(k => !k.lesson)) await startBuild(course);
+  const skip = z.object({ skip: z.array(z.string().max(80)).max(200).optional() }).safeParse(await c.req.json().catch(() => null));
+  if (allConcepts(course).some(k => !k.lesson)) await startBuild(course, skip.data?.skip);
   return c.json({ id: course.id });
 });
 

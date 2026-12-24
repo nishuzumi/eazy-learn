@@ -69,13 +69,13 @@ export function toMessages(course: Course, q: Ask, reply: string, steps?: Step[]
 }
 
 /** past 是这门课存着的对话，从里面找他以前在这个知识点上问过什么。 */
-export async function coach(generate: Host['generate'], course: Course, q: Ask, steps?: Step[], past: Message[] = []): Promise<Coached> {
+export async function coach(generate: Host['generate'], course: Course, q: Ask, steps?: Step[], past: Message[] = [], /** 这一节依据的资料原文。 */ original = ''): Promise<Coached> {
   const concept = allConcepts(course).find(c => c.id === q.concept);
   // steps 是第 2、3 级或重考的题；第 1 级就在课程里
   const step = q.lead ?? (steps ?? concept?.lesson)?.[q.step];
   if (!concept || !step) throw new Error('这一步找不到了，退出本节再进来试试');
   const holding = step.kind !== 'card' && q.state === 'open';
-  const cards = (steps ? concept.lesson! : concept.lesson!.slice(0, q.step + 1)).flatMap(s => (s.kind === 'card' ? [`${s.title}：${s.body}`] : []));
+  const cards = (steps ? concept.lesson ?? [] : concept.lesson!.slice(0, q.step + 1)).flatMap(s => (s.kind === 'card' ? [`${s.title}：${s.body}`] : []));
 
   let now: string;
   if (step.kind === 'card') now = `他正在读讲解「${step.title}」：\n${step.body}${step.figure ? `\n配图（SVG）：${step.figure}` : ''}${step.code ? `\n${step.code}` : ''}${step.analogy ? `\n比方：${step.analogy}` : ''}`;
@@ -98,7 +98,7 @@ export async function coach(generate: Host['generate'], course: Course, q: Ask, 
 术语：${concept.keywords.map(k => `${k.term}：${k.def}`).join('；')}
 已讲过：\n${cards.join('\n')}${before.length ? `\n他以前在这个知识点上问过：${before.map(m => m.text.slice(0, 200)).join(' / ')}` : ''}
 
-${now}
+${original && `${original}\n\n`}${now}
 
 对话：\n${q.chat.slice(-12).map(m => `${m.role === 'user' ? '学习者' : '你'}：${m.text}`).join('\n')}
 

@@ -1,4 +1,5 @@
 /** 网站版：和 api.ts 导出同样的函数。不登录能学现成的课；登录后数据存在网站的数据库，出题由浏览器直接连用户自己的模型。 */
+import type { Doc as Material } from '../shared/source.ts';
 import { isBackup } from '../shared/backup.ts';
 import { detect, tidyUrl, type Found } from '../shared/detect.ts';
 import { EFFORT_DEFAULTS, ENGINES, oneEach, REVIEW_EFFORT_DEFAULTS, settingsProblem, urlProblem, type Endpoint, type SettingsInput, type SettingsView, NO_MODELS } from '../shared/settings.ts';
@@ -162,6 +163,11 @@ export async function getStatus(): Promise<Status> {
   return core.getStatus();
 }
 export const { listCourses, listExamples, getSession, startSession, say, ask, getLead, adjust, getLevel, getExam, getMaking, choosePlugins, build, openExample, exportCourse, adapt, publish, openCode } = core;
+
+/** 附资料只有本地版支持；status 里没有 canAttach，界面也不显示入口。 */
+const localOnly = async (): Promise<never> => { throw new Error('仅本地版支持添加资料'); };
+export const attachFile = (_: File): Promise<Material> => localOnly();
+export const attachUrl = (_: string): Promise<Material> => localOnly();
 
 /* 分享码 */
 export const getShare = (id: string) => call<ShareState>('GET', `/share/${id}`);

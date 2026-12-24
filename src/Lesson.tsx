@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { allConcepts, codeBefore, stepLabel, type Message, examName, levelName, PASS, type Again, type Exam, type Concept, type Course, type Exercise, type Step } from '../shared/course.ts';
 import { adjust, getExam, getLead, getLevel, getMaking } from './api.ts';
+import { cited } from '../shared/source.ts';
 import type { Making } from '../shared/tutor.ts';
 import { answerText, ExerciseView, shuffle } from './exercises.tsx';
 import { Code } from './Code.tsx';
@@ -141,7 +142,7 @@ export function Placement({ course, ids, proven, review, onExit, onAgain }: { co
 }
 
 /** 出题进度：一步一格，写完一步亮一格，数字来自 agent 正在写的内容。 */
-function Wait({ course, concept, level, again }: { course: string; concept: string; level: number; again: number }) {
+export function Wait({ course, concept, level, again }: { course: string; concept: string; level: number; again: number }) {
   const [making, setMaking] = useState<Making | null>(null);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -164,7 +165,7 @@ function Wait({ course, concept, level, again }: { course: string; concept: stri
   );
 }
 
-function Lesson({ course, concept, level, again, exam, steps, canAsk, canMake, chat, onAsked, onAdapted, onExit, onOpen }: Where & { steps: Step[]; /** 跳关测试或复习：做完交卷。测试答错不重做，复习会再来一次。 */ exam?: { review: boolean; done: (missed: number[]) => void } }) {
+export function Lesson({ course, concept, level, again, exam, steps, canAsk, canMake, chat, onAsked, onAdapted, onExit, onOpen }: Where & { steps: Step[]; /** 跳关测试或复习：做完交卷。测试答错不重做，复习会再来一次。 */ exam?: { review: boolean; /** 不叫「跳关测试」时的名字。 */ name?: string; /** 做完第 at 题后去第几题；不给就按顺序。 */ after?: (at: number, missed: number[]) => number; done: (missed: number[]) => void } }) {
   const total = steps.filter(s => s.kind !== 'card').length;
   // 答错的题会排到队尾，直到答对为止。
   const [queue, setQueue] = useState(() => steps.map((_, i) => i));
@@ -242,9 +243,10 @@ function Lesson({ course, concept, level, again, exam, steps, canAsk, canMake, c
     }
   };
   const next = () => {
-    if (at + 1 >= queue.length && exam) return exam.done([...missed]);
+    const to = exam?.after?.(at, [...missed]) ?? at + 1;
+    if (to >= queue.length && exam) return exam.done([...missed]);
     if (at + 1 >= queue.length) finish(course.id, concept.id, level, accuracy, xp, [...missed]);
-    setAt(at + 1);
+    setAt(to);
     setVerdict(null);
     setChecked(false);
     setThrough(false);
@@ -296,7 +298,7 @@ function Lesson({ course, concept, level, again, exam, steps, canAsk, canMake, c
           <X />
         </Button>
         <Progress aria-label="本节进度" value={at} max={queue.length} />
-        <span key={combo > 1 ? combo : 0} className={`combo ${combo > 1 ? 'hot' : ''}`}>{combo > 1 ? `连对 ${combo}` : exam ? (exam.review ? '复习' : '跳关测试') : `${concept.name}，${levelName(level, again)}`}</span>
+        <span key={combo > 1 ? combo : 0} className={`combo ${combo > 1 ? 'hot' : ''}`}>{combo > 1 ? `连对 ${combo}` : exam ? exam.name ?? (exam.review ? '复习' : '跳关测试') : `${concept.name}，${levelName(level, again)}`}</span>
         {canAsk && !asking && <Button variant="secondary" onClick={() => toggle(true)}>问助教</Button>}
       </header>
 
@@ -311,6 +313,7 @@ function Lesson({ course, concept, level, again, exam, steps, canAsk, canMake, c
               {step.figure && <Figure svg={step.figure} />}
               {step.code && <Code code={step.code} lang={step.lang} before={earlier} />}
               {step.analogy && <aside><p><Rich text={step.analogy} /></p></aside>}
+              {concept.refs && <p className="note">出处：{cited(concept.refs)}</p>}
             </article>
           ) : (
             <ExerciseView step={step} before={earlier} order={order} locked={checked} onVerdict={(v, auto) => (auto ? settle(v!, true) : setVerdict(v))} />
