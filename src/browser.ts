@@ -275,10 +275,10 @@ async function unlearn(id: string, concept: string, off: 'no' | 'forgot') {
   return { id };
 }
 
-async function build(id: string) {
+async function build(id: string, skip: string[] = []) {
   const course = structuredClone(own(id));
   if (thinking(id)) throw new Error('知识图修改中，请稍后再试');
-  if (allConcepts(course).some(k => !k.lesson)) await startBuild(course);
+  if (allConcepts(course).some(k => !k.lesson)) await startBuild(course, skip);
   return { id };
 }
 

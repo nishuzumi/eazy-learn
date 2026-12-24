@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { LEVELS, type Listed } from '../shared/course.ts';
 import { boot, getStatus, importCourse, listCourses, listExamples, login, openExample, removeCourse, startSession, type Example, type Status } from './api.ts';
+import { Attached, AttachButton, useAttach } from './Attach.tsx';
 import { Composer } from './Chat.tsx';
 import { Fruit } from './Fruit.tsx';
 import { counts, due, setNeed, useProgress } from './progress.ts';
@@ -116,7 +117,7 @@ function App() {
           : route.page === 'courses' || !owner ? <Courses courses={courses} guest={status?.guest} onOpen={cid => goCourse(cid, 'read')}>
               {status?.guest ? <p className="note"><Button variant="link" onClick={() => login()}>登录</Button>后可创建任意主题的课程</p> : <Examples have={courses} onOpen={open} />}
             </Courses>
-          : <Start onOpen={open} />}
+          : <Start canAttach={!!status?.canAttach} onOpen={open} />}
       </main>
       {entering && <EnterCode onClose={() => setEntering(false)} onOpen={cid => { setEntering(false); goCourse(cid, 'read'); void reload(); }} />}
       {setting && <SettingsDialog onClose={() => setSetting(false)} onSaved={readStatus} />}
@@ -126,11 +127,14 @@ function App() {
 
 type Open = (job: Promise<{ id: string }>) => void;
 
-function Start({ onOpen }: { onOpen: Open }) {
+function Start({ canAttach, onOpen }: { canAttach: boolean; onOpen: Open }) {
+  const at = useAttach(canAttach);
   return (
-    <div className="center start">
+    <div className={`center start${at.over ? ' over' : ''}`} {...at.drop}>
       <h1>想学什么？</h1>
-      <Composer autoFocus placeholder="输入学习主题和现有基础" onSend={text => startSession(text).then(r => goCourse(r.id))} />
+      <Composer autoFocus placeholder={at.docs.length ? '输入现有基础和学习目标，可不填' : canAttach ? '输入学习主题和现有基础，可粘贴网址、PDF 或图片' : '输入学习主题和现有基础'}
+        tag={<Attached {...at} />} tools={canAttach && <AttachButton {...at} />} onPaste={at.onPaste} disabled={!!at.reading} ready={at.docs.length > 0}
+        onSend={async text => goCourse((await startSession(text || '学习附上的资料', await at.withLinks(text))).id)} />
       <Examples onOpen={onOpen} />
     </div>
   );

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ClipboardEvent, type ReactNode } from 'react';
 import { levelName, type Message } from '../shared/course.ts';
 import { Fruit } from './Fruit.tsx';
 import { Rich } from './Rich.tsx';
@@ -10,20 +10,25 @@ import { Textarea } from './ui/surface.tsx';
 export const draft = { text: '' };
 
 /** 输入框：回车发送，Shift+回车换行。发送失败时保留文字。 */
-export function Composer({ placeholder, disabled, autoFocus, temporary, tag, onSend }: {
+export function Composer({ placeholder, disabled, autoFocus, temporary, tag, tools, ready, onPaste, onSend }: {
   placeholder: string;
   disabled?: boolean;
   autoFocus?: boolean;
   /** 临时对话：不碰主对话的草稿。 */
   temporary?: boolean;
   tag?: ReactNode;
+  /** 放在输入框下面的按钮。 */
+  tools?: ReactNode;
+  /** 不输入文字也能发送。 */
+  ready?: boolean;
+  onPaste?: (e: ClipboardEvent) => void;
   onSend: (text: string) => Promise<unknown>;
 }) {
   const [text, write] = useState(temporary ? '' : draft.text);
   const setText = (t: string) => { if (!temporary) draft.text = t; write(t); };
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
-  const off = disabled || sending || !text.trim();
+  const off = disabled || sending || !(text.trim() || ready);
   const send = async () => {
     if (off) return;
     setSending(true);
@@ -39,7 +44,7 @@ export function Composer({ placeholder, disabled, autoFocus, temporary, tag, onS
   return (
     <form className="composer" onSubmit={e => { e.preventDefault(); void send(); }}>
       {tag}
-      <Textarea aria-label={placeholder} rows={2} value={text} maxLength={4000} placeholder={placeholder} autoFocus={autoFocus}
+      <Textarea aria-label={placeholder} rows={2} value={text} maxLength={4000} placeholder={placeholder} autoFocus={autoFocus} onPaste={onPaste}
         onChange={e => setText(e.target.value)}
         onKeyDown={e => {
           // isComposing：中文输入法选字时的回车不算发送。
@@ -48,6 +53,7 @@ export function Composer({ placeholder, disabled, autoFocus, temporary, tag, onS
             void send();
           }
         }} />
+      {tools}
       <Button size="icon" className="send" aria-label="发送" disabled={off}><ArrowUp strokeWidth={3} /></Button>
       {error && <p className="error" role="alert">{error}</p>}
     </form>

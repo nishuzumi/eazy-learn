@@ -63,7 +63,9 @@ export function useLearned(courses: Listed[] | null, session: Session | null, ca
     /** 考完或复习完：原来学过的地方，复习时间一起改；没通过的不再标为学过。 */
     graded(scores: { id: string; accuracy: number }[]) {
       echo(scores.flatMap(s => twins(shelf, course!.id, s.id).map(p => ({ course: p.course.id, id: p.concept.id, good: s.accuracy >= PASS }))));
-      for (const s of scores) if (s.accuracy < PASS && found.has(s.id)) drop(s.id, 'forgot').catch(e => console.warn('没有记下复习结果:', e.message));
+      // 一个一个存，同时存会互相覆盖
+      const forgot = scores.filter(s => s.accuracy < PASS && found.has(s.id));
+      void forgot.reduce((before, s) => before.then(() => drop(s.id, 'forgot')).catch(e => console.warn('没有记下复习结果:', e.message)), Promise.resolve());
     },
   };
 }

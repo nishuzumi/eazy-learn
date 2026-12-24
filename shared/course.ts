@@ -93,7 +93,15 @@ export const Concept = z.object({
   basis: z.record(z.string(), z.array(Step)).optional(),
   /** 只在自己的课里有，不分享出去：别人不该看到我学过什么。 */
   learned: Learned.optional(),
+  /** 前置知识点：不是这门课要教的内容，但不会就学不了。学之前可以先摸底。 */
+  prior: z.boolean().optional(),
+  /** 依据资料的哪些片段（见 source.ts），at 是给人看的出处。不分享出去。 */
+  refs: z.array(z.object({ id: z.string(), at: z.string() })).optional(),
 });
+
+/** 建课用的一份资料。只记名字，内容另存。 */
+export const Origin = z.object({ name: z.string(), kind: z.enum(['pdf', 'web', 'image']), url: z.string().optional() });
+export type Origin = z.infer<typeof Origin>;
 
 export const Module = z.object({
   id: z.string(),
@@ -126,6 +134,8 @@ export const Course = z.object({
   master: z.boolean().optional(),
   /** 子本：改编自哪门课（课程名）。 */
   from: z.string().max(200).optional(),
+  /** 按哪些资料建的。不分享出去。 */
+  source: z.array(Origin).optional(),
   build: Build,
 });
 
@@ -155,19 +165,24 @@ export const codeBefore = (steps: Step[], step: Step) => steps.slice(0, Math.max
 /** 创建这门课时说的话；没有就用主题代替。 */
 export const promptOf = (c: Course, chat: Message[]) => c.prompt ?? chat.find(m => m.role === 'user' && !m.lesson)?.text ?? c.topic;
 
-/** 分享出去的样子：只有创建提示词和大纲，不带题目。topic 和 audience 是从对话里总结的，也不带。 */
-export const outlineOf = ({ master: _, ...c }: Course, prompt: string): Course => ({
+/** 分享出去的样子：只有创建提示词和大纲，不带题目。topic 和 audience 是从对话里总结的，也不带；资料的名字和出处也不带。 */
+export const outlineOf = ({ master: _, source: __, ...c }: Course, prompt: string): Course => ({
   ...c,
   topic: prompt.trim().slice(0, 120) || c.title,
   audience: '',
   prompt: prompt.trim() || undefined,
   // 用不用插件由对方自己选
   ...(c.plugins && { plugins: c.plugins.map(({ id }) => ({ id })) }),
-  modules: c.modules.map(m => ({ ...m, concepts: m.concepts.map(bare) })),
+  modules: c.modules.map(m => ({ ...m, concepts: m.concepts.map(uncited) })),
   build: { phase: 'draft', message: '' },
 });
 /** 知识点本身，不带任何题目，也不带学过什么。 */
 export const bare = ({ lesson: _, more: __, basis: ___, learned: ____, ...c }: Concept): Concept => c;
+
+/** 去掉题目和资料出处。 */
+const uncited = (c: Concept): Concept => { const { refs: _, ...k } = bare(c); return k; };
+/** 课程本身，不再和资料有关：对方手里没有资料。 */
+export const unsourced = ({ source: _, ...c }: Course): Course => ({ ...c, modules: c.modules.map(m => ({ ...m, concepts: m.concepts.map(({ refs: __, ...k }) => k) })) });
 
 /** 彻底学完了：每个知识点三级都过，跳过的不算。 */
 export const finished = (c: Course, marks: Record<string, { state: string; levels?: number[] }> = {}) => {
@@ -183,7 +198,7 @@ export const masterOf = (c: Course, levels: Record<string, MoreLevels | null | u
   modules: c.modules.map(m => ({ ...m, concepts: m.concepts.map(k => {
     const saved = levels[k.id]?.of === stampOf(k) ? levels[k.id]!.steps : {};
     const more = Object.fromEntries(['2', '3'].flatMap(n => { const s = saved[n] ?? k.more?.[n]; return s ? [[n, s]] : []; }));
-    return { ...bare(k), lesson: k.lesson, ...(Object.keys(more).length && { more }) };
+    return { ...uncited(k), lesson: k.lesson, ...(Object.keys(more).length && { more }) };
   }) })),
   build: { phase: 'ready', message: '' },
 });
