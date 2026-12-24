@@ -172,12 +172,16 @@ export const againOf = (p: Store, courseId: string, conceptId: string, level: nu
   return x?.level === level ? x : undefined;
 };
 
+/** 这次没过的话，接下来该考哪套。 */
+export const retakeOf = (p: Store, courseId: string, conceptId: string, level: number, missed: number[]): Again =>
+  ({ level, n: Math.min(99, (againOf(p, courseId, conceptId, level)?.n ?? 0) + 1), missed });
+
 /** 做完一套题，返回过没过。没到及格线就不升级，只记下要重考；重练已经过了的级不会掉级。 */
 export function finish(courseId: string, conceptId: string, level: number, accuracy: number, xp: number, missed: number[] = []): boolean {
   const old = store.marks[courseId]?.[conceptId];
   const ok = accuracy >= PASS || levelsOf(old).length >= level;
   const again = { ...store.again?.[courseId] };
-  if (!ok) again[conceptId] = { level, n: Math.min(99, (againOf(store, courseId, conceptId, level)?.n ?? 0) + 1), missed };
+  if (!ok) again[conceptId] = retakeOf(store, courseId, conceptId, level, missed);
   else if (again[conceptId]?.level <= level) delete again[conceptId];
 
   const today = dayKey(new Date());

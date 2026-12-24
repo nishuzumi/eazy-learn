@@ -12,7 +12,7 @@ import { figureFlaws, figureProblem, parseFigure } from '../shared/figure.ts';
 import { agrees, CHECK, createCrew, DRAW, MEND, PROOF, puzzle, REDRAW } from '../shared/crew.ts';
 import { draw, moduleDeps, place } from '../src/layout.ts';
 import { mendTex, renderTex } from '../src/math.ts';
-import { againOf, connect, courseGrade, daysLeft, due, finish, gradeOf, fruitState, levelsOf, merge, nextStep, nextUpgrade, passExam, practiced, reviewed, streak } from '../src/progress.ts';
+import { againOf, connect, courseGrade, daysLeft, due, finish, gradeOf, fruitState, levelsOf, merge, nextStep, nextUpgrade, passExam, practiced, retakeOf, reviewed, streak } from '../src/progress.ts';
 
 const explain = '';
 const concept = (id: string, prereqs: string[] = []) => ({ id, name: id, type: 'concept' as const, summary: '', prereqs, keywords: [] });
@@ -479,8 +479,11 @@ test('及格线：没到 80% 不升级，记下错题等重考；过了就清掉
   const levels = () => levelsOf(p.marks.pc?.a);
   assert.equal(finish('pc', 'a', 1, 79, 6, [2, 4]), false);
   assert.deepEqual([levels(), againOf(p, 'pc', 'a', 1)], [[], { level: 1, n: 1, missed: [2, 4] }]);
+  // 做到一半就提前出的，和做完后要考的是同一套
+  const early = retakeOf(p, 'pc', 'a', 1, [1]);
   finish('pc', 'a', 1, 0, 0, [1]);
   assert.deepEqual(againOf(p, 'pc', 'a', 1), { level: 1, n: 2, missed: [1] });
+  assert.deepEqual(againOf(p, 'pc', 'a', 1), early);
   assert.equal(finish('pc', 'a', 1, 80, 18), true);
   assert.deepEqual([levels(), againOf(p, 'pc', 'a', 1)], [[80], undefined]);
   // 第 2 级没过时重练第 1 级：不掉级，也不丢第 2 级的重考

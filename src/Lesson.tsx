@@ -6,7 +6,7 @@ import { answerText, ExerciseView, shuffle } from './exercises.tsx';
 import { Code } from './Code.tsx';
 import { Figure } from './Figure.tsx';
 import { Badge } from './Levels.tsx';
-import { againOf, conceptAfter, finish, levelsNeeded, daysLeft, levelsOf, nextStep, passExam, reviewed, useProgress, gradeOf, type Store } from './progress.ts';
+import { againOf, conceptAfter, finish, levelsNeeded, daysLeft, levelsOf, nextStep, passExam, retakeOf, reviewed, useProgress, gradeOf, type Store } from './progress.ts';
 import { Rich } from './Rich.tsx';
 import { Confetti, Count } from './Cheer.tsx';
 import { Term } from './Term.tsx';
@@ -206,6 +206,9 @@ function Lesson({ course, concept, level, again, exam, steps, canAsk, canMake, c
     if (canMake && next && (!next.lesson || renew(next.id, 1))) getLevel(course.id, next.id, 1, undefined, renew(next.id, 1)).catch(() => {});
   };
   useEffect(prepare, []);
+  // 首次答错的题只增不减，一旦跌破及格线就一定要重考，马上在后台出题，不等他做完；做完时没出好会接着等同一套
+  const failed = !exam && missed.size > 0 && !passed;
+  useEffect(() => { if (failed && canAsk) getLevel(course.id, concept.id, level, retakeOf(progress, course.id, concept.id, level, [...missed])).catch(() => {}); }, [failed]);
 
   // 出铺垫题要等一会儿，回来时他可能已经往下做了，所以看最新的状态
   const now = useRef({ at, checked });
@@ -352,7 +355,7 @@ function Finish({ course, concept, level, up, passed, accuracy, xp, canAsk, canM
   const same = next?.concept.id === concept.id;
   const clear = up && level >= levelsNeeded();
   const retake = passed ? undefined : againOf(progress, course.id, concept.id, level);
-  // 趁学习者看结果，后台先把重考的题出好；失败了不打扰，点进去会再试
+  // 做题时就开始出重考的题了，这里是那次失败了再试；还失败也不打扰，点进去会再试
   useEffect(() => { if (retake && canAsk) getLevel(course.id, concept.id, level, retake).catch(() => {}); }, []);
   if (!passed) return (
     <div className="lesson finish">
