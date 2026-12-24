@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { allConcepts, EXAM_MAX, LEVELS, PASS, REVIEW_MAX, type Concept, type Message, type Course, type Session, type Again } from '../shared/course.ts';
+import { allConcepts, EXAM_MAX, levelName, LEVELS, PASS, REVIEW_MAX, type Concept, type Message, type Course, type Session, type Again } from '../shared/course.ts';
 import { pending, type Plugin } from '../shared/plugins.ts';
 import { build, choosePlugins, getSession, importCourse, login, say, type Status } from './api.ts';
 import { Canvas } from './Canvas.tsx';
@@ -181,7 +181,7 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
       )}
       {skipping && (
         <Dialog title={`跳过 ${skipping.length} 关`} onClose={() => setSkipping(null)}>
-          <p>通过测试即可跳过并获得第 1 级，每关正确率需达到 {PASS}%。未通过的关卡保留。</p>
+          <p>通过测试即可跳过并获得{levelName(1)}，每关正确率需达到 {PASS}%。未通过的关卡保留。</p>
           {skipping.filter(cid => !levelAt(cid)).length > EXAM_MAX && <p className="note">每次最多测试 {EXAM_MAX} 关，本次测试前 {EXAM_MAX} 关。</p>}
           <Button autoFocus onClick={() => { setExam({ ids: toTest, proven: skipping.filter(levelAt), n: 0 }); setSkipping(null); }}>开始测试</Button>
           <Button variant="secondary" onClick={() => { skip(course.id, skipping); setSkipping(null); }}>直接跳过，不获得等级</Button>
@@ -213,14 +213,14 @@ function ConceptDetail({ course, concept: c, chat, canMore, canMake, onSelect, o
   const unlocks = allConcepts(course).filter(x => x.prereqs.includes(c.id));
   return (
     <>
-      <p className={`state ${state}`}>{level ? `第 ${level} 级，${LEVELS[level - 1].name}。评级 ${gradeOf(mark!.accuracy)}` : STATE[state]}</p>
+      <p className={`state ${state}`}>{level ? `${levelName(level)}。评级 ${gradeOf(mark!.accuracy)}` : STATE[state]}</p>
       <h2>{c.name}</h2>
       <p><Rich text={c.summary} /></p>
       {blocker && <p className="lockd"><Lock />通关「{blocker.name}」后解锁</p>}
       <Levels course={course.id} concept={c} canMore={canMore} canMake={canMake} locked={!!blocker} onStart={onStart} />
       <div className="acts">
         {blocker && <Button onClick={() => onSelect(blocker.id)}>前往「{blocker.name}」</Button>}
-        {goal && <Button disabled={!c.lesson && !canMake} onClick={() => onStart(goal)}>{!c.lesson && !canMake ? '题目未生成' : againOf(progress, course.id, c.id, goal) ? '重考' : goal === 1 ? '开始学习' : `学习第 ${goal} 级`}</Button>}
+        {goal && <Button disabled={!c.lesson && !canMake} onClick={() => onStart(goal)}>{!c.lesson && !canMake ? '题目未生成' : againOf(progress, course.id, c.id, goal) ? '重考' : goal === 1 ? '开始学习' : `学习${levelName(goal)}`}</Button>}
         {state === 'skipped'
           ? <Button variant="secondary" onClick={() => unskip(course.id, [c.id])}>取消跳过</Button>
           : state !== 'done' && <Button variant="secondary" onClick={() => onSkip([c.id])}>跳过本关</Button>}

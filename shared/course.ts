@@ -257,10 +257,12 @@ export function readable(s: Exclude<Step, { kind: 'card' }>): { ask: string; opt
 
 /** 每个知识点分三级。第 1 级就是课程自带的 lesson；后两级在学习者点开时才出题，各存各的，不进课程文件。 */
 export const LEVELS = [
-  { name: '认识', hint: '讲解与基础练习' },
-  { name: '会用', hint: '应用练习' },
-  { name: '精通', hint: '综合练习' },
+  { name: '初级', hint: '讲解与基础练习' },
+  { name: '中级', hint: '应用练习' },
+  { name: '高级', hint: '综合练习' },
 ] as const;
+/** 给人看的等级名，如「中级」「中级 重考」。 */
+export const levelName = (level: number, again?: unknown) => `${LEVELS[level - 1].name}${again ? ' 重考' : ''}`;
 /** 及格线：首次答对率到这个数才过级。 */
 export const PASS = 80;
 /** 没过的那一级接下来考哪套：第 n 次重考，missed 是上一套里答错的题号。 */

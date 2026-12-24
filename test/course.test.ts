@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { finished, masterOf, splitBlanks, allConcepts, cleanPrereqs, Course, outlineOf, promptOf, stepProblem, Step, type Module, type Exercise } from '../shared/course.ts';
+import { levelName, finished, masterOf, splitBlanks, allConcepts, cleanPrereqs, Course, outlineOf, promptOf, stepProblem, Step, type Module, type Exercise } from '../shared/course.ts';
 import { coach, leaks, toMessages } from '../shared/coach.ts';
 import type { Message } from '../shared/course.ts';
 import { mkdtemp } from 'node:fs/promises';
@@ -471,6 +471,11 @@ test('通关：三级全过才解锁下一关，跳过只放行，做过的成�
   assert.equal(step({ a: lv(9, 9, 9), b: lv(9, 9, 9), x: lv(9, 9, 9) }, 2), null);
   const both = merge(p({ a: { state: 'skipped' } }), p({ a: lv(70) }));
   assert.deepEqual([both.marks.c.a.pass, both.marks.c.a.levels], [true, [70]]);
+});
+
+test('等级名：初级、中级、高级，重考前面空一格', () => {
+  assert.deepEqual([1, 2, 3].map(n => levelName(n)), ['初级', '中级', '高级']);
+  assert.equal(levelName(2, { n: 1 }), '中级 重考');
 });
 
 test('及格线：没到 80% 不升级，记下错题等重考；过了就清掉；重练不掉级', () => {

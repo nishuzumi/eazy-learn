@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
-import type { Message } from '../shared/course.ts';
+import { levelName, type Message } from '../shared/course.ts';
 import { Fruit } from './Fruit.tsx';
 import { Rich } from './Rich.tsx';
 import { ArrowUp } from 'lucide-react';
@@ -102,7 +102,7 @@ export function Visit({ chat, nameOf }: { chat: Message[]; nameOf: NameOf }) {
   const { name, level, again, time } = chat[0].lesson!;
   return (
     <details className="visit">
-      <summary><b>{nameOf(chat[0].focus!) ?? name}</b> 第 {level} 级{again ? '重考' : ''}<small>{asked(chat)} 个提问，{when(time)}</small></summary>
+      <summary><b>{nameOf(chat[0].focus!) ?? name}</b> {levelName(level, again)}<small>{asked(chat)} 个提问，{when(time)}</small></summary>
       <div><Talk chat={chat} /></div>
     </details>
   );

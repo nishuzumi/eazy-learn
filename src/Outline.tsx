@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { allConcepts, codeBefore, LEVELS, readable, type Concept, type Course, type Exercise, type Listed, type Module } from '../shared/course.ts';
+import { allConcepts, codeBefore, levelName, readable, type Concept, type Course, type Exercise, type Listed, type Module } from '../shared/course.ts';
 import { Fruit } from './Fruit.tsx';
 import { Levels, Stop } from './Levels.tsx';
 import { counts, courseGrade, fruitState, gradeOf, levelsOf, nextConcept, unskip, useProgress } from './progress.ts';
@@ -82,7 +82,7 @@ export function Trail({ course, canMore, canMake, from, onStart, onSkip, onFocus
                       <Stop level={level} state={state} now={c.id === now} open={open === c.id} name={c.name} onClick={() => toggle(c.id)} />
                       <div className="plate" onClick={() => toggle(c.id)}>
                         <b>{c.name}</b>
-                        <small>{c.id === now ? (level ? `继续：${LEVELS[level].name}` : '从这里开始') : level ? `${LEVELS[level - 1].name}，评级 ${gradeOf(mark!.accuracy)}` : state === 'skipped' ? '已跳过' : ''}</small>
+                        <small>{c.id === now ? (level ? `继续：${levelName(level + 1)}` : '从这里开始') : level ? `${levelName(level)}，评级 ${gradeOf(mark!.accuracy)}` : state === 'skipped' ? '已跳过' : ''}</small>
                       </div>
                     </div>
                     {(open === c.id || closing === c.id) && (
@@ -159,7 +159,7 @@ function Station({ course, concept: c, canMore, canMake, ahead, onGo, onStart, o
           ))}
           {asks.length > 0 && (
             <div className="page">
-              <h3>第 1 级题目（{asks.length}）<Button variant="link" aria-pressed={answers} onClick={() => setAnswers(!answers)}>{answers ? '隐藏答案' : '显示答案'}</Button></h3>
+              <h3>{levelName(1)}题目（{asks.length}）<Button variant="link" aria-pressed={answers} onClick={() => setAnswers(!answers)}>{answers ? '隐藏答案' : '显示答案'}</Button></h3>
               <ol>{asks.map((s, i) => <li key={i}><Question step={s} answers={answers} before={codeBefore(c.lesson!, s)} /></li>)}</ol>
             </div>
           )}

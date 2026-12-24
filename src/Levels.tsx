@@ -1,4 +1,4 @@
-import { LEVELS, PASS, type Concept } from '../shared/course.ts';
+import { levelName, LEVELS, PASS, type Concept } from '../shared/course.ts';
 import { againOf, daysLeft, gradeOf, levelsOf, STATE_NAME, useProgress, type FruitState } from './progress.ts';
 
 const R = 27;
@@ -26,7 +26,7 @@ const ICON = {
 export function Stop({ level, state, now, open, name, onClick }: { level: number; state: FruitState; now: boolean; open: boolean; name: string; onClick: () => void }) {
   const icon = level === LEVELS.length ? 'crown' : now ? 'play' : level ? 'tick' : state === 'skipped' ? 'jump' : 'lock';
   return (
-    <button className={`stop s${level} ${state} ${now ? 'now' : ''}`} aria-expanded={open} aria-label={`${name}：${level ? `第 ${level} 级，${LEVELS[level - 1].name}` : STATE_NAME[state]}`} onClick={onClick}>
+    <button className={`stop s${level} ${state} ${now ? 'now' : ''}`} aria-expanded={open} aria-label={`${name}：${level ? levelName(level) : STATE_NAME[state]}`} onClick={onClick}>
       <svg className={`badge l${level}`} viewBox="0 0 64 64" aria-hidden="true"><Arcs level={level} /></svg>
       <span><svg viewBox="0 0 64 64" aria-hidden="true">{ICON[icon]}</svg></span>
     </button>
@@ -35,7 +35,7 @@ export function Stop({ level, state, now, open, name, onClick }: { level: number
 
 /** 等级徽章：外圈每学完一级填一格，柿子从青到红再到金。 */
 export function Badge({ level, state, size }: { level: number; state: FruitState; size: number }) {
-  const name = level ? `第 ${level} 级，${LEVELS[level - 1].name}` : STATE_NAME[state];
+  const name = level ? levelName(level) : STATE_NAME[state];
   return (
     <svg className={`badge l${level} ${state}`} width={size} height={size} viewBox="0 0 64 64" role="img" aria-label={name}>
       <Arcs level={level} />
@@ -60,7 +60,7 @@ export function Levels({ course, concept, canMore, canMake, locked, onStart }: {
           const todo = againOf(progress, course, concept.id, i + 1) ? '重考' : '开始';
           return (
             <li key={name} className={`v${i + 1} ${passed ? 'passed' : now ? 'now' : open ? '' : 'locked'}`}>
-              <button disabled={!open} onClick={() => onStart(i + 1)} aria-label={`第 ${i + 1} 级，${name}：${passed ? '再次练习' : now ? todo : '未解锁'}`}>
+              <button disabled={!open} onClick={() => onStart(i + 1)} aria-label={`${name}：${passed ? '再次练习' : now ? todo : '未解锁'}`}>
                 <svg viewBox="0 0 64 64" aria-hidden="true">
                   {!open ? <path className="line" d={LOCK} /> : i === LEVELS.length - 1 ? <path d={CROWN} /> : passed ? <path className="line" d="M22 33l7 7 14-15" /> : <path d="M26 21v22l19-11Z" />}
                 </svg>
@@ -73,7 +73,7 @@ export function Levels({ course, concept, canMore, canMake, locked, onStart }: {
       </ol>
       {done.length < LEVELS.length && <p className="note">首次正确率达到 {PASS}% 即可通过</p>}
       {left !== null && <p className="note">{left <= 0 ? '待复习' : left === 1 ? '明天复习' : `${left} 天后复习`}</p>}
-      {!canMore && <p className="note">登录可解锁第 2、3 级</p>}
+      {!canMore && <p className="note">登录可解锁{levelName(2)}和{levelName(3)}</p>}
     </>
   );
 }
