@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { gives, type Hurdle } from './coach.ts';
-import { Card, NEEDS, bare, finished, masterOf, outlineOf, stampOf, allConcepts, cleanPrereqs, Concept, Course, Keyword, Step, stepProblem, dropBadFigure, readable, examName, EXAM_MAX, REVIEW_MAX, LEVELS, setName, type Exam, type Exercise, type Again, type Message, type MoreLevels } from './course.ts';
+import { Card, NEEDS, bare, finished, masterOf, outlineOf, stampOf, allConcepts, cleanPrereqs, Concept, Course, Keyword, Step, stepProblem, dropBadFigure, readable, examName, EXAM_MAX, REVIEW_MAX, LEVELS, setName, type Exam, type Exercise, type Again, type Learned, type Message, type MoreLevels } from './course.ts';
 import { createCrew } from './crew.ts';
+import { askedBefore, recall, type Shelf } from './library.ts';
 import type { Role } from './settings.ts';
 import { mergePicks, PLUGINS, usedPlugins } from './plugins.ts';
 
@@ -26,6 +27,8 @@ export type Host = {
   concurrency: number;
   /** 现在装着哪些插件。不给表示界面不能运行代码（云端版），不要建议插件。 */
   installedPlugins?(): string[] | Promise<string[]>;
+  /** 学习者的全部课程和进度，用来认出以前学过的知识点。不给就不认。 */
+  shelf?(): Promise<Shelf>;
 };
 
 /** 一份题出到哪了：made 是已经写完几步，total 是大约几步。还在构思时 made 为 0、writing 为假。 */
@@ -235,12 +238,16 @@ export function createTutor(host: Host) {
 
     busy.set(course.id, first ? '正在生成知识图' : remake ? '正在改编课程' : '正在修改知识图');
     const { title } = course;
+    const was = allConcepts(course);
     const outline = await host.generate({ schema: Outline, instructions: [OUTLINE_RULES, remake && REMAKE, host.installedPlugins && pluginRules(await host.installedPlugins())].filter(Boolean).join('\n'), prompt });
     applyOutline(course, outline);
     // 收到的母本改过就成了子本
     if (course.master) { delete course.master; course.from = title; }
     if (!host.installedPlugins) delete course.plugins;
     await host.save(course);
+    // 图先给他看，再比对
+    busy.set(course.id, '正在比对学过的知识点');
+    if (await recall(host, course, was)) await host.save(course);
     return remake ? `${outline.changes?.trim() || '大纲已修改。'}\n${CONFIRM}` : '';
   }
 
@@ -290,6 +297,16 @@ export function createTutor(host: Host) {
     if (!course) throw new Error('课程不存在');
     course.plugins = course.plugins?.map(p => (Object.hasOwn(picks, p.id) ? { ...p, use: picks[p.id] } : p));
     await host.save(course);
+  }
+
+  /** 不再把这个知识点当成学过的：no 是用户取消标记，forgot 是复习没通过。 */
+  async function unlearn(id: string, conceptId: string, off: NonNullable<Learned['off']>) {
+    if (busy.has(id)) throw new Error('知识图修改中，请稍后再试');
+    const course = running.get(id)?.course ?? (await host.load(id));
+    const c = course && allConcepts(course).find(x => x.id === conceptId);
+    if (!c?.learned) throw new Error('知识点不存在');
+    c.learned = { ...c.learned, off };
+    await host.save(course!);
   }
 
   /** 在后台给每个知识点出题，每完成一步就存盘；中断后再次调用会从缺的地方继续。返回时「正在出题」已经存盘。 */
@@ -554,7 +571,8 @@ export function createTutor(host: Host) {
     return once(key, async () => {
       const olds = await Promise.all(picked.map(async c => {
         const saved = await stored(course, c).catch((): MoreLevels['steps'] => ({}));
-        return [...(c.lesson ?? []), ...Object.values(saved).flat()].flatMap(s => (s.kind === 'card' ? [] : [readable(s).ask])).slice(-30);
+        const before = await askedBefore(host, c).catch(() => []);
+        return [...before, ...(c.lesson ?? []), ...Object.values(saved).flat()].flatMap(s => (s.kind === 'card' ? [] : [readable(s).ask])).slice(-30);
       }));
       const installed = (await host.installedPlugins?.()) ?? [];
       const { parts } = await host.generate({
@@ -601,7 +619,7 @@ ${picked.map((c, i) => [
       ? { ...course, build: { phase: 'paused', message: '题目生成已中断' } }
       : course;
 
-  return { thinking, isBuilding, startTurn, startBuild, choosePlugins, view, level, exam, levelProgress, adjust, lead, adapt, forOthers };
+  return { thinking, isBuilding, startTurn, startBuild, choosePlugins, unlearn, view, level, exam, levelProgress, adjust, lead, adapt, forOthers };
 }
 
 const newId = () => crypto.randomUUID().slice(0, 8);
@@ -632,7 +650,8 @@ export function importCopy(raw: unknown): Course {
     ...course,
     id: newId(),
     createdAt: new Date().toISOString(),
-    modules: cleanPrereqs(course.modules),
+    // 文件里写着学过什么也不认，那是别人的
+    modules: cleanPrereqs(course.modules).map(m => ({ ...m, concepts: m.concepts.map(({ learned: _, ...c }) => c) })),
     build: { phase: allConcepts(course).every(k => k.lesson) ? 'ready' : 'draft', message: '' },
   };
 }

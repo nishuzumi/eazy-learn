@@ -164,6 +164,14 @@ export function reviewed(courseId: string, scores: { id: string; accuracy: numbe
   update({ ...store, memory: remember(courseId, scores.map(s => ({ id: s.id, good: s.accuracy >= PASS }))), xp: store.xp + xp, days: store.days.includes(today) ? store.days : [...store.days, today] });
 }
 
+/** 同一件事在别的课里也学过：这边练了，那边的复习时间一起改。经验和等级不动。 */
+export function echo(items: { course: string; id: string; good: boolean }[]) {
+  if (!items.length) return;
+  const memory = { ...store.memory };
+  for (const { course, id, good } of items) memory[course] = { ...memory[course], [id]: practiced(memory[course]?.[id], good) };
+  update({ ...store, memory });
+}
+
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 
 /** 这一级要是没过、等着重考，给出该考哪套。 */

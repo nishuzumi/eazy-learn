@@ -10,21 +10,24 @@ import { Composer } from './Chat.tsx';
 import { Fruit } from './Fruit.tsx';
 import { counts, due, setNeed, useProgress } from './progress.ts';
 import { retry } from './retry.ts';
+import { Library } from './Library.tsx';
 import { Courses } from './Outline.tsx';
 import { applyPlugins, CourseId } from './plugins.ts';
 import { SettingsDialog } from './Settings.tsx';
 import { Study, type View } from './Study.tsx';
-import { BookOpen, FileUp, Menu, Ticket, Plus, Settings, X } from 'lucide-react';
+import { BookOpen, FileUp, LibraryBig, Menu, Ticket, Plus, Settings, X } from 'lucide-react';
 import { Score } from './Score.tsx';
 import { EnterCode } from './Share.tsx';
 import { Button } from './ui/button.tsx';
 
-/** 路由：空地址是新对话，#courses 是全部课程，#c-<id> 是一门课的知识图，#read-<id> 是它的闯关地图。 */
-type Route = { page: 'new' | 'courses' } | { page: 'course'; id: string; view: View };
+/** 路由：空地址是新对话，#courses 是全部课程，#c-<id> 是一门课的知识图，#read-<id> 是它的闯关地图，后面可以带 /<知识点 id>。#library 是知识库。 */
+type Route = { page: 'new' | 'courses' | 'library' } | { page: 'course'; id: string; view: View; at?: string };
+const decode = (s: string) => { try { return decodeURIComponent(s); } catch { return undefined; } };
 function fromHash(): Route {
   if (location.hash === '#courses') return { page: 'courses' };
-  const m = /^#(c|read)-([a-z0-9-]+)$/.exec(location.hash);
-  return m ? { page: 'course', id: m[2], view: m[1] === 'c' ? 'graph' : 'read' } : { page: 'new' };
+  if (location.hash === '#library') return { page: 'library' };
+  const m = /^#(c|read)-([a-z0-9-]+)(?:\/([\w%.~-]+))?$/.exec(location.hash);
+  return m ? { page: 'course', id: m[2], view: m[1] === 'c' ? 'graph' : 'read', at: m[3] && decode(m[3]) } : { page: 'new' };
 }
 const go = (hash: string) => { location.hash = hash; };
 const goCourse = (id: string, view: View = 'graph') => go(`${view === 'graph' ? 'c' : 'read'}-${id}`);
@@ -60,6 +63,7 @@ function App() {
     await removeCourse(cid).then(() => { if (cid === id) go(''); return reload(); }, e => setError(e.message));
   };
 
+  const levels = (c: Listed) => counts(progress, c).levels;
   const mine = (courses ?? []).filter(c => c.mine || c.joined);
   const row = (c: Listed) => {
     const n = counts(progress, c);
@@ -67,7 +71,7 @@ function App() {
     return (
       <li key={c.id}>
         {removing === c.id ? (
-          <div className="sure"><span>{c.joined ? '从列表移除' : '删除'}「{c.title}」？</span><Button variant="destructive" size="sm" onClick={() => drop(c.id)}>{c.joined ? '移除' : '删除'}</Button><Button variant="outline" size="sm" autoFocus onClick={() => setRemoving(null)}>取消</Button></div>
+          <div className="sure"><span>{c.joined ? '从列表移除' : '删除'}「{c.title}」？{levels(c) > 0 && '知识库中来自本课程的内容将同步移除。'}</span><Button variant="destructive" size="sm" onClick={() => drop(c.id)}>{c.joined ? '移除' : '删除'}</Button><Button variant="outline" size="sm" autoFocus onClick={() => setRemoving(null)}>取消</Button></div>
         ) : (
           <>
             <Button variant="ghost" size="sm" className="go" aria-current={c.id === id} onClick={() => goCourse(c.id, c.build.phase === 'ready' ? 'read' : 'graph')}><span>{c.title}</span>{stale > 0 ? <small className="stale">复习 {stale}</small> : n.total > 0 && <small>{n.done}/{n.total}</small>}</Button>
@@ -85,6 +89,7 @@ function App() {
         <button className="logo" onClick={() => go('')}><Fruit state="done" size={28} />轻松学</button>
         {owner && <Button variant="outline" size="sm" className="mt-2.5 justify-start" aria-current={route.page === 'new'} onClick={() => go('')}><Plus />新建课程</Button>}
         <Button variant="ghost" size="sm" className="mt-1.5 justify-start" aria-current={route.page === 'courses'} onClick={() => go('courses')}><BookOpen />全部课程</Button>
+        {status && !status.guest && <Button variant="ghost" size="sm" className="mt-1.5 justify-start" aria-current={route.page === 'library'} onClick={() => go('library')}><LibraryBig />知识库</Button>}
         {(!status?.guest || mine.length > 0) && <h2>{status?.guest ? '最近打开' : '我的课程'}</h2>}
         <ul>{mine.map(row)}</ul>
         {!mine.length && !status?.guest && !error && <p className="note">{courses ? '暂无课程' : '加载中…'}</p>}
@@ -106,7 +111,8 @@ function App() {
         </footer>
       </nav>
       <main className="main">
-        {route.page === 'course' ? <CourseId value={route.id}><Study key={route.id} id={route.id} view={route.view} onView={v => goCourse(route.id, v)} status={status} onChanged={reload} /></CourseId>
+        {route.page === 'course' ? <CourseId value={route.id}><Study key={route.id} id={route.id} at={route.at} courses={courses} view={route.view} onView={v => goCourse(route.id, v)} status={status} onChanged={reload} /></CourseId>
+          : route.page === 'library' ? <Library courses={courses} canReview={!!status?.canAsk} onOpen={(cid, concept) => go(`read-${cid}/${encodeURIComponent(concept)}`)} />
           : route.page === 'courses' || !owner ? <Courses courses={courses} guest={status?.guest} onOpen={cid => goCourse(cid, 'read')}>
               {status?.guest ? <p className="note"><Button variant="link" onClick={() => login()}>登录</Button>后可创建任意主题的课程</p> : <Examples have={courses} onOpen={open} />}
             </Courses>

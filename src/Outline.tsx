@@ -37,9 +37,9 @@ const SWAY = [0, 46, 72, 46, 0, -46, -72, -46];
 const swayAt = (i: number) => SWAY[i % SWAY.length];
 
 /** 闯关地图：所有知识点按学习顺序排成一条路，一关一关往下走。点开一关能选等级，也能翻看讲解。 */
-export function Trail({ course, canMore, canMake, from, onStart, onSkip, onFocus }: { course: Course; onSkip: (ids: string[]) => void; canMore: boolean; canMake: boolean; from: string | null; onStart: (id: string, level: number) => void; onFocus: (id: string | null) => void }) {
+export function Trail({ course, canMore, canMake, from, show, learned: learnedAt, onStart, onSkip, onFocus }: { course: Course; /** 一开始就展开哪一关。 */ show?: string; /** 以前学过的，给出说明和复习入口。 */ learned: (c: Concept) => ReactNode; onSkip: (ids: string[]) => void; canMore: boolean; canMake: boolean; from: string | null; onStart: (id: string, level: number) => void; onFocus: (id: string | null) => void }) {
   const progress = useProgress();
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(show ?? null);
   const [closing, setClosing] = useState<string | null>(null); // 正在收起的那一关
   const n = counts(progress, course);
   const all = allConcepts(course);
@@ -74,6 +74,7 @@ export function Trail({ course, canMore, canMake, from, onStart, onSkip, onFocus
                 const mark = progress.marks[course.id]?.[c.id];
                 const level = levelsOf(mark).length;
                 const x = swayAt(i);
+                const learned = learnedAt(c);
                 const end = i === all.length - 1;
                 const ahead = state === 'far' ? all.slice(0, i).filter(p => ['open', 'far'].includes(fruitState(progress, course, p))) : [];
                 return (
@@ -82,14 +83,14 @@ export function Trail({ course, canMore, canMake, from, onStart, onSkip, onFocus
                       <Stop level={level} state={state} now={c.id === now} open={open === c.id} name={c.name} onClick={() => toggle(c.id)} />
                       <div className="plate" onClick={() => toggle(c.id)}>
                         <b>{c.name}</b>
-                        <small>{c.id === now ? (level ? `继续：${levelName(level + 1)}` : '从这里开始') : level ? `${levelName(level)}，评级 ${gradeOf(mark!.accuracy)}` : state === 'skipped' ? '已跳过' : ''}</small>
+                        <small>{learned ? '已学过，待复习' : c.id === now ? (level ? `继续：${levelName(level + 1)}` : '从这里开始') : level ? `${levelName(level)}，评级 ${gradeOf(mark!.accuracy)}` : state === 'skipped' ? '已跳过' : ''}</small>
                       </div>
                     </div>
                     {(open === c.id || closing === c.id) && (
                       <div className={`fold ${open === c.id ? '' : 'shut'}`} inert={open !== c.id} onAnimationEnd={e => {
                         if (e.target === e.currentTarget && open === c.id) e.currentTarget.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
                       }}>
-                        <Station course={course} concept={c} canMore={canMore} canMake={canMake} ahead={ahead} onGo={toggle} onStart={level => onStart(c.id, level)} onSkip={onSkip} />
+                        <Station course={course} concept={c} learned={learned} canMore={canMore} canMake={canMake} ahead={ahead} onGo={toggle} onStart={level => onStart(c.id, level)} onSkip={onSkip} />
                       </div>
                     )}
                     {!end && c !== m.concepts.at(-1) && <Road from={x} to={swayAt(i + 1)} walked={state === 'done' || state === 'skipped'} />}
@@ -120,7 +121,7 @@ function Road({ from, to, walked }: { from: number; to: number; walked: boolean 
 }
 
 /** 点开的一关：选等级、跳关；讲解和题目收着，想看再展开。 */
-function Station({ course, concept: c, canMore, canMake, ahead, onGo, onStart, onSkip }: { course: Course; onSkip: (ids: string[]) => void; concept: Concept; canMore: boolean; canMake: boolean; ahead: Concept[]; onGo: (id: string) => void; onStart: (level: number) => void }) {
+function Station({ course, concept: c, learned, canMore, canMake, ahead, onGo, onStart, onSkip }: { course: Course; onSkip: (ids: string[]) => void; concept: Concept; learned?: ReactNode; canMore: boolean; canMake: boolean; ahead: Concept[]; onGo: (id: string) => void; onStart: (level: number) => void }) {
   const state = fruitState(useProgress(), course, c);
   const [answers, setAnswers] = useState(false);
   const cards = c.lesson?.filter(s => s.kind === 'card') ?? [];
@@ -131,6 +132,7 @@ function Station({ course, concept: c, canMore, canMake, ahead, onGo, onStart, o
       <p><Rich text={c.summary} /></p>
       {needs.length > 0 && <p className="note">前置知识：{needs.map(x => x.name).join('、')}</p>}
       {ahead.length > 0 && <p className="lockd"><Lock />通关「{ahead[0].name}」后解锁</p>}
+      {learned}
       <Levels course={course.id} concept={c} canMore={canMore} canMake={canMake} locked={state === 'far'} onStart={onStart} />
       {state !== 'done' && (
         <div className="acts">

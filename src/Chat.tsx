@@ -87,7 +87,7 @@ const asked = (chat: Message[]) => chat.filter(m => m.role === 'user').length;
 /** 同一次进关卡的问答收在一起，放在第一次提问的位置。 */
 export function byVisit(chat: Message[]): (Message | Message[])[] {
   const visits = new Map<string, Message[]>();
-  return chat.flatMap(m => {
+  return chat.flatMap<Message | Message[]>(m => {
     if (!m.lesson) return [m];
     const visit = visits.get(m.lesson.visit);
     if (visit) { visit.push(m); return []; }

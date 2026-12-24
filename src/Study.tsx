@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { allConcepts, EXAM_MAX, levelName, LEVELS, PASS, REVIEW_MAX, type Concept, type Message, type Course, type Session, type Again } from '../shared/course.ts';
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { allConcepts, EXAM_MAX, levelName, LEVELS, PASS, REVIEW_MAX, type Concept, type Message, type Course, type Session, type Again, type Listed } from '../shared/course.ts';
 import { pending, type Plugin } from '../shared/plugins.ts';
 import { build, choosePlugins, getSession, importCourse, login, say, type Status } from './api.ts';
 import { Canvas } from './Canvas.tsx';
 import { Composer, CourseTalk, draft, History, Messages } from './Chat.tsx';
 import { moduleDeps } from './layout.ts';
+import { Learned, useLearned } from './Library.tsx';
 import { Levels } from './Levels.tsx';
 import { Placement, Play } from './Lesson.tsx';
 import { Trail } from './Outline.tsx';
@@ -29,14 +30,14 @@ const QUICK = ['降低难度', '增加实战章节'];
 
 export type View = 'graph' | 'read';
 
-export function Study({ id, view, onView, status, onChanged }: { id: string; view: View; onView: (v: View) => void; status: Status | null; onChanged: () => void }) {
+export function Study({ id, at, courses, view, onView, status, onChanged }: { id: string; /** 从知识库点进来的，直接展开这一关。 */ at?: string; courses: Listed[] | null; view: View; onView: (v: View) => void; status: Status | null; onChanged: () => void }) {
   const progress = useProgress();
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState('');
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(at ?? null);
   const [playing, setPlaying] = useState<{ id: string; level: number; again?: Again } | null>(null);
   const [skipping, setSkipping] = useState<string[] | null>(null); // 问要不要先测
-  const [exam, setExam] = useState<{ ids: string[]; proven: string[]; review?: number[]; n: number } | null>(null);
+  const [exam, setExam] = useState<{ ids: string[]; proven: string[]; review?: number[]; /** 以前在别的课学过，复习通过就放行。 */ learned?: boolean; n: number } | null>(null);
   const [later, setLater] = useState(false); // 这次打开先不复习
   const [talking, setTalking] = useState(false); // 只在窄屏起作用：盖住右边，显示对话
   const wide = useSyncExternalStore(onWide, () => WIDE.matches);
@@ -58,6 +59,7 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
   const versions = session?.chat.filter(m => m.course).length;
   useEffect(() => { if (title) onChanged(); }, [title, phase, versions]);
 
+  const known = useLearned(courses, session, !!status?.canAsk, () => void refresh());
   if (!session) return <div className="center">{error && <p className="error" role="alert">{error}</p>}</div>;
 
   const { course, chat, thinking, mine: owner } = session;
@@ -86,8 +88,11 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
     }
     choosePlugins(id, Object.fromEntries(plugins.map(p => [p.id, yes]))).then(() => { void refresh(); then(); }, e => setError(e.message));
   };
+  // 学过的先复习，没通过再照常学
+  const relearn = (concept: string) => { setPlaying(null); setExam({ ids: [concept], proven: [], learned: true, n: (exam?.n ?? 0) + 1 }); };
   // 第 1 级已经出好的直接开始，不为插件等
   const start = (concept: string, level = 1) => {
+    if (level === 1 && known.from(concept)) return relearn(concept);
     const has = level === 1 && allConcepts(course).find(c => c.id === concept)?.lesson;
     if (has) open(concept, level); else void prepare(() => open(concept, level));
   };
@@ -100,8 +105,9 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
     const ids = stale.slice(0, REVIEW_MAX).map(c => c.id);
     setExam({ ids, proven: [], review: ids.map(levelAt), n: (exam?.n ?? 0) + 1 });
   };
-  if (exam?.review) return <Placement key={exam.n} course={course} ids={exam.ids} proven={[]} review={exam.review} onExit={() => { setExam(null); void refresh(); }} onAgain={stale.length ? review : undefined} />;
-  if (exam) return <Placement key={exam.n} course={course} ids={exam.ids} proven={exam.proven} onExit={() => { setExam(null); void refresh(); }} onAgain={ids => setExam({ ids, proven: [], n: exam.n + 1 })} />;
+  if (exam?.review) return <Placement key={exam.n} course={course} ids={exam.ids} proven={[]} review={exam.review} onGraded={known.graded} onExit={() => { setExam(null); void refresh(); }} onAgain={stale.length ? review : undefined} />;
+  const learn = () => { setSelected(exam!.ids[0]); setExam(null); prepare(() => open(exam!.ids[0])); };
+  if (exam) return <Placement key={exam.n} course={course} ids={exam.ids} proven={exam.proven} onGraded={known.graded} learned={exam.learned} onLearn={exam.learned && nextConcept(progress, course)?.id === exam.ids[0] ? learn : undefined} onExit={() => { setExam(null); void refresh(); }} onAgain={ids => setExam({ ids, proven: [], n: exam.n + 1 })} />;
 
   // 想跳的关里，第 1 级都没过的要先测；学过一些的已经证明过了，不用再测
   const onSkip = (ids: string[]) => {
@@ -115,6 +121,8 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
   const module = course.modules.find(m => m.id === selected);
   const n = counts(progress, course);
   const next = nextStep(progress, course);
+  const learnt = allConcepts(course).filter(c => known.from(c.id)).length;
+  const learned = (c: Concept) => { const from = known.from(c.id); return from && <Learned from={from} name={c.name} onReview={() => relearn(c.id)} onDrop={() => known.drop(c.id).catch(e => setError(e.message))} />; };
   const grown = course.modules.length > 0;
   const copy = () => void importCourse(course).then(r => { location.hash = `c-${r.id}`; }, e => setError(e.message));
   // 大纲确认之前是在商量课程，之后就是助教
@@ -156,13 +164,13 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
         <section className="canvas" aria-label={view === 'graph' ? '知识图' : '闯关地图'}>
           {view === 'graph'
             ? <Canvas course={course} selected={selected} onSelect={setSelected} />
-            : <Trail course={course} from={selected} canMore={canAsk} canMake={canMake} onStart={start} onSkip={onSkip} onFocus={setSelected} />}
+            : <Trail course={course} from={selected} show={at === selected ? at : undefined} learned={learned} canMore={canAsk} canMake={canMake} onStart={start} onSkip={onSkip} onFocus={setSelected} />}
           <div className="cta" role="status">
             {error ? <span className="error">{error}</span>
               : thinking && phase === 'draft' ? <span>{thinking}…</span>
               : phase === 'draft' && !owner ? <><span>{status?.canCreate ? '本课程仅分享大纲，保存为副本后可生成题目。' : status?.guest ? '本课程仅分享大纲，登录后可生成题目。' : '本课程仅分享大纲。'}</span>
                   {status?.canCreate ? <Button onClick={copy}>保存为副本</Button> : status?.guest && <Button onClick={() => login()}>登录</Button>}</>
-              : phase === 'draft' ? <><span>{course.outlineBy === 'deeptutor' ? '大纲由 DeepTutor 生成。' : ''}请确认课程结构，可在对话中调整。</span>{owner && <Button onClick={() => void prepare(() => void act(build(id)))}>确认并生成题目</Button>}</>
+              : phase === 'draft' ? <><span>{course.outlineBy === 'deeptutor' ? '大纲由 DeepTutor 生成。' : ''}请确认课程结构，可在对话中调整。{learnt > 0 && `${learnt} 个知识点已学过，可复习后放行。`}</span>{owner && <Button onClick={() => void prepare(() => void act(build(id)))}>确认并生成题目</Button>}</>
               : selected ? null // 关卡或详情展开着，别挡住它的按钮
               : phase === 'lessons' ? <span>{course.build.message}，可先开始学习</span>
               : phase === 'error' || phase === 'paused' ? <><span>{course.build.message}</span>{owner && <Button onClick={() => void prepare(() => void act(build(id)))}>继续生成</Button>}</>
@@ -173,7 +181,7 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
           {view === 'graph' && (concept || module) && (
             <Card asChild><aside className="detail">
               <Button variant="ghost" size="icon" aria-label="关闭详情" onClick={() => setSelected(null)}><X /></Button>
-              {concept && <ConceptDetail course={course} concept={concept} chat={chat} onSelect={setSelected} canMore={canAsk} canMake={canMake} onStart={level => start(concept.id, level)} onSkip={onSkip} />}
+              {concept && <ConceptDetail course={course} concept={concept} learned={learned(concept)} chat={chat} onSelect={setSelected} canMore={canAsk} canMake={canMake} onStart={level => start(concept.id, level)} onSkip={onSkip} />}
               {module && <ModuleDetail course={course} module={module} onSelect={setSelected} onSkip={onSkip} />}
             </aside></Card>
           )}
@@ -202,7 +210,7 @@ export function Study({ id, view, onView, status, onChanged }: { id: string; vie
 
 const STATE = { done: '已通关', skipped: '已跳过', open: '进行中', far: '未解锁' };
 
-function ConceptDetail({ course, concept: c, chat, canMore, canMake, onSelect, onStart, onSkip }: { course: Course; concept: Concept; chat: Message[]; canMore: boolean; canMake: boolean; onSkip: (ids: string[]) => void; onSelect: (id: string) => void; onStart: (level: number) => void }) {
+function ConceptDetail({ course, concept: c, learned, chat, canMore, canMake, onSelect, onStart, onSkip }: { course: Course; concept: Concept; learned?: ReactNode; chat: Message[]; canMore: boolean; canMake: boolean; onSkip: (ids: string[]) => void; onSelect: (id: string) => void; onStart: (level: number) => void }) {
   const progress = useProgress();
   const state = fruitState(progress, course, c);
   const mark = progress.marks[course.id]?.[c.id];
@@ -217,6 +225,7 @@ function ConceptDetail({ course, concept: c, chat, canMore, canMake, onSelect, o
       <h2>{c.name}</h2>
       <p><Rich text={c.summary} /></p>
       {blocker && <p className="lockd"><Lock />通关「{blocker.name}」后解锁</p>}
+      {learned}
       <Levels course={course.id} concept={c} canMore={canMore} canMake={canMake} locked={!!blocker} onStart={onStart} />
       <div className="acts">
         {blocker && <Button onClick={() => onSelect(blocker.id)}>前往「{blocker.name}」</Button>}

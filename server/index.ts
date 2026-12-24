@@ -17,7 +17,7 @@ import { PLUGINS } from '../shared/plugins.ts';
 import { deeptutorConfigured, draftOutline } from './deeptutor.ts';
 import { allLevels, appendChat, list, listExamples, load, loadChat, loadLevels, loadProgress, remove, save, saveLevels, saveProgress } from './store.ts';
 
-const { thinking, isBuilding, startTurn, startBuild, choosePlugins, view, level, exam, levelProgress, adjust, lead, adapt, forOthers } = createTutor({
+const { thinking, isBuilding, startTurn, startBuild, choosePlugins, unlearn, view, level, exam, levelProgress, adjust, lead, adapt, forOthers } = createTutor({
   generate: generateObject,
   load,
   save,
@@ -27,6 +27,7 @@ const { thinking, isBuilding, startTurn, startBuild, choosePlugins, view, level,
   saveLevels,
   draftOutline: deeptutorConfigured ? draftOutline : undefined,
   installedPlugins,
+  shelf: async () => ({ courses: await list(), marks: await marks() }),
   concurrency: Number(process.env.BUILD_CONCURRENCY ?? 3),
 });
 
@@ -275,6 +276,18 @@ app.post('/api/courses/:id/plugins', async c => {
   if (!picks.success) return c.json({ error: '插件格式错误' }, 400);
   if (thinking(id)) return c.json({ error: '知识图修改中，请稍后再试' }, 409);
   await choosePlugins(id, picks.data);
+  return c.json({ id });
+});
+
+/** 不再当成学过的知识点。 */
+app.post('/api/courses/:id/unlearn', async c => {
+  const id = c.req.param('id');
+  const course = await load(id);
+  if (!course) return c.json(MISSING, 404);
+  const q = z.object({ concept: z.string().max(80), off: z.enum(['no', 'forgot']) }).safeParse(await c.req.json().catch(() => null));
+  if (!q.success || !allConcepts(course).find(k => k.id === q.data.concept)?.learned) return c.json({ error: '知识点不存在' }, 400);
+  if (thinking(id)) return c.json({ error: '知识图修改中，请稍后再试' }, 409);
+  await unlearn(id, q.data.concept, q.data.off);
   return c.json({ id });
 });
 

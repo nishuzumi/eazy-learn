@@ -145,8 +145,13 @@ const host: Host = {
   },
   concurrency: 2,
   installedPlugins: platform.installedPlugins,
+  async shelf() {
+    await ready();
+    const courses = [...mine.values(), ...[...library.values()].filter(c => !mine.has(c.id))];
+    return { courses, marks: Object.fromEntries(courses.map(c => [c.id, marksOf(c.id)])) };
+  },
 };
-const { thinking, isBuilding, startTurn, startBuild, choosePlugins: choose, view, level, exam, levelProgress, adjust: note, lead, adapt: remake, forOthers } = createTutor(host);
+const { thinking, isBuilding, startTurn, startBuild, choosePlugins: choose, unlearn: forget, view, level, exam, levelProgress, adjust: note, lead, adapt: remake, forOthers } = createTutor(host);
 
 const quantum = Course.parse(example);
 const Shared = z.object({ course: Course });
@@ -264,6 +269,12 @@ async function choosePlugins(id: string, picks: Record<string, boolean>) {
   return { id };
 }
 
+async function unlearn(id: string, concept: string, off: 'no' | 'forgot') {
+  own(id);
+  await forget(id, concept, off);
+  return { id };
+}
+
 async function build(id: string) {
   const course = structuredClone(own(id));
   if (thinking(id)) throw new Error('知识图修改中，请稍后再试');
@@ -367,5 +378,5 @@ async function restore(raw: unknown) {
 /** 等还没写完的都写完。 */
 const flush = async () => { await Promise.all([...queue.values()].map(q => q.done)); };
 
-return { getStatus, listCourses, listExamples, getSession, startSession, say, ask, getLead, adjust, getLevel, getExam, getMaking, choosePlugins, build, removeCourse, openExample, importCourse, exportCourse, adapt, publish, restore, flush, openCode };
+return { getStatus, listCourses, listExamples, getSession, startSession, say, ask, getLead, adjust, getLevel, getExam, getMaking, choosePlugins, unlearn, build, removeCourse, openExample, importCourse, exportCourse, adapt, publish, restore, flush, openCode };
 }

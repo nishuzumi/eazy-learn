@@ -34,6 +34,8 @@ export const say = (id: string, text: string, focus?: string) => call<Ref>('POST
 export const build = (id: string) => call<Ref>('POST', `/courses/${id}/build`);
 /** 记下这门课用不用建议的插件。 */
 export const choosePlugins = (id: string, picks: Record<string, boolean>) => call<Ref>('POST', `/courses/${id}/plugins`, picks);
+/** 不再当成学过的：no 是取消标记，forgot 是复习没通过。 */
+export const unlearn = (id: string, concept: string, off: 'no' | 'forgot') => call<Ref>('POST', `/courses/${id}/unlearn`, { concept, off });
 /** 取第 n 级的题；第 2、3 级没出过的话现出。带上 again 就是重考，取换过的那套。renew：还没开始做，学习者又提过难点的话换一套。 */
 export const getLevel = (id: string, concept: string, level: number, again?: Again, renew?: boolean) => call<{ steps: Step[] }>('POST', `/courses/${id}/levels`, { concept, level, again, renew }).then(r => r.steps);
 /** 某一级的题出到哪了；没在出就是 null。 */

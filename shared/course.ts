@@ -74,6 +74,11 @@ export const Keyword = z.object({
   def: z.string().describe('一句大白话解释，不超过 40 字'),
 });
 
+/** 这个知识点以前在哪门课学过（见 library.ts）。of 是那边当时的样子，改过就不算数。
+ * off：no 是用户取消了标记；forgot 是复习没通过，照常学，但仍是同一件事。 */
+export const Learned = z.object({ course: z.string(), concept: z.string(), of: z.string(), off: z.enum(['no', 'forgot']).optional() });
+export type Learned = z.infer<typeof Learned>;
+
 export const Concept = z.object({
   id: z.string(),
   name: z.string(),
@@ -86,6 +91,8 @@ export const Concept = z.object({
   more: z.record(z.string(), z.array(Step)).optional(),
   /** 改编时留下的原课各级内容，出题时参考；不分享出去。 */
   basis: z.record(z.string(), z.array(Step)).optional(),
+  /** 只在自己的课里有，不分享出去：别人不该看到我学过什么。 */
+  learned: Learned.optional(),
 });
 
 export const Module = z.object({
@@ -159,8 +166,8 @@ export const outlineOf = ({ master: _, ...c }: Course, prompt: string): Course =
   modules: c.modules.map(m => ({ ...m, concepts: m.concepts.map(bare) })),
   build: { phase: 'draft', message: '' },
 });
-/** 知识点本身，不带任何题目。 */
-export const bare = ({ lesson: _, more: __, basis: ___, ...c }: Concept): Concept => c;
+/** 知识点本身，不带任何题目，也不带学过什么。 */
+export const bare = ({ lesson: _, more: __, basis: ___, learned: ____, ...c }: Concept): Concept => c;
 
 /** 彻底学完了：每个知识点三级都过，跳过的不算。 */
 export const finished = (c: Course, marks: Record<string, { state: string; levels?: number[] }> = {}) => {

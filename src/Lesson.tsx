@@ -66,7 +66,7 @@ export function Play(at: Where) {
 }
 
 /** 几个知识点合起来考，各算各的。跳关测试：考过的放行并给第 1 级，没考过的留着学。复习：只决定下次什么时候再复习。 */
-export function Placement({ course, ids, proven, review, onExit, onAgain }: { course: Course; ids: string[]; proven: string[]; /** 复习时，各知识点学到第几级。 */ review?: number[]; onExit: () => void; onAgain?: (ids: string[]) => void }) {
+export function Placement({ course, ids, proven, review, learned, onGraded, onLearn, onExit, onAgain }: { course: Course; ids: string[]; proven: string[]; /** 复习时，各知识点学到第几级。 */ review?: number[]; /** 交卷后各知识点的成绩，没出成题的不算。 */ onGraded?: (scores: { id: string; accuracy: number }[]) => void; /** 以前在别的课学过，先复习再放行。 */ learned?: boolean; /** 没通过时照常学；前面还有关没通就不给。 */ onLearn?: () => void; onExit: () => void; onAgain?: (ids: string[]) => void }) {
   const [paper, setPaper] = useState<Exam | null>(null);
   const [error, setError] = useState('');
   const [missed, setMissed] = useState<number[] | null>(null);
@@ -79,7 +79,7 @@ export function Placement({ course, ids, proven, review, onExit, onAgain }: { co
     <div className="lesson making">
       <header><Button variant="ghost" size="icon" aria-label="退出" onClick={onExit}><X /></Button></header>
       <main>
-        <h1>{review ? '复习' : '跳关测试'}</h1>
+        <h1>{review || learned ? '复习' : '跳关测试'}</h1>
         <p>{picked.map(c => c.name).join('、')}</p>
         {error
           ? <><p className="error" role="alert">{error}</p><Button autoFocus onClick={load}>重试</Button></>
@@ -94,12 +94,13 @@ export function Placement({ course, ids, proven, review, onExit, onAgain }: { co
     return { id: c.id, name: c.name, right, total: mine.length, accuracy: mine.length ? Math.round((right / mine.length) * 100) : 0 };
   });
   if (!missed) return <Lesson course={course} concept={picked[0]} level={1} steps={paper.steps} canAsk={false} canMake={false} onExit={onExit} onOpen={() => {}}
-    exam={{ review: !!review, done: wrong => {
+    exam={{ review: !!review || !!learned, done: wrong => {
       const scores = grade(wrong);
       const right = scores.reduce((n, s) => n + s.right * 2, 0);
       if (review) reviewed(course.id, scores.filter(s => s.total), right);
       // 每答对一题 2 点，每过一关再加 10 点，和第 1 级一样
       else passExam(course.id, scores.filter(s => s.total), proven, right + scores.filter(s => s.accuracy >= PASS).length * 10);
+      onGraded?.(scores.filter(s => s.total));
       setMissed(wrong);
     } }} />;
 
@@ -126,15 +127,16 @@ export function Placement({ course, ids, proven, review, onExit, onAgain }: { co
     <div className="lesson finish">
       <main>
         <Button variant="ghost" size="icon" className="leave" aria-label="退出" onClick={onExit}><X /></Button>
-        <h1>{!failed.length ? '测试通过' : failed.length === scores.length ? '测试未通过' : `通过 ${scores.length - failed.length} 关，${failed.length} 关未通过`}</h1>
-        <p><b>每关正确率达到 {PASS}% 即可跳过，并获得{levelName(1)}</b></p>
+        <h1>{learned ? (failed.length ? '复习未通过' : '复习通过') : !failed.length ? '测试通过' : failed.length === scores.length ? '测试未通过' : `通过 ${scores.length - failed.length} 关，${failed.length} 关未通过`}</h1>
+        <p><b>{learned ? '' : '每关'}正确率达到 {PASS}% 即可{learned ? '放行' : '跳过'}，并获得{levelName(1)}</b></p>
         <ul className="recap marks">{scores.map(s => (
           <li key={s.id}>{s.accuracy >= PASS ? <CircleCheck className="good" /> : <CircleX className="bad" />}<b>{s.name}</b><span>{s.total ? `${s.right} / ${s.total}` : '题目生成失败，未测试'}</span></li>
         ))}</ul>
       </main>
       <footer><div className="foot">
-        {failed.length > 0 && onAgain && <Button variant="secondary" onClick={() => onAgain(failed.map(s => s.id))}>重新测试</Button>}
-        <Button autoFocus onClick={onExit}>{failed.length ? '返回学习' : '继续'}</Button>
+        {failed.length > 0 && onLearn && <Button variant="secondary" onClick={onExit}>返回地图</Button>}
+        {failed.length > 0 && onAgain && !learned && <Button variant="secondary" onClick={() => onAgain(failed.map(s => s.id))}>重新测试</Button>}
+        <Button autoFocus onClick={failed.length && onLearn ? onLearn : onExit}>{failed.length && learned ? (onLearn ? '开始学习' : '返回地图') : failed.length ? '返回学习' : '继续'}</Button>
       </div></footer>
     </div>
   );
