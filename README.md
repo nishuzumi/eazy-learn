@@ -1,59 +1,65 @@
-# 轻松学
+# Eazy Learn
 
-中文 · [English](README.en.md)
+English · [中文](README.zh.md)
 
-一个适用于任何领域的学习 agent。说出想学什么、现在什么基础，它会画出一张知识图，再为每个知识点出一节闯关小课：讲解、配图、练习，学完按遗忘规律安排复习。
+A learning agent for any subject. Tell it what you want to learn and what you already know. It draws a knowledge map, then builds a bite-sized lesson for each concept, with explanations, diagrams and exercises, and schedules reviews before you forget.
 
-在线体验：https://learn.bytemahou.com ，不登录即可学习示例课。
+Try it at https://learn.bytemahou.com. Sample courses are open without signing in.
 
-![闯关地图](docs/images/lesson-map.zh.jpg)
+![Lesson map](docs/images/lesson-map.en.jpg)
 
-## 功能
+## Features
 
-### 对话建课，先看图再出题
+### Say what you want to learn
 
-描述目标后生成知识图：每章一种颜色，箭头表示前置知识，节点可拖动。确认之前可以继续提要求，例如「再浅一点」「加一章讲排障」。已掌握的内容可以先摸底，考过的直接跳过。
+Describe your goal, what you already know and what you expect. A sentence or two is enough.
 
-![知识图](docs/images/knowledge-map.zh.jpg)
+![Entering a learning goal](docs/images/prompt.en.jpg)
 
-### 图文讲解，分级闯关
+### Approve the map, then generate
 
-每个知识点分初级、中级、高级，首次正确率达到 80% 过级，没过就针对错题换一套新题。题型有选择、判断、填空、配对、排序和滑块估算。讲解配示意图，题目出好后还会审核一遍，可以换另一个模型来审。
+You get a course plan and a knowledge map: one color per module, arrows for learning order, nodes you can drag. Keep refining it in the chat ("make it easier", "add a module on troubleshooting"), then select **Confirm and generate**. A pre-check lets you skip what you already know.
 
-![讲解与配图](docs/images/lesson.zh.jpg)
+![Reviewing the knowledge map before generating](docs/images/confirm.en.jpg)
 
-- **助教**：左侧随时可问。提交答案前只给提示；觉得太难时，可先做铺垫题，或调整后面的题。
-- **运行代码**：课程里的 Python 代码可在浏览器里逐行运行。
-- **用资料建课**（本地版）：用 PDF、图片或网址建课，讲解标明出处。
+### Illustrated lessons in three levels
 
-### 知识库与复习
+Each concept has Beginner, Intermediate and Advanced levels. Pass with 80% first-try accuracy, or retake a new set built around what you missed. Exercises include multiple choice, true or false, fill in the blanks, matching, ordering and slider estimates. Explanations come with diagrams. Every lesson is reviewed after it is written, by a separate model if you choose one.
 
-学过的术语自动汇总成词条，标出来自哪些课程。每个知识点按遗忘规律安排复习，每次都是新题。新课里遇到以前学过的内容会标出来，复习通过即可放行。
+![Lesson with a diagram](docs/images/lesson.en.jpg)
 
-![知识库](docs/images/knowledge-base.zh.jpg)
+- **Tutor**: ask anything, anytime. It only gives hints until you answer. If a question is too hard, warm up first or adjust the questions that follow.
+- **Runnable code**: run a course's Python code line by line in the browser.
+- **Courses from your sources** (local version): start from PDFs, images or URLs, with citations in each lesson.
 
-### 分享与改编
+### Knowledge base and reviews
 
-用文件分享课程，网站版还可用分享码和链接。没学完时只分享大纲，全部学完后分享完整课程。别人的课不适合自己时，在对话里说明，助教会改编成新的一份，原课不变。
+Terms you have learned are collected automatically, with the courses they came from. Each concept gets its own review schedule, with new questions every time. Anything you have already learned is marked in new courses; pass a short review to move on.
 
-### 中文与英文
+![Knowledge base](docs/images/knowledge-base.en.jpg)
 
-界面支持中文和英文，默认跟随浏览器，可在侧栏或设置里切换。课程内容使用你提问时的语言。
+### Share and adapt
 
-## 选择版本
+Share a course as a file, or by code and link on the website. Unfinished courses share only the outline; completed ones share the full course. If someone else's course doesn't suit you, say so in the chat and the tutor creates an adapted copy. The original stays unchanged.
 
-| | 本地版 | 网站版 |
+### English and Chinese
+
+The interface follows your browser's language. Switch it in the sidebar or in Settings. Courses are written in the language you use in the chat.
+
+## Choose a version
+
+| | Local | Website |
 |---|---|---|
-| 使用 | 在自己电脑上启动 | 打开 https://learn.bytemahou.com |
-| 模型 | 本机的 Claude Code、Codex、OpenCode、Pi，或自定义接口 | 自己的 OpenAI 或 Anthropic 兼容接口，浏览器直连，密钥不经过服务器 |
-| 数据 | 存在本机 `data/` | 登录后存在服务器，多设备同步 |
-| 用资料建课 | 支持 | 不支持 |
+| Use | Runs on your computer | Open https://learn.bytemahou.com |
+| Models | Claude Code, Codex, OpenCode or Pi on your machine, or a custom endpoint | Your own OpenAI- or Anthropic-compatible endpoint. The browser connects directly; keys never reach the server |
+| Data | Stored locally in `data/` | Stored on the server after sign-in, synced across devices |
+| Courses from sources | Yes | No |
 
-另有打包成单个 HTML 的云端版，见[总体结构](docs/architecture.md)。
+There is also a cloud version packaged as a single HTML file. See the [architecture overview](docs/architecture.md) (in Chinese).
 
-## 运行本地版
+## Run locally
 
-需要 Node 24。默认使用 Claude Code，请先登录（`claude auth login`）；也可以启动后在「设置」里更换。
+Requires Node 24. Claude Code is the default, so sign in first (`claude auth login`), or pick another engine in Settings after starting.
 
 ```bash
 npm install
@@ -63,41 +69,41 @@ npm install
 npm start
 ```
 
-浏览器会自动打开 http://localhost:8787 ，端口被占用时换下一个。
+Your browser opens http://localhost:8787, or the next free port.
 
-课程、对话和进度都存在 `data/`。备份或换电脑时，先停掉服务，再复制这个文件夹。`data/settings.json` 含明文密钥，把 `data/` 给别人前请先删除它。
+Courses, chats and progress are stored in `data/`. To back up or move to another computer, stop the server and copy that folder. `data/settings.json` contains API keys in plain text, so delete it before giving `data/` to anyone.
 
-### 模型
+### Models
 
-在「设置」里分别选择出题模型和审核模型。出题建议选高智商模型，审核可选中等模型。
+Choose a writer model and a reviewer model in Settings. Use a highly capable model for writing; a mid-range one is enough for reviewing.
 
-| 选项 | 说明 |
+| Option | Notes |
 |---|---|
-| Claude Code | 默认，使用 `claude` 命令行的登录 |
-| Codex | 使用 `codex login` 的登录，或 `OPENAI_API_KEY` |
-| OpenCode | 使用 `opencode auth login` 的登录，或各家的密钥环境变量 |
-| Pi | 使用 `pi` 里 `/login` 的登录，或各家的密钥环境变量 |
-| 自定义 | 填接口地址，自动识别协议。DeepSeek、Kimi、GLM、Ollama 等选这个 |
+| Claude Code | Default. Uses your `claude` CLI sign-in |
+| Codex | Uses your `codex login` sign-in, or `OPENAI_API_KEY` |
+| OpenCode | Uses your `opencode auth login` sign-in, or provider API key variables |
+| Pi | Uses your `/login` in `pi`, or provider API key variables |
+| Custom | Enter an endpoint URL; the protocol is detected automatically. For DeepSeek, Kimi, GLM, Ollama and others |
 
-### 局域网分享
+### Share on your network
 
 ```bash
 HOST=0.0.0.0 npm start
 ```
 
-同一网络的人可打开 `http://你的IP:8787` 学习，不能生成课程，也看不到你的对话。请勿在前面加反向代理，也不要直接放到公网。
+People on the same network can learn at `http://YOUR_IP:8787`. They can't generate courses or see your chats. Don't put a reverse proxy in front of it or expose it to the internet.
 
-## 部署网站版
+## Host the website
 
-在本机试用：
+To try it on your machine:
 
 ```bash
 npm run site
 ```
 
-打开 http://localhost:8788 ，数据库内嵌，无需另外安装。部署到 Railway 的步骤和环境变量见[开发与运维](docs/operations.md#部署到-railway)。
+Open http://localhost:8788. The database is embedded, so there is nothing else to install. For Railway deployment and environment variables, see [operations](docs/operations.md#部署到-railway) (in Chinese).
 
-## 开发
+## Development
 
 ```bash
 npm run dev
@@ -111,4 +117,4 @@ npm test
 npx tsc --noEmit
 ```
 
-架构、产品规则和各模块说明见 [docs](docs/README.md)。
+Architecture, product rules and module notes are in [docs](docs/README.md) (in Chinese).
