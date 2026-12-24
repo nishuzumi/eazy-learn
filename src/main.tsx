@@ -139,11 +139,10 @@ function Start({ need, canAttach, onOpen }: { need?: { text: string; action: str
   return (
     <div className={`center start${at.over ? ' over' : ''}`} {...at.drop}>
       <h1>想学什么？</h1>
-      <Composer autoFocus placeholder={at.docs.length ? '输入现有基础和学习目标，可不填' : canAttach ? '输入学习主题和现有基础，可粘贴网址、PDF 或图片' : '输入学习主题和现有基础'}
+      {/* 换 key：能用了就重新聚焦 */}
+      <Composer key={need ? 'locked' : 'open'} locked={!!need} autoFocus={!need} placeholder={at.docs.length ? '输入现有基础和学习目标，可不填' : canAttach ? '输入学习主题和现有基础，可粘贴网址、PDF 或图片' : '输入学习主题和现有基础'}
         tag={<Attached {...at} />} tools={canAttach && <AttachButton {...at} />} onPaste={at.onPaste} disabled={!!at.reading} ready={at.docs.length > 0}
         onSend={async text => {
-          // 抛出去，输入的内容才会留着
-          if (need) { need.go(); throw new Error(need.text); }
           goCourse((await startSession(text || '学习附上的资料', await at.withLinks(text))).id);
         }} />
       {need && <p className="note">{need.text}<Button variant="link" className="ml-2" onClick={need.go}>{need.action}</Button></p>}

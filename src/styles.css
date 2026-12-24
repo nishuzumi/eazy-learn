@@ -135,6 +135,7 @@ li:hover .del, .del:focus-visible { opacity: 1; }
 .composer textarea { min-height: 50px; }
 .start .composer textarea { min-height: 96px; font-size: 17px; }
 .composer:focus-within { border-color: var(--act); }
+.composer.locked { background: var(--field); border-color: var(--line); } .locked textarea { cursor: not-allowed; }
 ::placeholder { color: var(--soft); opacity: .85; }
 .send { position: absolute; right: 10px; bottom: 14px; }
 .focus { background: var(--field); border-radius: 8px; padding: 3px 10px; margin-bottom: 8px; font-size: 14px; font-weight: 700; }

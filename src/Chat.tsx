@@ -10,9 +10,11 @@ import { Textarea } from './ui/surface.tsx';
 export const draft = { text: '' };
 
 /** 输入框：回车发送，Shift+回车换行。发送失败时保留文字。 */
-export function Composer({ placeholder, disabled, autoFocus, temporary, tag, tools, ready, onPaste, onSend }: {
+export function Composer({ placeholder, disabled, locked, autoFocus, temporary, tag, tools, ready, onPaste, onSend }: {
   placeholder: string;
   disabled?: boolean;
+  /** 现在用不了：整个变灰，也不能输入。disabled 只是暂时不能发送。 */
+  locked?: boolean;
   autoFocus?: boolean;
   /** 临时对话：不碰主对话的草稿。 */
   temporary?: boolean;
@@ -28,7 +30,7 @@ export function Composer({ placeholder, disabled, autoFocus, temporary, tag, too
   const setText = (t: string) => { if (!temporary) draft.text = t; write(t); };
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
-  const off = disabled || sending || !(text.trim() || ready);
+  const off = locked || disabled || sending || !(text.trim() || ready);
   const send = async () => {
     if (off) return;
     setSending(true);
@@ -42,9 +44,9 @@ export function Composer({ placeholder, disabled, autoFocus, temporary, tag, too
     setSending(false);
   };
   return (
-    <form className="composer" onSubmit={e => { e.preventDefault(); void send(); }}>
+    <form className={`composer${locked ? ' locked' : ''}`} onSubmit={e => { e.preventDefault(); void send(); }}>
       {tag}
-      <Textarea aria-label={placeholder} rows={2} value={text} maxLength={4000} placeholder={placeholder} autoFocus={autoFocus} onPaste={onPaste}
+      <Textarea aria-label={placeholder} rows={2} value={text} maxLength={4000} placeholder={placeholder} disabled={locked} autoFocus={autoFocus} onPaste={onPaste}
         onChange={e => setText(e.target.value)}
         onKeyDown={e => {
           // isComposing：中文输入法选字时的回车不算发送。
