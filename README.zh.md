@@ -73,6 +73,18 @@ npm start
 
 课程、对话和进度都存在 `data/`。备份或换电脑时，先停掉服务，再复制这个文件夹。`data/settings.json` 含明文密钥，把 `data/` 给别人前请先删除它。
 
+### 用 Docker 运行本地版
+
+在 Linux 上进入项目根目录运行以下命令。使用 Docker Desktop 时，需要 4.34 或更高版本，并先启用 host networking。
+
+```bash
+docker compose up -d --build
+```
+
+打开 http://127.0.0.1:8787，在「设置 → AI 模型 → 自定义」里填接口地址和模型。容器可以直连宿主机上的 Ollama（`http://127.0.0.1:11434/v1`），不会继承宿主机命令行的登录状态。若 8787 被占用，在命令前加 `PORT=18787`，浏览器也改用这个端口。
+
+容器共享宿主机网络，只监听本机回环地址。不要反向代理或对外公开。SQLite 和设置存放在 Docker 的 `data` 命名卷中，与源码目录下的 `data/` 分开。密钥由后端明文保存，文件权限为 `0600`，界面只显示是否已保存。`docker compose down` 会保留数据，加 `-v` 会删除数据卷。
+
 ### 模型
 
 在「设置」里分别选择出题模型和审核模型。出题建议选高智商模型，审核可选中等模型。
@@ -95,13 +107,7 @@ HOST=0.0.0.0 npm start
 
 ## 部署网站版
 
-在本机试用：
-
-```bash
-npm run site
-```
-
-打开 http://localhost:8788 ，数据库内嵌，无需另外安装。部署到 Railway 的步骤和环境变量见[开发与运维](docs/operations.md#部署到-railway)。
+网站版需要 PostgreSQL。部署到 Railway 的步骤和环境变量见[开发与运维](docs/operations.md#部署到-railway)。
 
 ## 开发
 

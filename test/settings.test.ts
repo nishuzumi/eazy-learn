@@ -10,6 +10,7 @@ import { readJson } from '../shared/json.ts';
 import { detect, tidyUrl } from '../shared/detect.ts';
 import { EFFORT_DEFAULTS, ENGINES, forRole, isAdaptive, NO_MODELS, oneEach, REVIEW_EFFORT_DEFAULTS, settingsProblem, type Engine } from '../shared/settings.ts';
 import { createRelay } from '../server/relay.ts';
+import { explain } from '../server/engines.ts';
 import type { Saved } from '../server/settings.ts';
 
 const dir = await mkdtemp(join(tmpdir(), 'shixue-'));
@@ -32,7 +33,7 @@ test('设置：密钥不给界面，不填沿用，换了服务器就不带过�
   await saveSettings({ ...s, engine: 'custom', models: { ...s.models, custom: 'm' }, custom, apiKey: 'secret' });
   assert.equal((await stat(join(dir, 'settings.json'))).mode & 0o777, process.platform === 'win32' ? 0o666 : 0o600);
   const { apiKey: _, ...input } = await loadSettings();
-  assert.ok(!JSON.stringify(viewSettings(await loadSettings())).includes('secret'));
+  assert.deepEqual(viewSettings(await loadSettings()), { ...input, hasKey: true });
   assert.equal((await withKey(input)).apiKey, 'secret');
   assert.equal((await withKey({ ...input, apiKey: '' })).apiKey, '');
   assert.equal((await withKey({ ...input, custom: { ...custom, baseUrl: 'http://b.test/v1' } })).apiKey, '');
@@ -49,6 +50,13 @@ const base: Saved = {
   models: { claude: '', codex: '', opencode: '', pi: '', custom: 'claude-opus-5-5' },
   reviewers: NO_MODELS,
 };
+
+test('自定义接口报错即使回显了密钥，也不把它传给界面', () => {
+  const apiKey = 'sk-test-only-secret';
+  const saved = { ...base, apiKey };
+  assert.equal(explain(saved, new Error(`401 Unauthorized: ${apiKey}`)).message, '密钥无效，请在「设置」中检查');
+  assert.equal(explain(saved, `Bearer ${apiKey} failed: ${apiKey}`).message, 'Bearer *** failed: ***');
+});
 
 test('出题和审核各用各的模型和思考等级，没填审核模型就用出题的', () => {
   const of = (s: Saved) => ([undefined, 'write', 'draw', 'proof', 'check'] as const).map(r => { const x = forRole(s, r); return `${x.models[s.engine]} ${x.efforts[s.engine]}`; });

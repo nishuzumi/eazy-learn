@@ -183,7 +183,6 @@ export const core: Dictionary = {
   'OpenCode 未登录或登录已过期，请在终端运行 opencode auth login': 'OpenCode is signed out or its session expired. Run opencode auth login in a terminal',
   'Pi 未登录或登录已过期，请在终端运行 pi，再输入 /login': 'Pi is signed out or its session expired. Run pi in a terminal, then enter /login',
   '密钥无效，请在「设置」中检查': 'Invalid API key. Check it in Settings',
-  '{0}（{1}）': '{0} ({1})',
 
   // 账号、存储和分享码
   '登录已过期，请重新登录': 'Your session has expired. Sign in again',

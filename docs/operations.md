@@ -2,17 +2,18 @@
 
 ## 本地开发
 
-需要 Node 24（`.node-version`，版本不对时 npm 直接报错）。
+直接运行 npm 命令需要 Node 24（`.node-version`）。Docker 镜像自带 Node。
 
 | 命令 | 作用 |
 |---|---|
 | `npm start` | 构建并启动本地版，自动打开浏览器，默认 http://localhost:8787 ，被占用时往后找 |
 | `npm run dev` | 开发模式，界面热更新 |
-| `npm run site` | 本机试用网站版，http://localhost:8788 |
+| `docker compose up -d --build` | 构建并启动本地版，http://127.0.0.1:8787 |
 | `npm run build:cloud` | 打包云端版到 `dist-cloud/index.html` |
 
 - 默认用 Claude Code，要先登录（`claude auth login`），它和 Claude 桌面应用的登录是分开的。
-- 本机的网站版用内嵌的 Postgres（PGlite），存在 `data/site`；没配发信时，登录链接显示在终端里。
+- Docker 使用宿主机网络，保留本地版按回环地址判断主人的逻辑。适用于 Linux，Docker Desktop 4.34 及以上需手动打开 host networking。端口冲突可用 `PORT=18787 docker compose up -d --build`。
+- 容器以 `node` 用户运行，命名卷 `data` 挂载到 `/app/data`。备份时先停服务，保护好含密钥的 `settings.json`。`docker compose down` 保留卷，`docker compose down -v` 会删除卷。模型配置见[本地版说明](../README.zh.md#用-docker-运行本地版)。
 - 云端版更新到 claude.ai 的 artifact，要声明 `sample`、`db`、`user`、`downloads` 四项能力，其中 `library` 路径只允许编辑者写。
 - 改动直接提交到 `main`，不开 PR。推送后线上网站会自动更新，所以先跑完检查。
 
@@ -60,7 +61,7 @@ npx tsc --noEmit
 |---|---|---|
 | `PORT` | `8787` | 端口。指定后不会自动换 |
 | `HOST` | `127.0.0.1` | 监听地址。`0.0.0.0` 让同一网络的人能打开，先看[主人和访客](modules/local-engines.md#主人和访客) |
-| `DATA_DIR` | `data` | 数据目录，网站版试用也用它 |
+| `DATA_DIR` | `data` | 本地版数据目录 |
 | `BUILD_CONCURRENCY` | `3` | 同时出几个知识点的题 |
 | `AGENT_MODEL` | 无 | 没在设置里保存过时，Claude Code 的出题和审核都用它 |
 | `AGENT_WORKSPACE` | `.agent-workspace` | agent 的工作目录 |
@@ -80,9 +81,7 @@ npx tsc --noEmit
 | `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET` | 同上 | 回调地址 `<网站地址>/api/auth/callback/github` |
 | `RESEND_API_KEY`、`MAIL_FROM` | 同上 | 用 Resend 发登录链接，`MAIL_FROM` 的域名要先验证 |
 | `ADMIN_EMAILS` | 选填 | 管理员的登录邮箱，逗号分隔。不填就没有人能安装插件 |
-| `PORT` | 平台提供 | 线上默认 8080，本机试用默认 8788 |
-
-本机试用时，登录和 `ADMIN_EMAILS` 这几项可选填，数据库和密钥自动生成。
+| `PORT` | 平台提供 | 默认 8080 |
 
 ## 隐私说明
 

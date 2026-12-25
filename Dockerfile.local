@@ -1,0 +1,21 @@
+FROM node:24-bookworm-slim AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
+COPY . .
+RUN npm run build && npm prune --omit=dev --no-audit --no-fund
+
+FROM node:24-bookworm-slim
+WORKDIR /app
+ENV NODE_ENV=production HOST=127.0.0.1 PORT=8787 AGENT_WORKSPACE=/tmp/agent-workspace
+RUN install -d -m 700 -o node -g node /app/data
+# Debian 使用 glibc。PGlite 仅供测试，但 npm 会因可选 peer 依赖保留它。
+COPY --from=build --exclude=**/*-musl --exclude=**/@electric-sql/pglite /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
+COPY package.json ./
+COPY server ./server
+COPY shared ./shared
+COPY src/math.ts ./src/math.ts
+COPY examples ./examples
+USER node
+CMD ["node", "--import", "tsx", "server/index.ts"]

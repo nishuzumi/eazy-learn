@@ -18,7 +18,6 @@
     "build": "tsc --noEmit && vite build",
     "build:cloud": "tsc --noEmit && vite build --mode cloud",
     "start": "vite build --logLevel error && tsx server/index.ts --open",
-    "site": "vite build --mode site --logLevel error && tsx site/dev.ts",
     "build:site": "tsc --noEmit && vite build --mode site",
     "start:site": "node --import tsx site/server.ts",
     "test": "node --import tsx --test 'test/*.test.ts'"

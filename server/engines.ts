@@ -76,10 +76,12 @@ const LOGIN = {
   custom: () => t`密钥无效，请在「设置」中检查`,
 };
 
-/** 登录失效再试也没用，直接说怎么办；其他失败照原话。 */
+/** 接口可能把请求里的凭证写进错误消息。登录失败只给操作提示，其他报错先去掉密钥。 */
 export function explain(s: Saved, e: unknown): Error {
   const message = e instanceof Error ? e.message : String(e);
-  return /\b401\b|unauthori[sz]ed|failed to authenticate|not logged in|auth login|invalid.{0,12}api.?key|invalid_grant|refresh.{0,30}token|no .{0,40}(api key|credential|login).{0,20} found/i.test(message)
-    ? new StopError(t`${LOGIN[s.engine]()}（${message.slice(0, 200)}）`)
-    : e instanceof Error ? e : new Error(message);
+  if (/\b401\b|unauthori[sz]ed|failed to authenticate|not logged in|auth login|invalid.{0,12}api.?key|invalid_grant|refresh.{0,30}token|no .{0,40}(api key|credential|login).{0,20} found/i.test(message)) {
+    return new StopError(LOGIN[s.engine]());
+  }
+  if (s.engine === 'custom' && s.apiKey) return new Error(message.replaceAll(s.apiKey, '***'));
+  return e instanceof Error ? e : new Error(message);
 }
