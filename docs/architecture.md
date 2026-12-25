@@ -46,7 +46,7 @@ flowchart LR
 | `shared/` | 各版本共用，不依赖 Node 或浏览器界面 |
 | `src/` | 界面和三份数据层；`src/ui/` 是统一组件，`src/python/` 是代码运行 |
 | `server/` | 本地版服务：接口、存储、agent、抓网页；`docs.ts` 是和网站版共用的读写 |
-| `site/` | 网站版后端；`server.ts` 是线上入口，`dev.ts` 是本机试用 |
+| `site/` | 网站版后端，入口是 `server.ts` |
 | `public/` | 运行代码的隔离页 `python.html` |
 | `examples/` | 示例课 |
 | `test/` | 测试 |
@@ -84,7 +84,6 @@ flowchart LR
 |---|---|
 | `learn.db` | SQLite 数据库：课程、对话、题目、资料、进度和已安装的插件 |
 | `settings.json` | 设置和密钥，明文，权限 0600。单独放，复制数据库时不会带出密钥；把 `data/` 给别人前先删掉 |
-| `site/` | 本机试用网站版的数据库和签名密钥 |
 
 备份或换电脑时，先停掉本地版，再复制整个文件夹。
 
@@ -99,7 +98,7 @@ flowchart LR
 | `sources` | 课程 id | [资料](modules/sources.md)原文，只有本地版有 |
 
 - `server/docs.ts` 只用两种数据库都认的写法，`test/docs.test.ts` 用同一组检查跑两边。建表和用到时间的语句各写各的（`server/sqlite.ts`、`site/app.ts`）。
-- 用 Node 自带的 SQLite（`node:sqlite`）。不用 PGlite：两个程序同时打开同一份数据时，它不报错但会丢数据，而同时开着 `npm run dev` 和 `npm start` 很常见。
+- 本地版用 Node 自带的 SQLite（`node:sqlite`）。网站版使用 PostgreSQL，测试用 PGlite 在内存里模拟 PostgreSQL。
 - 要先读再写的（如往对话里加一句）带上版本号，被别人写过就重读重写。
 - `settings.json` 或进度损坏时直接报错，不当成空的，否则会被覆盖。
 

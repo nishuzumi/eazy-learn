@@ -1,0 +1,18 @@
+services:
+  eazy-learn:
+    image: eazy-learn:local
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: Dockerfile.local
+    # 本地版通过回环地址识别主人。使用宿主机网络，仍只监听 127.0.0.1。
+    network_mode: host
+    environment:
+      PORT: ${PORT:-8787}
+    volumes:
+      - data:/app/data
+    init: true
+    restart: unless-stopped
+
+volumes:
+  data:

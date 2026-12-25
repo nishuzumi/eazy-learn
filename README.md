@@ -73,6 +73,18 @@ Your browser opens http://localhost:8787, or the next free port.
 
 Courses, chats and progress are stored in `data/`. To back up or move to another computer, stop the server and copy that folder. `data/settings.json` contains API keys in plain text, so delete it before giving `data/` to anyone.
 
+### Run the local version with Docker
+
+On Linux, run this command from the repository root. Docker Desktop 4.34 or later requires host networking to be enabled.
+
+```bash
+docker compose up -d --build
+```
+
+Open http://127.0.0.1:8787 and choose **Custom** in the AI model settings. The container can reach Ollama on the host at `http://127.0.0.1:11434/v1`. It does not inherit your CLI sign-ins. If port 8787 is busy, prefix the command with `PORT=18787` and use that port in your browser.
+
+The service uses the host network and listens only on loopback. Keep it off public networks and reverse proxies. The Docker volume `data` holds SQLite and the server settings, separately from the checkout's `data/` folder. The server stores the API key in plain text with file mode `0600` and only tells the browser whether a key is saved. `docker compose down` keeps the volume. Adding `-v` deletes it.
+
 ### Models
 
 Choose a writer model and a reviewer model in Settings. Use a highly capable model for writing; a mid-range one is enough for reviewing.
@@ -95,13 +107,7 @@ People on the same network can learn at `http://YOUR_IP:8787`. They can't genera
 
 ## Host the website
 
-To try it on your machine:
-
-```bash
-npm run site
-```
-
-Open http://localhost:8788. The database is embedded, so there is nothing else to install. For Railway deployment and environment variables, see [operations](docs/operations.md#部署到-railway) (in Chinese).
+The website requires PostgreSQL. For Railway deployment and environment variables, see [operations](docs/operations.md#部署到-railway) (in Chinese).
 
 ## Development
 

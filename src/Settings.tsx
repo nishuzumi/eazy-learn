@@ -169,7 +169,7 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
                   <Field label={t`密钥（选填）`} type="password" value={key ?? ''} placeholder={s.hasKey ? t`已保存，留空则不修改` : ''}
                     onChange={e => { forget(); setSaid(null); setKey(e.target.value); }}
                     onBlur={() => { if (s.custom.baseUrl.trim()) find(s.custom.baseUrl, key).catch(() => {}); }}
-                    note={s.web ? t`仅保存在当前浏览器，直接发送至上述接口，不经过本站服务器` : t`仅保存在本机，更换接口地址后需重新填写`} />
+                    note={s.web ? t`仅保存在当前浏览器，直接发送至上述接口，不经过本站服务器` : t`密钥仅保存在本地服务端，保存后不再显示。更换接口服务器时需重新填写。`} />
                   {pair('efforts', <div className="field">
                     <div className="field-head"><b>{t`出题模型`}</b><Button type="button" variant="link" disabled={finding || !!busy} onClick={() => find(s.custom.baseUrl, key, true).catch(() => {})}>{finding ? t`正在获取…` : found ? t`刷新列表` : t`获取模型`}</Button></div>
                     <ModelPicker label={t`出题模型`} value={s.models.custom} models={found?.models ?? []} onChange={m => change({ models: { ...s.models, custom: m } })} />

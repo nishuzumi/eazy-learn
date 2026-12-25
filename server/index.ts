@@ -117,7 +117,11 @@ app.post('/api/settings/detect', async c => {
   const error = urlProblem(baseUrl);
   if (error) return c.json({ error }, 400);
   try {
-    return c.json(await detect(baseUrl, await keyFor({ ...q.data, baseUrl }), url => t`无法连接 ${new URL(url).host}，请检查地址和服务状态`));
+    const key = await keyFor({ ...q.data, baseUrl });
+    const found = await detect(baseUrl, key, url => t`无法连接 ${new URL(url).host}，请检查地址和服务状态`);
+    // 模型列表来自上游，不能把它回显的密钥带回界面。
+    if (key) found.models = found.models.filter(id => !id.includes(key));
+    return c.json(found);
   } catch (e) {
     return c.json({ error: e instanceof Error ? e.message : String(e) }, 502);
   }

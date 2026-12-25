@@ -207,7 +207,7 @@ export const account: Dictionary = {
   '密钥（选填）': 'API key (optional)',
   '已保存，留空则不修改': 'Saved. Leave blank to keep',
   '仅保存在当前浏览器，直接发送至上述接口，不经过本站服务器': 'Stored only in this browser and sent directly to the API above, never through our servers',
-  '仅保存在本机，更换接口地址后需重新填写': 'Stored only on this device. Re-enter it if the API URL changes',
+  '密钥仅保存在本地服务端，保存后不再显示。更换接口服务器时需重新填写。': 'Stored only on the local server and never shown again. Re-enter the key when switching API servers.',
   '出题模型': 'Writer model',
   '审核模型': 'Reviewer model',
   '建议选择高智商模型': 'A highly capable model is recommended',

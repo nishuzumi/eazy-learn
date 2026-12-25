@@ -1,4 +1,4 @@
-/** 线上的网站版，配置见 docs/operations.md「部署到 Railway」。本机试用是 dev.ts。 */
+/** 网站版，配置见 docs/operations.md「部署到 Railway」。 */
 import { serve } from '@hono/node-server';
 import { PostgresDialect } from 'kysely';
 import pg from 'pg';
