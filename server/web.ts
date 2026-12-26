@@ -82,6 +82,18 @@ function decode(raw: Buffer, type: string): string {
   try { return new TextDecoder(charset).decode(raw); } catch { return new TextDecoder().decode(raw); }
 }
 
+/** 从网址路径里取文件名；遇到非 UTF-8 百分号编码（如 GBK）时退回原样，不抛出异常。 */
+function fileName(url: URL): string {
+  const seg = /[^/]*$/.exec(url.pathname)![0];
+  let decoded = seg;
+  try {
+    decoded = decodeURIComponent(seg.replace(/%(?![\da-f]{2})/gi, '%25'));
+  } catch {
+    // 非 UTF-8 字节序列无法按 UTF-8 解码，保留原样
+  }
+  return decoded.slice(0, 200) || url.hostname;
+}
+
 export async function fetchPage(address: string, net: Net = NET): Promise<Fetched> {
   const typed = address.trim();
   let url = URL.parse(/^[a-z][a-z\d+.-]*:/i.test(typed) && !/^[\w.-]+:\d+(\/|$)/.test(typed) ? typed : `https://${typed}`);
@@ -100,7 +112,7 @@ export async function fetchPage(address: string, net: Net = NET): Promise<Fetche
         if (status !== 200) throw new Error(status === 401 || status === 403 ? t`该网页拒绝访问，可保存为 PDF 后添加` : status === 404 ? t`网页不存在，请检查网址` : t`网页返回错误（${status}）`);
         url.hash = '';
         const type = (res.headers['content-type'] ?? 'text/html').toLowerCase();
-        const name = decodeURIComponent(/[^/]*$/.exec(url.pathname)![0].replace(/%(?![\da-f]{2})/gi, '%25')).slice(0, 200) || url.hostname;
+        const name = fileName(url);
         if (type.startsWith('application/pdf')) return { pdf: (await body(res, MAX_BYTES)).toString('base64'), name, url: url.href };
         if (/^(text\/html|application\/xhtml\+xml)/.test(type)) return { doc: { ...readHtml(decode(await body(res, MAX_HTML), type), url.hostname), kind: 'web', url: url.href } };
         if (/^text\/(plain|markdown)/.test(type)) return { doc: { name, kind: 'web', url: url.href, parts: readText(decode(await body(res, MAX_HTML), type), name) } };

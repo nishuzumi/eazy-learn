@@ -170,8 +170,12 @@ function OrderView({ step, locked, onVerdict }: Props<'order'>) {
 }
 
 function SliderView({ step, locked, onVerdict }: Props<'slider'>) {
-  // 起点放在离答案较远的一端，避免不动就答对。
-  const [v, setV] = useState(step.answer - step.min > step.max - step.answer ? step.min : step.max);
+  // 起点放在离答案较远的一端，对齐到实际可达的最大刻度，避免不动就答对或初值落空。
+  const eps = 1e-9 * Math.max(1, Math.abs(step.min), Math.abs(step.max), Math.abs(step.step));
+  let maxK = Math.floor((step.max - step.min) / step.step + 1e-9);
+  while (maxK > 0 && step.min + maxK * step.step > step.max + eps) maxK--;
+  const top = maxK > 0 ? Math.min(step.max, step.min + maxK * step.step) : step.max;
+  const [v, setV] = useState(step.answer - step.min > top - step.answer ? step.min : top);
   const digits = (String(step.step).split('.')[1] ?? '').length;
   const pct = (x: number) => ((x - step.min) / (step.max - step.min)) * 100;
   return (

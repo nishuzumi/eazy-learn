@@ -291,9 +291,18 @@ export function stepProblem(s: Step): string | null {
     case 'order':
       if (s.items.length < 2 || new Set(s.items.map(normKey)).size !== s.items.length) return t`步骤过少或重复`;
       break;
-    case 'slider':
+    case 'slider': {
+      if (![s.min, s.max, s.step, s.answer, s.tolerance].every(Number.isFinite)) return t`数值范围不合法`;
       if (!(s.step > 0 && s.max > s.min && s.answer >= s.min && s.answer <= s.max && s.tolerance >= 0)) return t`数值范围不合法`;
+      const eps = 1e-9 * Math.max(1, Math.abs(s.min), Math.abs(s.max), Math.abs(s.step));
+      let maxK = Math.floor((s.max - s.min) / s.step + 1e-9);
+      while (maxK > 0 && s.min + maxK * s.step > s.max + eps) maxK--;
+      if (maxK < 1) return t`数值范围不合法`;
+      const k = Math.min(maxK, Math.max(0, Math.round((s.answer - s.min) / s.step)));
+      const nearest = s.min + k * s.step;
+      if (Math.abs(nearest - s.answer) > s.tolerance + 1e-9) return t`数值范围不合法`;
       break;
+    }
   }
   return richFields(s).some(hasBadMath) ? t`公式格式有误` : null;
 }

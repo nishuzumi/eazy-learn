@@ -76,8 +76,9 @@ export function Study({ id, at, courses, view, onView, status, onChanged }: { id
   const canAsk = !!status?.canAsk;
   // 该不该换题重考在开始时就定下来：做完那一刻进度会变，不能把结束页冲掉
   const open = (concept: string, level = 1) => setPlaying({ id: concept, level, again: againOf(progress, id, concept, level) });
-  // 自己的课，没出好的关点开就能现出
-  const canMake = owner && canAsk;
+  const busy = thinking !== null;
+  // 自己的课，没出好的关点开就能现出；正在改图时先暂停现出
+  const canMake = owner && canAsk && !busy;
   /** 要出题了：课程建议的插件没问过就先问，已安装的直接用。 */
   const prepare = (then: () => void) => {
     const { turnOn, ask: missing } = pending(course.plugins, installed());
@@ -181,7 +182,7 @@ export function Study({ id, at, courses, view, onView, status, onChanged }: { id
         <section className="canvas" aria-label={view === 'graph' ? t`知识图` : t`闯关地图`}>
           {view === 'graph'
             ? <Canvas course={course} selected={selected} onSelect={setSelected} />
-            : <Trail course={course} from={selected} show={at === selected ? at : undefined} learned={learned} canMore={canAsk} canMake={canMake} onStart={start} onSkip={onSkip} onFocus={setSelected} />}
+            : <Trail course={course} from={selected} show={at === selected ? at : undefined} learned={learned} canMore={canAsk} canMake={canMake} busy={busy} onStart={start} onSkip={onSkip} onFocus={setSelected} />}
           <div className="cta" role="status">
             {error ? <span className="error">{error}</span>
               : thinking && phase === 'draft' ? <span>{thinking}…</span>
@@ -194,12 +195,12 @@ export function Study({ id, at, courses, view, onView, status, onChanged }: { id
               : phase === 'error' || phase === 'paused' ? <><span>{course.build.message}</span>{owner && <Button onClick={make}>{t`继续生成`}</Button>}</>
               : stale.length && !later ? <><span>{t`${stale.length} 个知识点待复习`}</span><div className="acts"><Button variant="ghost" onClick={() => setLater(true)}>{t`稍后`}</Button><Button onClick={review}>{t`开始复习`}</Button></div></>
               : view === 'read' || !next || !(next.concept.lesson || canMake) ? null
-              : <Button onClick={() => start(next.concept.id, next.level)}>{againOf(progress, course.id, next.concept.id, next.level) ? t`重考：${next.concept.name}` : n.levels ? t`继续学习：${next.concept.name}` : t`开始学习：${next.concept.name}`}</Button>}
+              : <Button disabled={busy} onClick={() => start(next.concept.id, next.level)}>{againOf(progress, course.id, next.concept.id, next.level) ? t`重考：${next.concept.name}` : n.levels ? t`继续学习：${next.concept.name}` : t`开始学习：${next.concept.name}`}</Button>}
           </div>
           {view === 'graph' && (concept || module) && (
             <Card asChild><aside className="detail">
               <Button variant="ghost" size="icon" aria-label={t`关闭详情`} onClick={() => setSelected(null)}><X /></Button>
-              {concept && <ConceptDetail course={course} concept={concept} learned={learned(concept)} chat={chat} onSelect={setSelected} canMore={canAsk} canMake={canMake} onStart={level => start(concept.id, level)} onSkip={onSkip} />}
+              {concept && <ConceptDetail course={course} concept={concept} learned={learned(concept)} chat={chat} onSelect={setSelected} canMore={canAsk} canMake={canMake} busy={busy} onStart={level => start(concept.id, level)} onSkip={onSkip} />}
               {module && <ModuleDetail course={course} module={module} onSelect={setSelected} onSkip={onSkip} />}
             </aside></Card>
           )}
@@ -235,7 +236,7 @@ export function Study({ id, at, courses, view, onView, status, onChanged }: { id
 
 const STATE = { done: t`已通关`, skipped: t`已跳过`, open: t`进行中`, far: t`未解锁` };
 
-function ConceptDetail({ course, concept: c, learned, chat, canMore, canMake, onSelect, onStart, onSkip }: { course: Course; concept: Concept; learned?: ReactNode; chat: Message[]; canMore: boolean; canMake: boolean; onSkip: (ids: string[]) => void; onSelect: (id: string) => void; onStart: (level: number) => void }) {
+function ConceptDetail({ course, concept: c, learned, chat, canMore, canMake, busy, onSelect, onStart, onSkip }: { course: Course; concept: Concept; learned?: ReactNode; chat: Message[]; canMore: boolean; canMake: boolean; busy: boolean; onSkip: (ids: string[]) => void; onSelect: (id: string) => void; onStart: (level: number) => void }) {
   const progress = useProgress();
   const state = fruitState(progress, course, c);
   const mark = progress.marks[course.id]?.[c.id];
@@ -253,10 +254,10 @@ function ConceptDetail({ course, concept: c, learned, chat, canMore, canMake, on
       {c.refs && <p className="note">{t`出处：${cited(c.refs)}`}</p>}
       {blocker && <p className="lockd"><Lock />{t`通关「${blocker.name}」后解锁`}</p>}
       {learned}
-      <Levels course={course.id} concept={c} canMore={canMore} canMake={canMake} locked={!!blocker} onStart={onStart} />
+      <Levels course={course.id} concept={c} canMore={canMore} canMake={canMake} locked={!!blocker} busy={busy} onStart={onStart} />
       <div className="acts">
         {blocker && <Button onClick={() => onSelect(blocker.id)}>{t`前往「${blocker.name}」`}</Button>}
-        {goal && <Button disabled={!c.lesson && !canMake} onClick={() => onStart(goal)}>{!c.lesson && !canMake ? t`题目未生成` : againOf(progress, course.id, c.id, goal) ? t`重考` : goal === 1 ? t`开始学习` : t`学习${levelName(goal)}`}</Button>}
+        {goal && <Button disabled={busy || (!c.lesson && !canMake)} onClick={() => onStart(goal)}>{!c.lesson && !canMake ? t`题目未生成` : againOf(progress, course.id, c.id, goal) ? t`重考` : goal === 1 ? t`开始学习` : t`学习${levelName(goal)}`}</Button>}
         {state === 'skipped'
           ? <Button variant="secondary" onClick={() => unskip(course.id, [c.id])}>{t`取消跳过`}</Button>
           : state !== 'done' && <Button variant="secondary" onClick={() => onSkip([c.id])}>{t`跳过本关`}</Button>}

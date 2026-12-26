@@ -15,6 +15,14 @@ const KEY = 'shixue:progress:v1';
 const CARRY = 'shixue:carry';
 const EMPTY: Store = { marks: {}, xp: 0, days: [] };
 
+function readRaw(): string | null {
+  try {
+    return localStorage.getItem(KEY);
+  } catch {
+    return null;
+  }
+}
+
 function read(): Store {
   try {
     return { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
@@ -23,13 +31,18 @@ function read(): Store {
   }
 }
 
+let lastRaw = readRaw();
 let store = read();
 const listeners = new Set<() => void>();
+let push: ((s: Store) => void) | undefined;
+let saving = true;
 
 function update(next: Store) {
   store = next;
   if (saving) try {
-    localStorage.setItem(KEY, JSON.stringify(store));
+    const raw = JSON.stringify(store);
+    localStorage.setItem(KEY, raw);
+    lastRaw = raw;
   } catch {
     // 隐私模式下写不进去：本次会话内仍然有效。
   }
@@ -37,8 +50,40 @@ function update(next: Store) {
   push?.(store);
 }
 
-let push: ((s: Store) => void) | undefined;
-let saving = true;
+/** 写之前如果别的标签页已经改过本地存储，先合并进来，避免覆盖对方的进度。 */
+function syncLocal() {
+  if (!saving) return;
+  const raw = readRaw();
+  if (raw === null || raw === lastRaw) return;
+  lastRaw = raw;
+  try {
+    store = merge(store, { ...EMPTY, ...JSON.parse(raw) });
+  } catch {
+    // 忽略损坏的数据
+  }
+}
+
+if (typeof addEventListener === 'function') {
+  addEventListener('storage', e => {
+    if (!saving || e.key !== KEY) return;
+    lastRaw = e.newValue;
+    if (!e.newValue) return;
+    try {
+      const incoming: Store = { ...EMPTY, ...JSON.parse(e.newValue) };
+      const merged = merge(store, incoming);
+      const mergedRaw = JSON.stringify(merged);
+      if (mergedRaw === JSON.stringify(store)) return;
+      if (mergedRaw === JSON.stringify(merge(incoming, incoming))) {
+        store = merged;
+        listeners.forEach(f => f());
+      } else {
+        update(merged);
+      }
+    } catch {
+      // 忽略损坏的数据
+    }
+  });
+}
 
 /** 网站版没登录：进度从零开始，只在内存里，刷新就没了。浏览器里已存的不读也不动，可能是谁登录过期前还没同步的。 */
 export function memoryOnly() {
@@ -115,7 +160,7 @@ export function belongTo(uid: string | null) {
       update(EMPTY);
     }
     if (uid) localStorage.setItem(OWNER, uid);
-    else { localStorage.removeItem(OWNER); localStorage.removeItem(KEY); }
+    else { localStorage.removeItem(OWNER); localStorage.removeItem(KEY); lastRaw = null; }
   } catch {
     // 隐私模式下本来就没存
   }
@@ -169,6 +214,7 @@ export function due(p: Store, course: Course, now = Date.now()): Concept[] {
 
 /** 复习完：只改下次复习的时间，不动等级。 */
 export function reviewed(courseId: string, scores: { id: string; accuracy: number }[], xp: number) {
+  syncLocal();
   const today = dayKey(new Date());
   update({ ...store, memory: remember(courseId, scores.map(s => ({ id: s.id, good: s.accuracy >= PASS }))), xp: store.xp + xp, days: store.days.includes(today) ? store.days : [...store.days, today] });
 }
@@ -176,6 +222,7 @@ export function reviewed(courseId: string, scores: { id: string; accuracy: numbe
 /** 同一件事在别的课里也学过：这边练了，那边的复习时间一起改。经验和等级不动。 */
 export function echo(items: { course: string; id: string; good: boolean }[]) {
   if (!items.length) return;
+  syncLocal();
   const memory = { ...store.memory };
   for (const { course, id, good } of items) memory[course] = { ...memory[course], [id]: practiced(memory[course]?.[id], good) };
   update({ ...store, memory });
@@ -195,6 +242,7 @@ export const retakeOf = (p: Store, courseId: string, conceptId: string, level: n
 
 /** 做完一套题，返回过没过。没到及格线就不升级，只记下要重考；重练已经过了的级不会掉级。 */
 export function finish(courseId: string, conceptId: string, level: number, accuracy: number, xp: number, missed: number[] = []): boolean {
+  syncLocal();
   const old = store.marks[courseId]?.[conceptId];
   const ok = accuracy >= PASS || levelsOf(old).length >= level;
   const again = { ...store.again?.[courseId] };
@@ -213,6 +261,7 @@ export function finish(courseId: string, conceptId: string, level: number, accur
 
 /** 跳关测试交卷：考过的放行并给第 1 级，没考过的原样留着。proven 是本来就学过第 1 级的，一起放行。 */
 export function passExam(courseId: string, scores: { id: string; accuracy: number }[], proven: string[], xp: number) {
+  syncLocal();
   const today = dayKey(new Date());
   const good = scores.filter(s => s.accuracy >= PASS);
   const again = { ...store.again?.[courseId] };
@@ -223,8 +272,10 @@ export function passExam(courseId: string, scores: { id: string; accuracy: numbe
   }, { again: { ...store.again, [courseId]: again }, memory: remember(courseId, good.map(s => ({ id: s.id, good: true })), KNOWN), xp: store.xp + xp, days: store.days.includes(today) ? store.days : [...store.days, today] });
 }
 
-export const skip = (courseId: string, ids: string[]) =>
+export const skip = (courseId: string, ids: string[]) => {
+  syncLocal();
   setMarks(courseId, m => ids.forEach(id => (m[id] = m[id] ? { ...m[id], pass: true } : { state: 'skipped' })));
+};
 
 export const unskip = (courseId: string, ids: string[]) =>
   setMarks(courseId, m => ids.forEach(id => {

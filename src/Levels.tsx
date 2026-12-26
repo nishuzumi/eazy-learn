@@ -47,7 +47,7 @@ export function Badge({ level, state, size }: { level: number; state: FruitState
 }
 
 /** 三级闯关：学完一级解锁下一级，学过的可以重来。canMore 为假时（没登录）只有第 1 级；canMake 表示没出题的关点开能现出；locked 是前面还有关没通，只能重练学过的。 */
-export function Levels({ course, concept, canMore, canMake, locked, onStart }: { course: string; concept: Concept; canMore: boolean; canMake: boolean; locked: boolean; onStart: (level: number) => void }) {
+export function Levels({ course, concept, canMore, canMake, locked, busy = false, onStart }: { course: string; concept: Concept; canMore: boolean; canMake: boolean; locked: boolean; busy?: boolean; onStart: (level: number) => void }) {
   const progress = useProgress();
   const done = levelsOf(progress.marks[course]?.[concept.id]);
   const left = canMore ? daysLeft(progress, course, concept.id) : null;
@@ -57,7 +57,7 @@ export function Levels({ course, concept, canMore, canMake, locked, onStart }: {
         {LEVELS.map(({ hint }, i) => {
           const name = levelName(i + 1);
           const passed = i < done.length;
-          const open = (!!concept.lesson || canMake) && i <= done.length && (i === 0 || canMore) && (passed || !locked);
+          const open = !busy && (!!concept.lesson || canMake) && i <= done.length && (i === 0 || canMore) && (passed || !locked);
           const now = open && !passed;
           const todo = againOf(progress, course, concept.id, i + 1) ? t`重考` : t`开始`;
           const does = passed ? t`再次练习` : now ? todo : t`未解锁`;
