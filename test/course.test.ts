@@ -12,7 +12,7 @@ import { applyOutline, createTutor as makeTutor, importCopy, importNote } from '
 import { figureFlaws, figureProblem, parseFigure } from '../shared/figure.ts';
 import { agrees, CHECK, createCrew, DRAW, MEND, PROOF, puzzle, REDRAW } from '../shared/crew.ts';
 import { draw, moduleDeps, place } from '../src/layout.ts';
-import { mendTex, renderTex } from '../src/math.ts';
+import { hasBadMath, hasBlankInMath, mendTex, normalizeRich, renderTex, tokenizeRich } from '../src/math.ts';
 import { againOf, connect, courseGrade, daysLeft, due, finish, gradeOf, fruitState, levelsOf, merge, nextStep, nextUpgrade, passExam, practiced, retakeOf, reviewed, streak } from '../src/progress.ts';
 
 const explain = '';
@@ -261,6 +261,30 @@ test('公式：示例课程里的式子都写成 LaTeX 而且排得出来，写�
   assert.equal(renderTex('5 和 6'), null);
   assert.equal(renderTex(String.raw`\frac{1`), null);
   assert.deepEqual(mendTex({ a: ['$\frac{1}{2} \times \neq$'.replace('\\f', '\f').replace('\\t', '\t').replace('\\n', '\n')] }), { a: [String.raw`$\frac{1}{2} \times \neq$`] });
+  // 反引号包裹公式、$$...$$、\(...\)、首尾带空格的公式都应自动规整为可渲染的 $...$，同时保留真实代码和货币
+  const screenshot = '把处于 `$\\frac{2}{\\sqrt{5}}|0\\rangle - \\frac{1}{\\sqrt{5}}|1\\rangle$` 的量子比特测一次并得到 `1`，之后不做任何操作立刻再测一次，这次仍有 20% 的概率得到 `1`。';
+  assert.equal(normalizeRich(screenshot), '把处于 $\\frac{2}{\\sqrt{5}}|0\\rangle - \\frac{1}{\\sqrt{5}}|1\\rangle$ 的量子比特测一次并得到 `1`，之后不做任何操作立刻再测一次，这次仍有 20% 的概率得到 `1`。');
+  const toks = tokenizeRich(screenshot);
+  assert.equal(toks.filter(t => t.kind === 'tex').length, 1);
+  assert.deepEqual(toks.filter(t => t.kind === 'code').map(t => t.value), ['1', '1']);
+  assert.ok(renderTex(toks.find(t => t.kind === 'tex')!.tex));
+  assert.equal(normalizeRich('``$\\frac{1}{2}$``、`$ \\frac{1}{2} $`、`$$x^2 + 1$$`、`\\(\\frac{1}{2}\\)`、`\\[x^2\\]`'), '$\\frac{1}{2}$、$\\frac{1}{2}$、$x^2 + 1$、$\\frac{1}{2}$、$x^2$');
+  assert.equal(normalizeRich('$$\\frac{1}{2}$$ 和 \\(\\sqrt{2}\\) 以及 $ \\alpha + \\beta $'), '$\\frac{1}{2}$ 和 $\\sqrt{2}$ 以及 $\\alpha + \\beta$');
+  assert.equal(normalizeRich('`$\\frac{1}{2}$`'.replace('\\f', '\f')), '$\\frac{1}{2}$');
+  // 真实代码、正则和货币不能误伤
+  for (const keep of ['`$PATH`', '`echo "$HOME"`', '`${a} + ${b}`', '`$\\d+$`', '`\\(foo\\)`', '`\\[a-z\\]`', '价格 $5 和 $10', 'Price is $5 to $10']) {
+    assert.equal(normalizeRich(keep), keep, keep);
+  }
+  assert.equal(normalizeRich('Price is $50, $x + 1$'), 'Price is $50, $x + 1$');
+  // mendTex 不碰 code / figure 等原始字段
+  assert.deepEqual(mendTex({ code: 'echo $a\necho $b', figure: '<svg>$a\nb$</svg>', statement: '`$\\frac{1}{2}$`' }), {
+    code: 'echo $a\necho $b', figure: '<svg>$a\nb$</svg>', statement: '$\\frac{1}{2}$',
+  });
+  // 非法或未闭合公式被识别
+  assert.equal(hasBadMath('$\\frac{1$'), true);
+  assert.equal(hasBadMath('把 $\\frac{1}{2} 平方'), true);
+  assert.equal(hasBadMath('价格 $5 和 $10，方程 $x + 1 = 2$'), false);
+  assert.equal(hasBadMath('正则 `$\\d+$` 匹配数字'), false);
 });
 
 test('示意图：示例课程的图都画得出来；脚本、外链、任意颜色和坏掉的图不收，读到的属性都在白名单里', () => {
@@ -837,4 +861,24 @@ test('填空：空挖在代码或强调中间时，两边各自成段，不影�
     ['检查式是 `abs(sum(`', '` for a in s) - 1) < 1e-9`。当 `s = [0.6, 0.8j]` 时（Python 中 `j` 是虚数单位），结果是 ', '。']);
   assert.deepEqual(splitBlanks('`___`、`f(___, ___)`、`a**2 + b**___`'), ['', '、`f(`', '`, `', '`)`、`a**2 + b**`', '']);
   assert.deepEqual(splitBlanks('**先 `x = ___` 再说** 落单的 ` 不管 ___'), ['**先 `x = `**', '** 再说** 落单的 ` 不管 ', '']);
+  // 反引号混着公式和填空：剥离误套的反引号，两端公式都能正常渲染
+  assert.deepEqual(splitBlanks('`$|0\\rangle$ 经过 ___ 变成 $|1\\rangle$`'), ['$|0\\rangle$ 经过 ', ' 变成 $|1\\rangle$']);
+  assert.deepEqual(splitBlanks('`$\\frac{1}{\\sqrt{2}}$` 的平方是 ___。'), ['$\\frac{1}{\\sqrt{2}}$ 的平方是 ', '。']);
+  // 真实代码里的 $ 不被当成公式
+  assert.deepEqual(splitBlanks('运行 `echo $HOST ___ $PORT` 会输出地址。'), ['运行 `echo $HOST `', '` $PORT` 会输出地址。']);
+  // 历史/导入数据里若把空挖在线性公式里，两端都能单独渲染时各自闭合
+  assert.deepEqual(splitBlanks('状态 $H|0\\rangle = ___$，满足 $|\\alpha|^2 + ___ = 1$。'), ['状态 $H|0\\rangle =$', '，满足 $|\\alpha|^2 +$', '$= 1$。']);
+  assert.deepEqual(splitBlanks('`$\\frac{1}{\\sqrt{2}} + ___ = 1$`'), ['$\\frac{1}{\\sqrt{2}} +$', '$= 1$']);
+  // stepProblem：准确拦截空挖在公式里和非法公式，不误杀代码里的 $
+  const cloze = (text: string, answers = ['a'], distractors = ['b']): Step => ({ kind: 'cloze', prompt: '', text, answers, distractors, explain });
+  for (const badText of ['$a + ___ = b$', '$\\frac{___}{\\sqrt{2}}$', '`$\\frac{___}{2}$`', '预算 $50，方程 $x + ___ = 10$', '**$a + ___ = b$**', '$$\\frac{___}{2}$$', '\\(\\frac{___}{2}\\)']) {
+    assert.equal(hasBlankInMath(badText), true, badText);
+    assert.equal(stepProblem(cloze(badText)), '空挖在公式里面', badText);
+  }
+  assert.equal(stepProblem(cloze('运行 `echo $HOST ___ $PORT` 会输出地址。')), null);
+  assert.equal(stepProblem(cloze('`$|0\\rangle$ 经过 ___ 变成 $|1\\rangle$`', ['`$|1\\rangle$`'], ['`$H$`'])), null);
+  assert.equal(stepProblem(cloze('预算 $50，算式 $x + 1$ 的结果是 ___。')), null);
+  assert.equal(stepProblem({ kind: 'judge', statement: '状态 $\\frac{1$ 不合法', answer: false, explain }), '公式格式有误');
+  assert.equal(stepProblem({ kind: 'judge', statement: '把 $\\frac{1}{2} 平方', answer: false, explain }), '公式格式有误');
+  assert.equal(stepProblem({ kind: 'judge', statement: '把处于 `$\\frac{2}{\\sqrt{5}}|0\\rangle - \\frac{1}{\\sqrt{5}}|1\\rangle$` 的量子比特测一次并得到 `1`。', answer: false, explain }), null);
 });

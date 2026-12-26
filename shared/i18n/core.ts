@@ -84,6 +84,7 @@ export const core: Dictionary = {
   '配对有歧义': 'ambiguous pairs',
   '步骤过少或重复': 'too few or duplicate steps',
   '数值范围不合法': 'invalid number range',
+  '公式格式有误': 'invalid formula',
 
   // 导入和导出
   '课程文件里没有知识点': 'The course file contains no concepts',
