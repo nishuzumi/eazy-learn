@@ -210,34 +210,44 @@ export const masterOf = (c: Course, levels: Record<string, MoreLevels | null | u
   build: { phase: 'ready', message: '' },
 });
 
-/** 按空切开。空挖在 `代码`、**强调** 或可拆开的 $公式$ 中间时，每段各自补全标记，免得跨段配错。 */
-export const splitBlanks = (text: string): string[] => closeMarks(normalizeRich(text)).split('___');
-function closeMarks(text: string): string {
-  if (!text.includes('___')) return text;
-  return tokenizeRich(text).map(tok => {
-    if (tok.kind === 'text') return tok.value;
-    if (tok.kind === 'code') {
-      if (!tok.value.includes('___')) return `\`${tok.value}\``;
-      return tok.value.split('___').map(s => (s.trim() ? `\`${s}\`` : s)).join('___');
+/** 按空切开。空挖在 `代码`、**强调** 或可拆开的 $公式$ 中间时，每段各自补全标记，直接产分段数组避免相邻下划线粘连。 */
+export const splitBlanks = (text: string): string[] => splitRich(normalizeRich(text));
+function pushParts(out: string[], parts: string[]) {
+  out[out.length - 1] += parts[0];
+  for (let i = 1; i < parts.length; i++) out.push(parts[i]);
+}
+function splitRich(text: string): string[] {
+  if (!text.includes('___')) return [text];
+  const out = [''];
+  for (const tok of tokenizeRich(text)) {
+    if (tok.kind === 'text') {
+      pushParts(out, tok.value.split('___'));
+    } else if (tok.kind === 'code') {
+      if (!tok.value.includes('___')) out[out.length - 1] += `\`${tok.value}\``;
+      else pushParts(out, tok.value.split('___').map(s => (s.trim() ? `\`${s}\`` : s)));
+    } else if (tok.kind === 'strong') {
+      if (!tok.value.includes('___')) out[out.length - 1] += `**${tok.value}**`;
+      else pushParts(out, splitRich(tok.value).map(s => (s.trim() ? `**${s}**` : s)));
+    } else if (tok.kind === 'term') {
+      if (!tok.value.includes('___')) out[out.length - 1] += `[[${tok.value}]]`;
+      else pushParts(out, splitRich(tok.value).map(s => (s.trim() ? `[[${s}]]` : s)));
+    } else if (!tok.tex.includes('___')) {
+      out[out.length - 1] += `$${tok.tex}$${tok.tail}`;
+    } else {
+      const parts = tok.tex.split('___');
+      // 历史数据里若把空挖在线性公式中（如 $a + ___ = b$），两端都能单独渲染时各自闭合
+      const wrapped = parts.every(p => !p.trim() || renderTex(p.trim()) !== null)
+        ? parts.map(p => (p.trim() ? `$${p.trim()}$` : ''))
+        : tok.raw.split('___');
+      wrapped[wrapped.length - 1] += tok.tail;
+      pushParts(out, wrapped);
     }
-    if (tok.kind === 'strong') {
-      if (!tok.value.includes('___')) return `**${tok.value}**`;
-      return closeMarks(tok.value).split('___').map(s => (s.trim() ? `**${s}**` : s)).join('___');
-    }
-    if (tok.kind === 'term') {
-      if (!tok.value.includes('___')) return `[[${tok.value}]]`;
-      return closeMarks(tok.value).split('___').map(s => (s.trim() ? `[[${s}]]` : s)).join('___');
-    }
-    if (!tok.tex.includes('___')) return `$${tok.tex}$${tok.tail}`;
-    const parts = tok.tex.split('___');
-    // 历史或导入的课若把空挖在线性公式里（如 $a + ___ = b$），两端都能单独渲染时各自闭合
-    if (parts.every(p => !p.trim() || renderTex(p.trim()) !== null)) {
-      return parts.map(p => (p.trim() ? `$${p.trim()}$` : '')).join('___') + tok.tail;
-    }
-    return tok.raw + tok.tail;
-  }).join('');
+  }
+  return out;
 }
 export const blanks = (text: string) => text.split('___').length - 1;
+
+const normKey = (s: string) => normalizeRich(s).trim();
 
 function richFields(s: Step): string[] {
   switch (s.kind) {
@@ -258,7 +268,7 @@ export function stepProblem(s: Step): string | null {
       if (!s.body.trim()) return t`卡片正文为空`;
       break;
     case 'choice':
-      if (s.options.length < 2 || new Set(s.options).size !== s.options.length) return t`选项过少或重复`;
+      if (s.options.length < 2 || new Set(s.options.map(normKey)).size !== s.options.length) return t`选项过少或重复`;
       if (!Number.isInteger(s.answer) || s.answer < 0 || s.answer >= s.options.length) return t`答案下标越界`;
       break;
     case 'judge':
@@ -268,17 +278,18 @@ export function stepProblem(s: Step): string | null {
       if (!s.answers.length || blanks(s.text) !== s.answers.length) return t`空的数量与答案不一致`;
       // 空挖在 $公式$ 中间时，两边都不成式子
       if (hasBlankInMath(s.text)) return t`空挖在公式里面`;
-      if (s.distractors.some(d => s.answers.includes(d))) return t`干扰词与答案重复`;
+      const answerKeys = new Set(s.answers.map(normKey));
+      if (s.distractors.some(d => answerKeys.has(normKey(d)))) return t`干扰词与答案重复`;
       break;
     }
     case 'match':
       if (s.pairs.length < 2) return t`配对过少`;
-      if (new Set(s.pairs.map(p => p.left)).size !== s.pairs.length || new Set(s.pairs.map(p => p.right)).size !== s.pairs.length) {
+      if (new Set(s.pairs.map(p => normKey(p.left))).size !== s.pairs.length || new Set(s.pairs.map(p => normKey(p.right))).size !== s.pairs.length) {
         return t`配对有歧义`;
       }
       break;
     case 'order':
-      if (s.items.length < 2 || new Set(s.items).size !== s.items.length) return t`步骤过少或重复`;
+      if (s.items.length < 2 || new Set(s.items.map(normKey)).size !== s.items.length) return t`步骤过少或重复`;
       break;
     case 'slider':
       if (!(s.step > 0 && s.max > s.min && s.answer >= s.min && s.answer <= s.max && s.tolerance >= 0)) return t`数值范围不合法`;

@@ -272,10 +272,20 @@ test('公式：示例课程里的式子都写成 LaTeX 而且排得出来，写�
   assert.equal(normalizeRich('$$\\frac{1}{2}$$ 和 \\(\\sqrt{2}\\) 以及 $ \\alpha + \\beta $'), '$\\frac{1}{2}$ 和 $\\sqrt{2}$ 以及 $\\alpha + \\beta$');
   assert.equal(normalizeRich('`$\\frac{1}{2}$`'.replace('\\f', '\f')), '$\\frac{1}{2}$');
   // 真实代码、正则和货币不能误伤
-  for (const keep of ['`$PATH`', '`echo "$HOME"`', '`${a} + ${b}`', '`$\\d+$`', '`\\(foo\\)`', '`\\[a-z\\]`', '价格 $5 和 $10', 'Price is $5 to $10']) {
+  for (const keep of ['`$PATH`', '`echo "$HOME"`', '`${a} + ${b}`', '`$\\d+$`', '`\\(foo\\)`', '`\\[a-z\\]`', '`\\[a-z_0-9\\]`', '`\\(user_id\\)`', '`\\(^abc\\)`', '`$$ + $$`', '价格 $5 和 $10', 'Price is $5 to $10', 'In Excel, $A1 and $B1', 'In bash, $HOME/$USER is path', 'Use $a and $b', 'Cost is $5-$x']) {
     assert.equal(normalizeRich(keep), keep, keep);
   }
   assert.equal(normalizeRich('Price is $50, $x + 1$'), 'Price is $50, $x + 1$');
+  // 多行块公式、转义 \$、货币后紧跟公式
+  assert.equal(normalizeRich('$$\nu + v\n$$'), '$u + v$');
+  assert.equal(normalizeRich('$$\n\\frac{a}{b}\n+1\n$$'), '$\\frac{a}{b} +1$');
+  assert.equal(hasBadMath('$$\n\\frac{a}{b}\n+1\n$$'), false);
+  assert.deepEqual(tokenizeRich('Cost is $\\text{price} = \\$5$').map(t => t.kind), ['text', 'tex']);
+  assert.equal(hasBadMath('Cost is $\\text{price} = \\$5$'), false);
+  assert.deepEqual(tokenizeRich('Each pen costs $2. If $n$ pens cost ___').filter(t => t.kind === 'tex').map(t => t.tex), ['n']);
+  assert.deepEqual(tokenizeRich('含税价为 $10 + $x$。').filter(t => t.kind === 'tex').map(t => t.tex), ['x']);
+  assert.deepEqual(tokenizeRich('含税价为 $10 + $\\frac{1}{2}$。').filter(t => t.kind === 'tex').map(t => t.tex), ['\\frac{1}{2}']);
+  assert.deepEqual(tokenizeRich('\\$5 + $x$').filter(t => t.kind === 'tex').map(t => t.tex), ['x']);
   // mendTex 不碰 code / figure 等原始字段
   assert.deepEqual(mendTex({ code: 'echo $a\necho $b', figure: '<svg>$a\nb$</svg>', statement: '`$\\frac{1}{2}$`' }), {
     code: 'echo $a\necho $b', figure: '<svg>$a\nb$</svg>', statement: '$\\frac{1}{2}$',
@@ -283,8 +293,12 @@ test('公式：示例课程里的式子都写成 LaTeX 而且排得出来，写�
   // 非法或未闭合公式被识别
   assert.equal(hasBadMath('$\\frac{1$'), true);
   assert.equal(hasBadMath('把 $\\frac{1}{2} 平方'), true);
+  assert.equal(hasBadMath('$$\\frac{1}{2}$'), true);
+  assert.equal(hasBadMath('$\\frac{1}{2}$$'), true);
   assert.equal(hasBadMath('价格 $5 和 $10，方程 $x + 1 = 2$'), false);
+  assert.equal(hasBadMath('价格 $5，路径 C:\\Users\\name'), false);
   assert.equal(hasBadMath('正则 `$\\d+$` 匹配数字'), false);
+  assert.equal(hasBadMath('正则 \\(foo\\bar\\)'), false);
 });
 
 test('示意图：示例课程的图都画得出来；脚本、外链、任意颜色和坏掉的图不收，读到的属性都在白名单里', () => {
@@ -863,7 +877,12 @@ test('填空：空挖在代码或强调中间时，两边各自成段，不影�
   assert.deepEqual(splitBlanks('**先 `x = ___` 再说** 落单的 ` 不管 ___'), ['**先 `x = `**', '** 再说** 落单的 ` 不管 ', '']);
   // 反引号混着公式和填空：剥离误套的反引号，两端公式都能正常渲染
   assert.deepEqual(splitBlanks('`$|0\\rangle$ 经过 ___ 变成 $|1\\rangle$`'), ['$|0\\rangle$ 经过 ', ' 变成 $|1\\rangle$']);
+  assert.deepEqual(splitBlanks('`$x^2$ + ___ = $y$`'), ['$x^2$ + ', ' = $y$']);
   assert.deepEqual(splitBlanks('`$\\frac{1}{\\sqrt{2}}$` 的平方是 ___。'), ['$\\frac{1}{\\sqrt{2}}$ 的平方是 ', '。']);
+  // 相邻下划线（如 Python 双下划线）旁挖空不粘连错位
+  assert.deepEqual(splitBlanks('a__`___`_b ___'), ['a__', '_b ', '']);
+  assert.deepEqual(splitBlanks('__`___`__'), ['__', '__']);
+  assert.deepEqual(splitBlanks('a__**___**_b'), ['a__', '_b']);
   // 真实代码里的 $ 不被当成公式
   assert.deepEqual(splitBlanks('运行 `echo $HOST ___ $PORT` 会输出地址。'), ['运行 `echo $HOST `', '` $PORT` 会输出地址。']);
   // 历史/导入数据里若把空挖在线性公式里，两端都能单独渲染时各自闭合
@@ -871,10 +890,15 @@ test('填空：空挖在代码或强调中间时，两边各自成段，不影�
   assert.deepEqual(splitBlanks('`$\\frac{1}{\\sqrt{2}} + ___ = 1$`'), ['$\\frac{1}{\\sqrt{2}} +$', '$= 1$']);
   // stepProblem：准确拦截空挖在公式里和非法公式，不误杀代码里的 $
   const cloze = (text: string, answers = ['a'], distractors = ['b']): Step => ({ kind: 'cloze', prompt: '', text, answers, distractors, explain });
-  for (const badText of ['$a + ___ = b$', '$\\frac{___}{\\sqrt{2}}$', '`$\\frac{___}{2}$`', '预算 $50，方程 $x + ___ = 10$', '**$a + ___ = b$**', '$$\\frac{___}{2}$$', '\\(\\frac{___}{2}\\)']) {
+  for (const badText of ['$a + ___ = b$', '$\\frac{___}{\\sqrt{2}}$', '`$\\frac{___}{2}$`', '预算 $50，方程 $x + ___ = 10$', 'Price $5 + $x + ___ = 10$', '`Find $x + ___ = y$.`', '$$\nx + ___ = 3\n$$', '**$a + ___ = b$**', '$$\\frac{___}{2}$$', '\\(\\frac{___}{2}\\)']) {
     assert.equal(hasBlankInMath(badText), true, badText);
     assert.equal(stepProblem(cloze(badText)), '空挖在公式里面', badText);
   }
+  // 选项/干扰词按规整后判重，避免导入后渲染完全相同但判分不同
+  assert.equal(stepProblem(cloze('___', ['$x$'], ['`$x$`'])), '干扰词与答案重复');
+  assert.equal(stepProblem({ kind: 'choice', prompt: '', options: ['$x^2$', '`$x^2$`'], answer: 0, explain }), '选项过少或重复');
+  assert.equal(stepProblem({ kind: 'match', prompt: '', pairs: [{ left: 'a', right: '$x$' }, { left: 'b', right: '$$x$$' }], explain }), '配对有歧义');
+  assert.equal(stepProblem({ kind: 'order', prompt: '', items: ['$x$', '$ x $'], explain }), '步骤过少或重复');
   assert.equal(stepProblem(cloze('运行 `echo $HOST ___ $PORT` 会输出地址。')), null);
   assert.equal(stepProblem(cloze('`$|0\\rangle$ 经过 ___ 变成 $|1\\rangle$`', ['`$|1\\rangle$`'], ['`$H$`'])), null);
   assert.equal(stepProblem(cloze('预算 $50，算式 $x + 1$ 的结果是 ___。')), null);
