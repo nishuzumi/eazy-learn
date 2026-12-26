@@ -19,7 +19,7 @@ import { generateObject, generateWith } from './agent.ts';
 import { BadSettings, keyFor, loadSettings, saveSettings, viewSettings, withKey } from './settings.ts';
 import { PLUGINS } from '../shared/plugins.ts';
 import { deeptutorConfigured, draftOutline } from './deeptutor.ts';
-import { allLevels, appendChat, installedPlugins, list, listExamples, load, loadChat, loadLevels, loadProgress, loadSource, remove, save, saveLevels, saveProgress, saveSource, setPlugin } from './store.ts';
+import { allLevels, appendChat, installedPlugins, list, listExamples, load, loadChat, loadLevels, loadProgress, loadProgressRev, loadSource, remove, save, saveLevels, saveProgress, saveSource, setPlugin } from './store.ts';
 
 const { originalOf, thinking, isBuilding, startTurn, startBuild, choosePlugins, unlearn, view, level, exam, levelProgress, adjust, lead, adapt, forOthers } = createTutor({
   generate: generateObject,
@@ -44,10 +44,13 @@ const HOST = process.env.HOST ?? '127.0.0.1';
 const app = new Hono();
 app.use('*', withLang);
 
-/** 生成课程会消耗你本机 agent 的额度，所以访客只能学习，不能触发生成或写入。 */
+/** 地址栏也是本机：挡住别的网站把域名指到 127.0.0.1 来冒充主人（DNS rebinding）。 */
+const isLocalhost = (c: Context) => ['localhost', '127.0.0.1', '[::1]'].includes((c.req.header('host') ?? '').replace(/:\d+$/, '').toLowerCase());
+
+/** 生成课程会消耗你本机 agent 的额度，所以访客只能学习，不能触发生成或写入。除了来自本机，地址栏也必须是本机。 */
 const isOwner = (c: Context) => {
   const ip = getConnInfo(c).remote.address ?? '';
-  return ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip);
+  return ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip) && isLocalhost(c);
 };
 
 app.use('/api/*', async (c, next) => {
@@ -75,9 +78,6 @@ app.get('/api/status', async c => {
   const engine = await loadSettings().then(s => (s.engine === 'custom' ? s.models.custom : ENGINES[s.engine].name), () => t`设置无效`);
   return c.json({ canCreate: isOwner(c), canAsk: isOwner(c), canPublish: false, planner: deeptutorConfigured ? 'DeepTutor' : engine, plugins: await installedPlugins(), canInstall: isOwner(c), canAttach: isOwner(c) && isLocalhost(c), ...(isOwner(c) && { engine }) });
 });
-
-/** 地址栏也是本机：挡住别的网站把域名指到 127.0.0.1 来冒充主人。 */
-const isLocalhost = (c: Context) => ['localhost', '127.0.0.1', '[::1]'].includes((c.req.header('host') ?? '').replace(/:\d+$/, ''));
 
 /**
  * 设置里能填要执行的命令，所以比别的接口更严：除了来自本机，地址栏也必须是本机。
@@ -141,7 +141,7 @@ app.post('/api/settings/test', async c => {
 });
 
 /** 主人的学习进度存在本机；访客的只留在他们自己的浏览器。 */
-app.get('/api/progress', async c => c.json({ progress: isOwner(c) ? await loadProgress() : null }));
+app.get('/api/progress', async c => c.json(isOwner(c) ? await loadProgressRev() : { progress: null, rev: 0 }));
 
 const Progress = z.object({
   marks: z.record(z.string(), z.record(z.string(), z.object({
@@ -155,11 +155,16 @@ const Progress = z.object({
   xp: z.number(),
   days: z.array(z.string()),
 });
+const ProgressBody = z.union([
+  z.object({ progress: Progress, rev: z.number().int().min(0) }),
+  Progress.transform(progress => ({ progress, rev: undefined as number | undefined })),
+]);
 app.put('/api/progress', async c => {
-  const p = Progress.safeParse(await c.req.json().catch(() => null));
+  const p = ProgressBody.safeParse(await c.req.json().catch(() => null));
   if (!p.success) return c.json({ error: t`进度格式错误` }, 400);
-  await saveProgress(p.data);
-  return c.json({ ok: true });
+  const rev = await saveProgress(p.data.progress, p.data.rev);
+  if (rev) return c.json({ ok: true, rev });
+  return c.json({ error: t`数据已被更新`, ...(await loadProgressRev()) }, 409);
 });
 
 /** 全部数据，给网站版导入。 */
@@ -228,6 +233,9 @@ app.post('/api/courses/:id/levels', async c => {
   if (!course) return c.json(missing(), 404);
   const q = z.object({ concept: z.string().max(80), level: z.number().int().min(1).max(3), again: z.object({ n: z.number().int().min(1).max(99), missed: z.array(z.number().int().min(0)).max(30) }).optional(), renew: z.boolean().optional() }).safeParse(await c.req.json().catch(() => null));
   if (!q.success) return c.json({ error: t`等级不存在` }, 400);
+  if (q.data.level === 1 && !q.data.again && thinking(course.id) && (q.data.renew || !allConcepts(course).find(k => k.id === q.data.concept)?.lesson)) {
+    return c.json({ error: t`知识图修改中，请稍后再试` }, 409);
+  }
   try {
     return c.json({ steps: await level(course, q.data.concept, q.data.level, q.data.again, q.data.renew) });
   } catch (e) {

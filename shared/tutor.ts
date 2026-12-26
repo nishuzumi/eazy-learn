@@ -268,17 +268,32 @@ export function createTutor(given: Host) {
     }
 
     busy.set(course.id, first ? t`正在生成知识图` : remake ? t`正在改编课程` : t`正在修改知识图`);
-    const { title } = course;
-    const was = allConcepts(course);
     const outline = await host.generate({ schema: Outline, instructions: [OUTLINE_RULES, source && SOURCE_OUTLINE, remake && REMAKE, host.installedPlugins && pluginRules(await host.installedPlugins())].filter(Boolean).join('\n'), prompt });
-    applyOutline(course, outline, source);
+    // 改图耗时长，写盘前重新读取最新课程，免得把期间新出的第 1 级题目盖掉
+    const latest = (await host.load(course.id)) ?? course;
+    const { title } = latest;
+    const was = allConcepts(latest);
+    latest.topic = course.topic;
+    latest.audience = course.audience;
+    latest.outlineBy = course.outlineBy;
+    applyOutline(latest, outline, source);
     // 收到的母本改过就成了子本
-    if (course.master) { delete course.master; course.from = title; }
-    if (!host.installedPlugins) delete course.plugins;
-    await host.save(course);
+    if (latest.master) { delete latest.master; latest.from = title; }
+    if (!host.installedPlugins) delete latest.plugins;
+    await host.save(latest);
+    Object.assign(course, latest);
     // 图先给他看，再比对
     busy.set(course.id, t`正在比对学过的知识点`);
-    if (await recall(host, course, was)) await host.save(course);
+    if (await recall(host, latest, was)) {
+      const freshNow = (await host.load(course.id)) ?? latest;
+      const learnedById = new Map(allConcepts(latest).map(c => [c.id, c.learned]));
+      for (const c of allConcepts(freshNow)) {
+        const l = learnedById.get(c.id);
+        if (l !== undefined) c.learned = l;
+      }
+      await host.save(freshNow);
+      Object.assign(course, freshNow);
+    }
     return remake ? [outline.changes?.trim() || t`大纲已修改。`, t`确认大纲后即可生成题目，也可继续提出意见。`].join('\n') : '';
   }
 
@@ -561,10 +576,11 @@ export function createTutor(given: Host) {
 
   /** 取某一级的题，没有就现出；第 1 级还在排队的话，插到最前面。again 是重考，取换过的那套。renew 见 renewed。 */
   function level(course: Course, conceptId: string, n: number, again?: Omit<Again, 'level'>, renew = false): Promise<Step[]> {
-    if (renew && !again) return renewed(course, conceptId, n);
     const job = running.get(course.id);
     const c = allConcepts(job?.course ?? course).find(x => x.id === conceptId);
     if (!c || !LEVELS[n - 1]) return Promise.reject(new Error(t`关卡不存在`));
+    if (n === 1 && !again && busy.has(course.id) && (renew || !c.lesson)) return Promise.reject(new Error(t`知识图修改中，请稍后再试`));
+    if (renew && !again) return renewed(course, conceptId, n);
     if (n > 1 || again) return once(`${course.id}/${conceptId}/${setName(n, again?.n)}`, () => makeLevel(job?.course ?? course, conceptId, n, again));
     if (c.lesson) return Promise.resolve(c.lesson);
     if (!job) return first(course, c);
@@ -685,7 +701,11 @@ export function importCopy(raw: unknown): Course {
   const parsed = Course.safeParse(raw);
   if (!parsed.success) throw new Error(t`课程文件无效`);
   const course = parsed.data;
-  if (!allConcepts(course).length) throw new Error(t`课程文件里没有知识点`);
+  const concepts = allConcepts(course);
+  if (!concepts.length) throw new Error(t`课程文件里没有知识点`);
+  if (course.modules.some(m => !m.id.trim()) || concepts.some(c => !c.id.trim())) throw new Error(t`课程文件无效`);
+  if (new Set(course.modules.map(m => m.id)).size !== course.modules.length) throw new Error(t`课程文件无效`);
+  if (new Set(concepts.map(c => c.id)).size !== concepts.length) throw new Error(t`知识图里有重复的知识点`);
   const bad = allConcepts(course).flatMap(k => [k.lesson ?? [], ...Object.values(k.more ?? {})].flat()).find(stepProblem);
   if (bad) throw new Error(t`课程包含无效题目：${stepProblem(bad)!}`);
   return {

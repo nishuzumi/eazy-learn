@@ -57,8 +57,12 @@ export async function allLevels(course: Course): Promise<Record<string, MoreLeve
 }
 
 /** 主人的学习进度。坏了就报错，不当成空的，免得把它盖掉。 */
-export const loadProgress = async (): Promise<unknown> => (await docs.get('progress', 'mine'))?.data ?? {};
-export const saveProgress = (p: unknown) => docs.put('progress', 'mine', p);
+export async function loadProgressRev(): Promise<{ progress: unknown; rev: number }> {
+  const saved = await docs.get('progress', 'mine');
+  return { progress: saved?.data ?? {}, rev: saved?.rev ?? 0 };
+}
+export const loadProgress = async (): Promise<unknown> => (await loadProgressRev()).progress;
+export const saveProgress = (p: unknown, rev?: number) => docs.put('progress', 'mine', p, rev);
 
 /** 对话和课程分开存：导出的课程文件里不会带上你和 agent 说过的话。 */
 const chatOf = async (id: string) => {

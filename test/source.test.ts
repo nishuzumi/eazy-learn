@@ -213,6 +213,9 @@ test('抓网址：内网和本机地址一律不连，跳转后的也查；限�
     '/bomb': (_, r) => r.writeHead(200, { 'content-type': 'text/html', 'content-encoding': 'gzip' }).end(gzipSync(Buffer.alloc(8_000_000, 97))),
     '/zip': (_, r) => r.writeHead(200, { 'content-type': 'application/zip' }).end('x'),
     '/pdf/a%20b.pdf': (_, r) => r.writeHead(200, { 'content-type': 'application/pdf' }).end('%PDF'),
+    '/gbk/%C4%E3%BA%C3.html': (_, r) => r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(page),
+    '/gbk/%C4%E3%BA%C3.txt': (_, r) => r.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }).end('这是一段足够长的纯文本正文，用来验证非 UTF-8 路径网址也能正常抓取。'.repeat(5)),
+    '/gbk/%C4%E3%BA%C3.pdf': (_, r) => r.writeHead(200, { 'content-type': 'application/pdf' }).end('%PDF'),
     '/secret': (_, r) => { hits++; r.end('secret'); },
   };
   const server = createServer((q, r) => (pages[q.url!] ?? ((_: unknown, x: typeof r) => x.writeHead(404).end()))(q, r)).listen(0, '127.0.0.1');
@@ -231,6 +234,11 @@ test('抓网址：内网和本机地址一律不连，跳转后的也查；限�
     await assert.rejects(get('/zip'), /仅支持/);
     await assert.rejects(get('/none'), /不存在/);
     assert.deepEqual(await get('/pdf/a%20b.pdf'), { pdf: Buffer.from('%PDF').toString('base64'), name: 'a b.pdf', url: `http://web.test:${port}/pdf/a%20b.pdf` });
+    const gbkHtml = await get('/gbk/%C4%E3%BA%C3.html');
+    assert.ok('doc' in gbkHtml && gbkHtml.doc.name === '好');
+    const gbkTxt = await get('/gbk/%C4%E3%BA%C3.txt');
+    assert.ok('doc' in gbkTxt && gbkTxt.doc.name === '%C4%E3%BA%C3.txt');
+    assert.deepEqual(await get('/gbk/%C4%E3%BA%C3.pdf'), { pdf: Buffer.from('%PDF').toString('base64'), name: '%C4%E3%BA%C3.pdf', url: `http://web.test:${port}/gbk/%C4%E3%BA%C3.pdf` });
   } finally {
     server.close();
   }

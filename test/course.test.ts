@@ -46,8 +46,18 @@ test('识别无解的题', () => {
     { kind: 'cloze', prompt: '', text: '___', answers: ['a'], distractors: ['a'], explain },
     { kind: 'match', prompt: '', pairs: [{ left: 'a', right: 'x' }, { left: 'b', right: 'x' }], explain },
     { kind: 'slider', prompt: '', min: 0, max: 10, step: 1, unit: '', answer: 11, tolerance: 0, explain },
+    { kind: 'slider', prompt: '', min: 0, max: 10, step: 2, unit: '', answer: 5, tolerance: 0.5, explain },
+    { kind: 'slider', prompt: '', min: 0, max: 10, step: 3, unit: '', answer: 10, tolerance: 0.5, explain },
+    { kind: 'slider', prompt: '', min: 0, max: 10, step: 20, unit: '', answer: 0, tolerance: 0, explain },
+    { kind: 'slider', prompt: '', min: 0, max: 10, step: Number.NaN, unit: '', answer: 5, tolerance: 1, explain },
   ];
   for (const s of bad) assert.ok(stepProblem(s), JSON.stringify(s));
+  const goodSliders: Step[] = [
+    { kind: 'slider', prompt: '', min: 0, max: 10, step: 2, unit: '', answer: 5, tolerance: 1, explain },
+    { kind: 'slider', prompt: '', min: 0, max: 0.3, step: 0.1, unit: '', answer: 0.3, tolerance: 0, explain },
+    { kind: 'slider', prompt: '', min: 0, max: 10, step: 3, unit: '', answer: 9, tolerance: 0, explain },
+  ];
+  for (const s of goodSliders) assert.equal(stepProblem(s), null, JSON.stringify(s));
 });
 
 test('先修关系只能指向更早的知识点', () => {
@@ -905,4 +915,87 @@ test('填空：空挖在代码或强调中间时，两边各自成段，不影�
   assert.equal(stepProblem({ kind: 'judge', statement: '状态 $\\frac{1$ 不合法', answer: false, explain }), '公式格式有误');
   assert.equal(stepProblem({ kind: 'judge', statement: '把 $\\frac{1}{2} 平方', answer: false, explain }), '公式格式有误');
   assert.equal(stepProblem({ kind: 'judge', statement: '把处于 `$\\frac{2}{\\sqrt{5}}|0\\rangle - \\frac{1}{\\sqrt{5}}|1\\rangle$` 的量子比特测一次并得到 `1`。', answer: false, explain }), null);
+});
+
+test('导入：重复知识点或章节 id 不能导入', () => {
+  const valid = Course.parse(JSON.parse(readFileSync('examples/quantum-101.json', 'utf8')));
+  const dupConcept = structuredClone(valid);
+  dupConcept.modules[1].concepts[0].id = dupConcept.modules[0].concepts[0].id;
+  assert.throws(() => importCopy(dupConcept), /重复/);
+  const dupModule = structuredClone(valid);
+  dupModule.modules[1].id = dupModule.modules[0].id;
+  assert.throws(() => importCopy(dupModule), /无效/);
+  const blankId = structuredClone(valid);
+  blankId.modules[0].concepts[0].id = '   ';
+  assert.throws(() => importCopy(blankId), /无效/);
+});
+
+test('改图与现出第 1 级并发：不覆盖新出的题，改图期间拒绝新发起第 1 级出题', async () => {
+  const mod = (concepts: Module['concepts']): Module => ({ id: 'module-1', name: '一', objective: '', concepts });
+  let stored: Course = {
+    ...course([mod([concept('a'), concept('b')])]),
+    id: 'race-course',
+    build: { phase: 'draft', message: '' },
+  };
+  const chat: { role: 'user' | 'agent'; text: string }[] = [];
+  let releaseLesson!: () => void;
+  let releaseOutline!: () => void;
+  const lessonReady = new Promise<void>(r => { releaseLesson = r; });
+  const outlineReady = new Promise<void>(r => { releaseOutline = r; });
+  let outlineStarted!: () => void;
+  const waitOutline = new Promise<void>(r => { outlineStarted = r; });
+  const steps: Step[] = [
+    { kind: 'card', title: 't', body: 'b' },
+    { kind: 'judge', statement: 's1', answer: true, explain },
+    { kind: 'judge', statement: 's2', answer: false, explain },
+    { kind: 'judge', statement: 's3', answer: true, explain },
+  ];
+  const t = makeTutor({
+    concurrency: 1,
+    load: async id => (id === stored.id ? structuredClone(stored) : null),
+    save: async c => { stored = structuredClone(c); },
+    loadChat: async () => [...chat],
+    appendChat: async (_id, ...m) => { chat.push(...m); },
+    loadLevels: async () => null,
+    saveLevels: async () => {},
+    generate: async ({ instructions, schema }) => {
+      if (instructions.includes('互动微课设计师')) {
+        await lessonReady;
+        return schema.parse({ steps });
+      }
+      if (instructions.includes('审题老师')) return schema.parse({ answers: [true, false, true] });
+      if (instructions.includes('画图') || instructions.includes('核对') || instructions.includes('配图')) return schema.parse({ figures: [], skipped: [] });
+      if (instructions.includes('学习向导')) return schema.parse({ action: 'outline', reply: '好', topic: 't', audience: '' });
+      if (instructions.includes('课程架构师')) {
+        outlineStarted();
+        await outlineReady;
+        return schema.parse({
+          title: '改后', subtitle: '',
+          modules: [{
+            name: '一', objective: '',
+            concepts: [
+              { id: 'a', name: 'a', type: 'concept', summary: '', prereqs: [], keywords: [] },
+              { id: 'b', name: 'b', type: 'concept', summary: '', prereqs: [], keywords: [] },
+              { id: 'c', name: 'c', type: 'concept', summary: '', prereqs: [], keywords: [] },
+            ],
+          }],
+        });
+      }
+      throw new Error('unexpected prompt: ' + instructions.slice(0, 40));
+    },
+  });
+  // 先启动第 1 级出题，再启动改图
+  const making = t.level(structuredClone(stored), 'a', 1);
+  t.startTurn(stored.id, { role: 'user', text: '加一个知识点 c' });
+  await waitOutline;
+  // 改图期间再触发未出题的第 1 级必须被拦截
+  await assert.rejects(t.level(structuredClone(stored), 'b', 1), /知识图修改中/);
+  // 让第 1 级先出完落盘，再让改图落盘
+  releaseLesson();
+  await making;
+  assert.ok(allConcepts(stored).find(c => c.id === 'a')?.lesson?.length, '出题先落盘');
+  releaseOutline();
+  while (t.thinking(stored.id)) await new Promise(r => setTimeout(r, 5));
+  assert.equal(allConcepts(stored).map(c => c.id).join(','), 'a,b,c');
+  assert.ok(allConcepts(stored).find(c => c.id === 'a')?.lesson?.length, '改图完成后仍保留新出的第 1 级题目');
 });

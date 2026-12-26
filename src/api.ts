@@ -4,7 +4,7 @@ import type { Making } from '../shared/tutor.ts';
 import { docsProblem, type Doc, type Fetched } from '../shared/source.ts';
 import type { Found } from '../shared/detect.ts';
 import type { Endpoint, SettingsInput, SettingsView } from '../shared/settings.ts';
-import { connect, type Store } from './progress.ts';
+import { absorb, connect, merge, type Store } from './progress.ts';
 import { retry } from './retry.ts';
 import type { Again, Exam, Exercise, Step, Course, Listed, Session } from '../shared/course.ts';
 
@@ -14,7 +14,7 @@ export type ShareState = { code: string | null; stale: boolean };
 export type Example = Pick<Course, 'id' | 'title' | 'audience'>;
 type Ref = { id: string };
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function call<T>(method: string, path: string, body?: unknown, ok: number[] = []): Promise<T> {
   const res = await fetch(`/api${path}`, {
     method,
     headers: { 'x-lang': lang(), ...(method !== 'GET' && { 'content-type': 'application/json' }) },
@@ -23,7 +23,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
     throw new Error(t`无法连接本地服务，请确认服务正在运行`);
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error ?? t`请求失败（${res.status}）`);
+  if (!res.ok && !ok.includes(res.status)) throw new Error(data.error ?? t`请求失败（${res.status}）`);
   return data;
 }
 
@@ -94,25 +94,45 @@ export const testSettings = (s: SettingsInput) => call<{ ms: number }>('POST', '
 export function boot(start: () => void) {
   let shown = false;
   const show = () => { if (!shown) { shown = true; start(); } };
-  retry(() => call<{ progress: Partial<Store> | null }>('GET', '/progress'), r => { syncProgress(r.progress); show(); }, show);
+  retry(() => call<{ progress: Partial<Store> | null; rev?: number }>('GET', '/progress'), r => { syncProgress(r.progress, r.rev ?? 0); show(); }, show);
 }
 
 /** 没有就是别人的电脑连过来看，进度只留在他的浏览器里。 */
-function syncProgress(saved: Partial<Store> | null) {
+function syncProgress(saved: Partial<Store> | null, initialRev = 0) {
   if (saved) {
     // 一次只写一份，写的时候又有变化就再写最新的。
+    let rev = initialRev;
     let next: Store | null = null;
     let busy = false;
+    let absorbing = false;
     connect(saved, async s => {
+      if (absorbing) return;
       next = s;
       if (busy) return;
       busy = true;
-      while (next) {
-        const now: Store = next;
-        next = null;
-        await call('PUT', '/progress', now).catch(e => console.warn('进度没有存到文件:', e.message));
+      try {
+        while (next) {
+          let mine: Store = next;
+          next = null;
+          let done = false;
+          for (let i = 0; i < 5; i++) {
+            if (next) { mine = merge(mine, next); next = null; }
+            const r = await call<{ ok?: boolean; error?: string; progress?: Partial<Store>; rev?: number }>('PUT', '/progress', { progress: mine, rev }, [409]);
+            if (typeof r.rev === 'number') rev = r.rev;
+            if (!r.error) { done = true; break; }
+            if (r.progress) {
+              mine = merge(mine, { marks: {}, xp: 0, days: [], ...r.progress });
+              absorbing = true;
+              try { absorb(r.progress); } finally { absorbing = false; }
+            }
+          }
+          if (!done) console.warn('进度没有存到文件:', '冲突重试次数已达上限');
+        }
+      } catch (e) {
+        console.warn('进度没有存到文件:', e instanceof Error ? e.message : e);
+      } finally {
+        busy = false;
       }
-      busy = false;
     });
   }
 }
