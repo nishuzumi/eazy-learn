@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { figureProblem } from './figure.ts';
 import { t } from './i18n/index.ts';
+import { hasBadMath, hasBlankInMath, normalizeRich, renderTex, tokenizeRich } from './math.ts';
 
 /**
  * 课程文件格式（v1）。这就是「可保存、可分享」的东西：
@@ -209,44 +210,81 @@ export const masterOf = (c: Course, levels: Record<string, MoreLevels | null | u
   build: { phase: 'ready', message: '' },
 });
 
-/** 按空切开。空挖在 `代码` 或 **强调** 中间时，每段各自补全标记，不然反引号会跨段配错。 */
-export const splitBlanks = (text: string): string[] => closeMarks(text).split('___');
-const closeMarks = (text: string): string => text.replace(/`([^`]+)`|\*\*([^*]+)\*\*/g, (raw, code?: string, strong?: string) => {
-  if (!raw.includes('___')) return raw;
-  const mark = code ? '`' : '**';
-  return (code ?? closeMarks(strong!)).split('___').map(t => (t.trim() ? mark + t + mark : t)).join('___');
-});
+/** 按空切开。空挖在 `代码`、**强调** 或可拆开的 $公式$ 中间时，每段各自补全标记，免得跨段配错。 */
+export const splitBlanks = (text: string): string[] => closeMarks(normalizeRich(text)).split('___');
+function closeMarks(text: string): string {
+  if (!text.includes('___')) return text;
+  return tokenizeRich(text).map(tok => {
+    if (tok.kind === 'text') return tok.value;
+    if (tok.kind === 'code') {
+      if (!tok.value.includes('___')) return `\`${tok.value}\``;
+      return tok.value.split('___').map(s => (s.trim() ? `\`${s}\`` : s)).join('___');
+    }
+    if (tok.kind === 'strong') {
+      if (!tok.value.includes('___')) return `**${tok.value}**`;
+      return closeMarks(tok.value).split('___').map(s => (s.trim() ? `**${s}**` : s)).join('___');
+    }
+    if (tok.kind === 'term') {
+      if (!tok.value.includes('___')) return `[[${tok.value}]]`;
+      return closeMarks(tok.value).split('___').map(s => (s.trim() ? `[[${s}]]` : s)).join('___');
+    }
+    if (!tok.tex.includes('___')) return `$${tok.tex}$${tok.tail}`;
+    const parts = tok.tex.split('___');
+    // 历史或导入的课若把空挖在线性公式里（如 $a + ___ = b$），两端都能单独渲染时各自闭合
+    if (parts.every(p => !p.trim() || renderTex(p.trim()) !== null)) {
+      return parts.map(p => (p.trim() ? `$${p.trim()}$` : '')).join('___') + tok.tail;
+    }
+    return tok.raw + tok.tail;
+  }).join('');
+}
 export const blanks = (text: string) => text.split('___').length - 1;
+
+function richFields(s: Step): string[] {
+  switch (s.kind) {
+    case 'card': return [s.body, ...(s.analogy ? [s.analogy] : [])];
+    case 'choice': return [s.prompt, ...s.options, s.explain];
+    case 'judge': return [s.statement, s.explain];
+    case 'cloze': return [s.prompt, s.text, ...s.answers, ...s.distractors, s.explain];
+    case 'match': return [s.prompt, ...s.pairs.flatMap(p => [p.left, p.right]), s.explain];
+    case 'order': return [s.prompt, ...s.items, s.explain];
+    case 'slider': return [s.prompt, s.explain];
+  }
+}
 
 /** 模型偶尔会出「无解」的题。返回 null 表示没问题，否则返回给人看的原因。 */
 export function stepProblem(s: Step): string | null {
   switch (s.kind) {
     case 'card':
-      return s.body.trim() ? null : t`卡片正文为空`;
+      if (!s.body.trim()) return t`卡片正文为空`;
+      break;
     case 'choice':
       if (s.options.length < 2 || new Set(s.options).size !== s.options.length) return t`选项过少或重复`;
-      return Number.isInteger(s.answer) && s.answer >= 0 && s.answer < s.options.length ? null : t`答案下标越界`;
+      if (!Number.isInteger(s.answer) || s.answer < 0 || s.answer >= s.options.length) return t`答案下标越界`;
+      break;
     case 'judge':
-      return s.statement.trim() ? null : t`陈述为空`;
+      if (!s.statement.trim()) return t`陈述为空`;
+      break;
     case 'cloze': {
       if (!s.answers.length || blanks(s.text) !== s.answers.length) return t`空的数量与答案不一致`;
       // 空挖在 $公式$ 中间时，两边都不成式子
-      if (s.text.split('$').length % 2 && s.text.split('___').some(t => t.split('$').length % 2 === 0)) return t`空挖在公式里面`;
-      return s.distractors.some(d => s.answers.includes(d)) ? t`干扰词与答案重复` : null;
+      if (hasBlankInMath(s.text)) return t`空挖在公式里面`;
+      if (s.distractors.some(d => s.answers.includes(d))) return t`干扰词与答案重复`;
+      break;
     }
     case 'match':
       if (s.pairs.length < 2) return t`配对过少`;
-      return new Set(s.pairs.map(p => p.left)).size === s.pairs.length &&
-        new Set(s.pairs.map(p => p.right)).size === s.pairs.length
-        ? null
-        : t`配对有歧义`;
+      if (new Set(s.pairs.map(p => p.left)).size !== s.pairs.length || new Set(s.pairs.map(p => p.right)).size !== s.pairs.length) {
+        return t`配对有歧义`;
+      }
+      break;
     case 'order':
-      return s.items.length >= 2 && new Set(s.items).size === s.items.length ? null : t`步骤过少或重复`;
+      if (s.items.length < 2 || new Set(s.items).size !== s.items.length) return t`步骤过少或重复`;
+      break;
     case 'slider':
-      return s.step > 0 && s.max > s.min && s.answer >= s.min && s.answer <= s.max && s.tolerance >= 0
-        ? null
-        : t`数值范围不合法`;
+      if (!(s.step > 0 && s.max > s.min && s.answer >= s.min && s.answer <= s.max && s.tolerance >= 0)) return t`数值范围不合法`;
+      break;
   }
+  return richFields(s).some(hasBadMath) ? t`公式格式有误` : null;
 }
 
 /** 图画坏了只去掉图，讲解照留。返回去掉的原因。 */
