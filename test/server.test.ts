@@ -16,10 +16,10 @@ async function freePort(): Promise<number> {
   return port;
 }
 
-function req(port: number, method: string, path: string, body?: unknown, host = `localhost:${port}`): Promise<{ status: number; json: any; headers: Record<string, string | string[] | undefined> }> {
+function req(port: number, method: string, path: string, body?: unknown, host = `localhost:${port}`, extraHeaders: Record<string, string> = {}): Promise<{ status: number; json: any; headers: Record<string, string | string[] | undefined> }> {
   return new Promise((resolve, reject) => {
     const payload = body === undefined ? undefined : JSON.stringify(body);
-    const headers: Record<string, string> = { host };
+    const headers: Record<string, string> = { host, ...extraHeaders };
     if (method !== 'GET') headers['content-type'] = 'application/json';
     if (payload !== undefined) headers['content-length'] = String(Buffer.byteLength(payload));
     const r = httpRequest({ hostname: '127.0.0.1', port, method, path, headers }, res => {
@@ -38,16 +38,16 @@ function req(port: number, method: string, path: string, body?: unknown, host = 
   });
 }
 
-async function withServer(run: (port: number) => Promise<void>) {
+async function withServer(run: (port: number) => Promise<void>, extraEnv: Record<string, string> = {}, readyHost?: (port: number) => string) {
   const port = await freePort();
   const dir = await mkdtemp(join(tmpdir(), 'shixue-srv-'));
   const child = spawn(process.execPath, ['--import', 'tsx', 'server/index.ts'], {
-    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATA_DIR: dir },
+    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATA_DIR: dir, ...extraEnv },
     stdio: 'ignore',
   });
   try {
     for (let i = 0; i < 60; i++) {
-      const ok = await req(port, 'GET', '/api/status').then(r => r.status === 200, () => false);
+      const ok = await req(port, 'GET', '/api/status', undefined, readyHost?.(port)).then(r => r.status === 200, () => false);
       if (ok) break;
       await new Promise(r => setTimeout(r, 100));
     }
@@ -160,4 +160,21 @@ test('多标签页同步进度：A 学完 one，B 再学完 two，服务端和�
     const srv2 = await req(port, 'GET', '/api/progress');
     assert.deepEqual(Object.keys(srv2.json.progress.marks.c).sort(), ['four', 'one', 'three', 'two']);
   });
+});
+
+test('本地服务：配置 OWNER_HOSTS 和 OWNER_SUBNETS 时按网段和白名单主机放行并校验 Origin', async () => {
+  await withServer(async port => {
+    const okHost = `boxnas.lan:${port}`;
+    const s1 = await req(port, 'GET', '/api/status', undefined, okHost);
+    assert.equal(s1.status, 200);
+    assert.equal(s1.json.canCreate, true);
+    assert.equal(s1.json.canAttach, true);
+    assert.equal(s1.headers['x-frame-options'], 'DENY');
+    assert.equal((await req(port, 'GET', '/python.html', undefined, okHost)).headers['x-frame-options'], 'SAMEORIGIN');
+    // 未在白名单内的 Host 或跨站 Origin 均 403 拒绝
+    assert.equal((await req(port, 'GET', '/api/status', undefined, `localhost:${port}`)).status, 403);
+    assert.equal((await req(port, 'GET', '/api/status', undefined, okHost, { origin: 'http://evil.example' })).status, 403);
+    assert.equal((await req(port, 'GET', '/api/status', undefined, okHost, { origin: `http://${okHost}` })).status, 200);
+    assert.equal((await req(port, 'GET', '/api/settings', undefined, okHost)).status, 200);
+  }, { OWNER_HOSTS: 'boxnas.lan,127.0.0.1', OWNER_SUBNETS: '127.0.0.' }, port => `boxnas.lan:${port}`);
 });
