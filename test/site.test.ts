@@ -37,7 +37,7 @@ async function login(email: string) {
   const res = await open(tokenOf(email), from);
   assert.deepEqual([res.status, res.headers.get('location')], [302, `${url}/`]);
   const cookie = cookies(res);
-  return (method: string, path: string, body?: unknown) => send(method, path, body, { cookie });
+  return (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => send(method, path, body, { cookie, ...headers });
 }
 
 test('网站：建表可以重复跑；没登录什么数据都碰不到', async () => {
@@ -430,4 +430,142 @@ test('网站：只有管理员能安装插件，装了对所有人生效', async
   await sql`update "user" set "emailVerified" = true where email = 'boss@test.dev'`.execute(db);
   assert.deepEqual(await (await boss('PUT', '/plugins/numpy', { on: false })).json(), { installed: [] });
   assert.deepEqual(readConfig({ DATABASE_URL: 'd', AUTH_SECRET: 'x'.repeat(32), SITE_URL: 'https://a.dev', GITHUB_CLIENT_ID: 'i', GITHUB_CLIENT_SECRET: 's', ADMIN_EMAILS: ' A@b.dev, c@d.dev ' }).admins, ['a@b.dev', 'c@d.dev']);
+});
+
+test('网站：换账号后旧标签页立即停同步并刷新，在途请求也按 x-user 拦截，不混进新账号', async () => {
+  // 1. 服务端一致性校验：带着旧账号 x-user 打到新账号会话时返回 401，不污染新账号数据
+  const [u1, u2] = [await login('switch1@test.dev'), await login('switch2@test.dev')];
+  const [id1, id2] = await Promise.all(['switch1@test.dev', 'switch2@test.dev'].map(async email =>
+    (await sql<{ id: string }>`select id from "user" where email = ${email}`.execute(db)).rows[0].id));
+  await u2('PUT', '/docs/progress/mine', { data: { marks: { c: { two: { state: 'done', levels: [100], accuracy: 100 } } }, xp: 20, days: [] }, rev: 0 });
+  const stalePut = await u2('PUT', '/docs/progress/mine', { data: { marks: { c: { one: { state: 'done', levels: [90], accuracy: 90 } } }, xp: 10, days: [] }, rev: 1 }, { 'x-user': id1 });
+  assert.equal(stalePut.status, 401);
+  assert.equal((await u2('GET', '/docs/progress/mine', undefined, { 'x-user': id1 })).status, 401);
+  assert.equal((await u2('PUT', '/docs/courses/leak', { data: { course: sample } }, { 'x-user': id1 })).status, 401);
+  const okGet = await u2('GET', '/docs/progress/mine', undefined, { 'x-user': id2 });
+  assert.equal(okGet.status, 200);
+  assert.deepEqual(Object.keys((await okGet.json()).data.marks.c), ['two']);
+  assert.equal((await u1('GET', '/docs/courses', undefined, { 'x-user': id1 })).status, 200);
+
+  // 2. 前端 progress.ts：另一标签页换号后，旧页收到 storage 或尝试读写前立即停写停推并刷新，不污染新号存储
+  const g = globalThis as any;
+  const savedDesc = {
+    localStorage: Object.getOwnPropertyDescriptor(g, 'localStorage'),
+    location: Object.getOwnPropertyDescriptor(g, 'location'),
+    addEventListener: Object.getOwnPropertyDescriptor(g, 'addEventListener'),
+  };
+  const runCase = async (tag: string, trigger: 'owner-event' | 'key-event' | 'write' | 'private') => {
+    const disk = new Map<string, string>();
+    const handlers = new Map<string, ((e: any) => void)[]>();
+    let reloads = 0;
+    let brokenStorage = false;
+    const put = (k: string, value: unknown) => Object.defineProperty(g, k, { configurable: true, writable: true, value });
+    put('localStorage', {
+      getItem: (k: string) => { if (brokenStorage) throw new Error('denied'); return disk.get(k) ?? null; },
+      setItem: (k: string, v: string) => { if (brokenStorage) throw new Error('denied'); disk.set(k, String(v)); },
+      removeItem: (k: string) => { if (brokenStorage) throw new Error('denied'); disk.delete(k); },
+    });
+    put('location', { reload: () => { reloads++; } });
+    put('addEventListener', (type: string, fn: (e: any) => void) => { (handlers.get(type) ?? (handlers.set(type, []), handlers.get(type)!)).push(fn); });
+    const emit = (e: { key: string | null; oldValue?: string | null; newValue?: string | null }) =>
+      (handlers.get('storage') ?? []).forEach(fn => fn({ oldValue: null, newValue: null, ...e }));
+
+    const p: typeof import('../src/progress.ts') = await import(`../src/progress.ts?switch-${tag}`);
+    const pushed: unknown[] = [];
+    p.belongTo('u1');
+    p.connect({ marks: { c: { one: { state: 'done', levels: [100], accuracy: 100 } } }, xp: 10, days: [] }, s => pushed.push(s));
+    pushed.length = 0;
+
+    if (trigger === 'private') {
+      brokenStorage = true;
+      p.finish('c', 'extra', 1, 100, 10);
+      assert.equal(reloads, 0, '隐私模式读不到 localStorage 时不应循环刷新');
+      return;
+    }
+
+    // 模拟标签页 B 换号为 u2 并写入自己的进度 two
+    const oldRaw = disk.get('shixue:progress:v1') ?? null;
+    const u2Raw = JSON.stringify({ marks: { c: { two: { state: 'done', levels: [95], accuracy: 95 } } }, xp: 20, days: [] });
+    disk.set('shixue:progress:v1-owner', 'u2');
+    disk.set('shixue:progress:v1', u2Raw);
+
+    if (trigger === 'owner-event') emit({ key: 'shixue:progress:v1-owner', oldValue: 'u1', newValue: 'u2' });
+    if (trigger === 'key-event') emit({ key: 'shixue:progress:v1', oldValue: oldRaw, newValue: u2Raw });
+    // 换号后旧页就算继续答题、吸收或重连，也不得再写回 localStorage 或推送服务端
+    p.finish('c', 'stale', 1, 100, 10);
+    p.absorb({ marks: { c: { ghost: { state: 'done', levels: [80], accuracy: 80 } } }, xp: 5, days: [] });
+    p.connect({ marks: { c: { ghost2: { state: 'done', levels: [80], accuracy: 80 } } }, xp: 5, days: [] }, s => pushed.push(s));
+
+    assert.equal(reloads, 1, `${tag}: 应仅触发一次刷新`);
+    assert.equal(pushed.length, 0, `${tag}: 换号后不得再推送旧页进度`);
+    assert.equal(disk.get('shixue:progress:v1-owner'), 'u2');
+    assert.deepEqual(Object.keys(JSON.parse(disk.get('shixue:progress:v1')!).marks.c), ['two'], `${tag}: 新号存储里不得混入旧号记录`);
+  };
+  try {
+    await runCase('owner', 'owner-event');
+    await runCase('key', 'key-event');
+    await runCase('write', 'write');
+    await runCase('private', 'private');
+  } finally {
+    for (const [k, d] of Object.entries(savedDesc)) { if (d) Object.defineProperty(g, k, d); else delete g[k]; }
+  }
+});
+
+test('同浏览器多标签页取消跳过：撤销 skipped 与 done+pass 不会复活，同时保留并发成绩', async () => {
+  const g = globalThis as any;
+  const savedDesc = {
+    localStorage: Object.getOwnPropertyDescriptor(g, 'localStorage'),
+    addEventListener: Object.getOwnPropertyDescriptor(g, 'addEventListener'),
+  };
+  const disk = new Map<string, string>();
+  const handlers: ((e: any) => void)[] = [];
+  const put = (k: string, value: unknown) => Object.defineProperty(g, k, { configurable: true, writable: true, value });
+  put('localStorage', {
+    getItem: (k: string) => disk.get(k) ?? null,
+    setItem: (k: string, v: string) => { disk.set(k, String(v)); },
+    removeItem: (k: string) => { disk.delete(k); },
+  });
+  put('addEventListener', (type: string, fn: (e: any) => void) => { if (type === 'storage') handlers.push(fn); });
+  try {
+    // 初始：k1 为 skipped，k2 为做过 1 级且跳过的 done+pass，k3 为仅 skipped（用于无 storage 事件场景）
+    const init = {
+      marks: { c: { k1: { state: 'skipped' }, k2: { state: 'done', levels: [90], accuracy: 90, pass: true }, k3: { state: 'skipped' } } },
+      xp: 10,
+      days: [],
+    };
+    const initRaw = JSON.stringify(init);
+    disk.set('shixue:progress:v1', initRaw);
+    const tabB: typeof import('../src/progress.ts') = await import(`../src/progress.ts?${'unskip-tabB'}`);
+    const pushed: unknown[] = [];
+    tabB.connect(undefined, s => pushed.push(s));
+    pushed.length = 0;
+
+    // 标签页 A 取消跳过 k1 和 k2，并派发 storage 事件给 B
+    const afterA = {
+      marks: { c: { k2: { state: 'done', levels: [90], accuracy: 90 }, k3: { state: 'skipped' } } },
+      xp: 10,
+      days: [],
+    };
+    const afterARaw = JSON.stringify(afterA);
+    disk.set('shixue:progress:v1', afterARaw);
+    handlers.forEach(fn => fn({ key: 'shixue:progress:v1', oldValue: initRaw, newValue: afterARaw }));
+
+    assert.equal(tabB.marksOf('c').k1, undefined, 'B 页内存里的 skipped 应同步撤销');
+    assert.deepEqual(tabB.marksOf('c').k2, { state: 'done', levels: [90], accuracy: 90 }, 'B 页应撤销 pass 但保留已有成绩');
+    assert.equal(pushed.length, 0, '纯同步对方结果时不重复回写服务端');
+
+    // 再模拟没有 storage 事件时：A 取消跳过 k3，同时 B 完成新关 k4 触发 syncLocal()
+    const afterA2 = { marks: { c: { k2: { state: 'done', levels: [90], accuracy: 90 } } }, xp: 10, days: [] };
+    disk.set('shixue:progress:v1', JSON.stringify(afterA2));
+    tabB.finish('c', 'k4', 1, 100, 10);
+
+    const finalMarks = JSON.parse(disk.get('shixue:progress:v1')!).marks.c;
+    assert.equal(finalMarks.k1, undefined, '后续写入不复活 k1 跳过');
+    assert.equal(finalMarks.k2.pass, undefined, '后续写入不复活 k2 的 pass');
+    assert.deepEqual(finalMarks.k2.levels, [90], 'k2 成绩保留');
+    assert.equal(finalMarks.k3, undefined, 'syncLocal 路径也不复活 k3 跳过');
+    assert.equal(finalMarks.k4.state, 'done', 'B 新完成的 k4 正常保留');
+  } finally {
+    for (const [k, d] of Object.entries(savedDesc)) { if (d) Object.defineProperty(g, k, d); else delete g[k]; }
+  }
 });

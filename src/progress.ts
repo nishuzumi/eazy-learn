@@ -12,6 +12,7 @@ export type Memory = { at: number; h: number };
 export type Store = { marks: Record<string, Record<string, Mark>>; again?: Record<string, Record<string, Again>>; memory?: Record<string, Record<string, Memory>>; xp: number; days: string[] };
 
 const KEY = 'shixue:progress:v1';
+const OWNER = `${KEY}-owner`;
 const CARRY = 'shixue:carry';
 const EMPTY: Store = { marks: {}, xp: 0, days: [] };
 
@@ -36,8 +37,70 @@ let store = read();
 const listeners = new Set<() => void>();
 let push: ((s: Store) => void) | undefined;
 let saving = true;
+/** 网站版已登录时绑定当前页面的归属账号；本地版和未登录为 undefined。 */
+let owner: string | undefined;
+let reloading = false;
+
+function parseStore(raw: string | null): Store | null {
+  if (!raw) return null;
+  try {
+    return { ...EMPTY, ...JSON.parse(raw) };
+  } catch {
+    return null;
+  }
+}
+
+/** 读浏览器里当前记录的账号归属；隐私模式等无法访问 localStorage 时返回 undefined。 */
+function readOwner(): string | null | undefined {
+  try {
+    return localStorage.getItem(OWNER);
+  } catch {
+    return undefined;
+  }
+}
+
+/** 网站版换号或退出后，旧标签页立即停写停推并刷新，防止旧账号进度混进新账号。 */
+function stopStaleOwner() {
+  saving = false;
+  push = undefined;
+  if (!reloading && typeof location === 'object' && typeof location.reload === 'function') {
+    reloading = true;
+    location.reload();
+  }
+}
+
+function ownerMismatch(): boolean {
+  if (owner === undefined) return false;
+  const current = readOwner();
+  if (current === undefined || current === owner) return false;
+  stopStaleOwner();
+  return true;
+}
+
+/** 同浏览器另一标签页取消跳过时（prev 里已跳过，incoming 里不再跳过），同步撤销本页内存里的跳过标记，其余成绩照常合并。 */
+function applyLocalUnskip(base: Store, prev: Store | null, incoming: Store): Store {
+  if (!prev) return base;
+  let marks = base.marks;
+  for (const [course, was] of Object.entries(prev.marks)) {
+    const cur = marks[course];
+    if (!cur) continue;
+    let next: Record<string, Mark> | undefined;
+    for (const [id, old] of Object.entries(was)) {
+      if (!released(old) || released(incoming.marks[course]?.[id]) || !released(cur[id])) continue;
+      next ??= { ...cur };
+      if (next[id].state === 'skipped') delete next[id];
+      else {
+        const { pass: _, ...rest } = next[id];
+        next[id] = rest;
+      }
+    }
+    if (next) marks = { ...marks, [course]: next };
+  }
+  return marks === base.marks ? base : { ...base, marks };
+}
 
 function update(next: Store) {
+  if (ownerMismatch()) return;
   store = next;
   if (saving) try {
     const raw = JSON.stringify(store);
@@ -52,41 +115,47 @@ function update(next: Store) {
 
 /** 写之前如果别的标签页已经改过本地存储，先合并进来，避免覆盖对方的进度。 */
 function syncLocal() {
-  if (!saving) return;
+  if (!saving || ownerMismatch()) return;
   const raw = readRaw();
   if (raw === null || raw === lastRaw) return;
+  const prev = parseStore(lastRaw);
   lastRaw = raw;
-  try {
-    store = merge(store, { ...EMPTY, ...JSON.parse(raw) });
-  } catch {
-    // 忽略损坏的数据
-  }
+  const incoming = parseStore(raw);
+  if (!incoming) return;
+  store = merge(applyLocalUnskip(store, prev, incoming), incoming);
 }
 
 if (typeof addEventListener === 'function') {
   addEventListener('storage', e => {
+    if (e.key === OWNER) {
+      if (owner !== undefined && e.newValue !== owner) stopStaleOwner();
+      return;
+    }
+    if (e.key === null) {
+      ownerMismatch();
+      return;
+    }
     if (!saving || e.key !== KEY) return;
+    if (ownerMismatch()) return;
+    const prev = parseStore(e.oldValue ?? lastRaw);
     lastRaw = e.newValue;
-    if (!e.newValue) return;
-    try {
-      const incoming: Store = { ...EMPTY, ...JSON.parse(e.newValue) };
-      const merged = merge(store, incoming);
-      const mergedRaw = JSON.stringify(merged);
-      if (mergedRaw === JSON.stringify(store)) return;
-      if (mergedRaw === JSON.stringify(merge(incoming, incoming))) {
-        store = merged;
-        listeners.forEach(f => f());
-      } else {
-        update(merged);
-      }
-    } catch {
-      // 忽略损坏的数据
+    const incoming = parseStore(e.newValue);
+    if (!incoming) return;
+    const merged = merge(applyLocalUnskip(store, prev, incoming), incoming);
+    const mergedRaw = JSON.stringify(merged);
+    if (mergedRaw === JSON.stringify(store)) return;
+    if (mergedRaw === JSON.stringify(merge(incoming, incoming))) {
+      store = merged;
+      listeners.forEach(f => f());
+    } else {
+      update(merged);
     }
   });
 }
 
 /** 网站版没登录：进度从零开始，只在内存里，刷新就没了。浏览器里已存的不读也不动，可能是谁登录过期前还没同步的。 */
 export function memoryOnly() {
+  owner = undefined;
   saving = false;
   push = undefined;
   // 切换语言要重新加载页面，进度带过去；自己刷新的不留
@@ -144,23 +213,39 @@ export function merge(a: Store, b: Store): Store {
 
 /** 接上远端：先合并已有进度，之后每次变化都推过去。 */
 export function connect(remote: Partial<Store> | undefined, send: (s: Store) => void) {
+  if (ownerMismatch()) return;
   push = send;
   update(merge(store, { ...EMPTY, ...remote }));
 }
 
 /** 并进另一份进度，比如别的设备刚存的，或导入的备份。 */
-export const absorb = (other: Partial<Store>) => update(merge(store, { ...EMPTY, ...other }));
+export const absorb = (other: Partial<Store>) => {
+  if (ownerMismatch()) return;
+  update(merge(store, { ...EMPTY, ...other }));
+};
 
 /** 网站版：这个浏览器里的进度属于谁。换了人就清空，免得并进别人的账号；传 null 是退出登录。 */
 export function belongTo(uid: string | null) {
-  const OWNER = `${KEY}-owner`;
+  owner = uid ?? undefined;
   try {
-    if (localStorage.getItem(OWNER) !== uid) {
+    if (uid) {
+      saving = true;
+      reloading = false;
+      if (localStorage.getItem(OWNER) !== uid) {
+        // 先更新归属再清旧进度，免得旧标签页先收到进度变更时看到的还是旧归属
+        localStorage.setItem(OWNER, uid);
+        push = undefined;
+        update(EMPTY);
+      }
+    } else {
+      saving = false;
       push = undefined;
-      update(EMPTY);
+      localStorage.removeItem(OWNER);
+      localStorage.removeItem(KEY);
+      lastRaw = null;
+      store = EMPTY;
+      listeners.forEach(f => f());
     }
-    if (uid) localStorage.setItem(OWNER, uid);
-    else { localStorage.removeItem(OWNER); localStorage.removeItem(KEY); lastRaw = null; }
   } catch {
     // 隐私模式下本来就没存
   }
@@ -277,11 +362,16 @@ export const skip = (courseId: string, ids: string[]) => {
   setMarks(courseId, m => ids.forEach(id => (m[id] = m[id] ? { ...m[id], pass: true } : { state: 'skipped' })));
 };
 
-export const unskip = (courseId: string, ids: string[]) =>
+export const unskip = (courseId: string, ids: string[]) => {
+  syncLocal();
   setMarks(courseId, m => ids.forEach(id => {
     if (m[id]?.state === 'skipped') delete m[id];
-    else if (m[id]) m[id] = { ...m[id], pass: undefined };
+    else if (m[id]) {
+      const { pass: _, ...rest } = m[id];
+      m[id] = rest;
+    }
   }));
+};
 
 export const studiedToday = (days: string[]) => days.includes(dayKey(new Date()));
 

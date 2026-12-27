@@ -16,6 +16,8 @@ export const core: Dictionary = {
   '网络连接失败，请刷新页面重试': 'Network error. Refresh the page to try again',
   '无权创建或导入课程': 'You don’t have permission to create or import courses',
   '无权导出': 'You don’t have permission to export',
+  '仅支持通过 localhost 访问': 'Only accessible via localhost',
+  '账号已切换，请刷新页面': 'Account changed. Refresh the page',
 
   // 课程和对话
   '课程不存在': 'Course not found',

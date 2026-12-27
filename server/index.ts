@@ -44,14 +44,23 @@ const HOST = process.env.HOST ?? '127.0.0.1';
 const app = new Hono();
 app.use('*', withLang);
 
+const isLoopback = (c: Context) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(getConnInfo(c).remote.address ?? '');
+
 /** 地址栏也是本机：挡住别的网站把域名指到 127.0.0.1 来冒充主人（DNS rebinding）。 */
 const isLocalhost = (c: Context) => ['localhost', '127.0.0.1', '[::1]'].includes((c.req.header('host') ?? '').replace(/:\d+$/, '').toLowerCase());
 
+/** 回环来源但地址栏不是本机（DNS rebinding）：连只读接口和页面都直接拒绝，不按访客放行；同时给所有响应加上防嵌入头。 */
+app.use('*', async (c, next) => {
+  if (isLoopback(c) && !isLocalhost(c)) return c.json({ error: t`仅支持通过 localhost 访问` }, 403);
+  await next();
+  // 运行课程代码的隔离页需要嵌在自己的页面里，见 src/python/kernel.ts。
+  const same = c.req.path === '/python.html';
+  c.header('x-frame-options', same ? 'SAMEORIGIN' : 'DENY');
+  c.header('content-security-policy', `frame-ancestors ${same ? "'self'" : "'none'"}`);
+});
+
 /** 生成课程会消耗你本机 agent 的额度，所以访客只能学习，不能触发生成或写入。除了来自本机，地址栏也必须是本机。 */
-const isOwner = (c: Context) => {
-  const ip = getConnInfo(c).remote.address ?? '';
-  return ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip) && isLocalhost(c);
-};
+const isOwner = (c: Context) => isLoopback(c) && isLocalhost(c);
 
 app.use('/api/*', async (c, next) => {
   if (c.req.method !== 'GET') {
@@ -155,10 +164,7 @@ const Progress = z.object({
   xp: z.number(),
   days: z.array(z.string()),
 });
-const ProgressBody = z.union([
-  z.object({ progress: Progress, rev: z.number().int().min(0) }),
-  Progress.transform(progress => ({ progress, rev: undefined as number | undefined })),
-]);
+const ProgressBody = z.object({ progress: Progress, rev: z.number().int().min(0) });
 app.put('/api/progress', async c => {
   const p = ProgressBody.safeParse(await c.req.json().catch(() => null));
   if (!p.success) return c.json({ error: t`进度格式错误` }, 400);

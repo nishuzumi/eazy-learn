@@ -19,7 +19,12 @@ type User = { id: string; email: string };
 let user: User | null = null;
 
 async function call<T>(method: string, path: string, body?: unknown, ok: number[] = []): Promise<T> {
-  const res = await fetch(`/api${path}`, method === 'GET' ? { headers: { 'x-lang': lang() } } : { method, headers: { 'x-lang': lang(), 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) })
+  const headers: Record<string, string> = {
+    'x-lang': lang(),
+    ...(user && { 'x-user': user.id }),
+    ...(method !== 'GET' && { 'content-type': 'application/json' }),
+  };
+  const res = await fetch(`/api${path}`, method === 'GET' ? { headers } : { method, headers, body: JSON.stringify(body ?? {}) })
     .catch(() => { throw new Error(t`网络连接失败，请检查网络`); });
   const data = await res.json().catch(() => null);
   if (!res.ok && !ok.includes(res.status)) throw new Error(data?.error ?? t`请求失败（${res.status}）`);
