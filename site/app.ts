@@ -158,6 +158,9 @@ export function createSite({ dialect, url, secret, github, google, sendLink, ipH
     if (c.req.method !== 'GET' && !c.req.header('content-type')?.startsWith('application/json')) return c.json({ error: t`需要 JSON` }, 415);
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
     if (!session) return c.json({ error: t`登录已过期，请重新登录` }, 401);
+    // 仍由登录态决定归属；只拦截旧标签页换号后发出的在途/排队请求，避免把上一账号的数据写进新账号
+    const expected = c.req.header('x-user');
+    if (expected && expected !== session.user.id) return c.json({ error: t`账号已切换，请刷新页面` }, 401);
     c.set('uid', session.user.id);
     c.set('email', session.user.email);
     c.header('cache-control', 'no-store');

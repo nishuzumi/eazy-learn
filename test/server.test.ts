@@ -16,7 +16,7 @@ async function freePort(): Promise<number> {
   return port;
 }
 
-function req(port: number, method: string, path: string, body?: unknown, host = `localhost:${port}`): Promise<{ status: number; json: any }> {
+function req(port: number, method: string, path: string, body?: unknown, host = `localhost:${port}`): Promise<{ status: number; json: any; headers: Record<string, string | string[] | undefined> }> {
   return new Promise((resolve, reject) => {
     const payload = body === undefined ? undefined : JSON.stringify(body);
     const headers: Record<string, string> = { host };
@@ -27,7 +27,9 @@ function req(port: number, method: string, path: string, body?: unknown, host = 
       res.on('data', c => chunks.push(c));
       res.on('end', () => {
         const text = Buffer.concat(chunks).toString('utf8');
-        resolve({ status: res.statusCode ?? 0, json: text ? JSON.parse(text) : null });
+        let json: any = null;
+        try { json = text ? JSON.parse(text) : null; } catch { json = null; }
+        resolve({ status: res.statusCode ?? 0, json, headers: res.headers });
       });
     });
     r.on('error', reject);
@@ -59,34 +61,44 @@ async function withServer(run: (port: number) => Promise<void>) {
 test('本地服务：拦截 DNS rebinding，拒绝重复 id 导入，并检测进度版本冲突', async () => {
   await withServer(async port => {
     const evil = `evil.example:${port}`;
-    // 1. DNS rebinding：伪造 Host 后不能建课、删课、导出备份或读取主人进度
-    const evilStatus = await req(port, 'GET', '/api/status', undefined, evil);
-    assert.equal(evilStatus.status, 200);
-    assert.equal(evilStatus.json.canCreate, false);
-    assert.equal(evilStatus.json.canAsk, false);
-    assert.equal('engine' in evilStatus.json, false);
+    // 1. DNS rebinding：回环来源但伪造 Host 时，连只读接口也一律 403 拒绝
+    assert.equal((await req(port, 'GET', '/api/status', undefined, evil)).status, 403);
+    assert.equal((await req(port, 'GET', '/api/courses', undefined, evil)).status, 403);
     assert.equal((await req(port, 'POST', '/api/examples/quantum-101', {}, evil)).status, 403);
     assert.equal((await req(port, 'GET', '/api/backup', undefined, evil)).status, 403);
-    assert.deepEqual((await req(port, 'GET', '/api/progress', undefined, evil)).json, { progress: null, rev: 0 });
+    assert.equal((await req(port, 'GET', '/api/progress', undefined, evil)).status, 403);
 
-    // 合法 localhost（含大写）和 127.0.0.1 正常，伪造 Host 删不掉刚建的课
+    // 合法 localhost（含大写）和 127.0.0.1 正常，伪造 Host 既读不到也删不掉刚建的课
     assert.equal((await req(port, 'POST', '/api/examples/quantum-101', {}, `LOCALHOST:${port}`)).status, 201);
+    assert.equal((await req(port, 'GET', '/api/courses/quantum-101', undefined, evil)).status, 403);
     assert.equal((await req(port, 'DELETE', '/api/courses/quantum-101', {}, evil)).status, 403);
     assert.equal((await req(port, 'GET', '/api/courses/quantum-101', undefined, `127.0.0.1:${port}`)).status, 200);
     assert.equal((await req(port, 'DELETE', '/api/courses/quantum-101', {}, `127.0.0.1:${port}`)).status, 200);
+
+    // 1b. 防嵌入响应头：默认 DENY，仅 /python.html 放行 SAMEORIGIN
+    const statusRes = await req(port, 'GET', '/api/status');
+    assert.equal(statusRes.headers['x-frame-options'], 'DENY');
+    assert.equal(statusRes.headers['content-security-policy'], "frame-ancestors 'none'");
+    const pyRes = await req(port, 'GET', '/python.html');
+    assert.equal(pyRes.headers['x-frame-options'], 'SAMEORIGIN');
+    assert.equal(pyRes.headers['content-security-policy'], "frame-ancestors 'self'");
 
     // 2. 重复 id 课程不能通过 /api/import 导入
     const dup = JSON.parse(readFileSync('examples/quantum-101.json', 'utf8'));
     dup.modules[1].concepts[0].id = dup.modules[0].concepts[0].id;
     assert.equal((await req(port, 'POST', '/api/import', dup)).status, 400);
 
-    // 3. 本地进度接口支持 rev 乐观锁与 409 冲突返回最新进度
+    // 3. 本地进度接口要求必须带 rev，并检测 409 版本冲突
     const g0 = await req(port, 'GET', '/api/progress');
     assert.deepEqual(g0.json, { progress: {}, rev: 0 });
     const p1 = { marks: { c: { one: { state: 'done', levels: [100], accuracy: 100 } } }, xp: 10, days: ['2026-1-1'] };
     const r1 = await req(port, 'PUT', '/api/progress', { progress: p1, rev: 0 });
     assert.deepEqual([r1.status, r1.json], [200, { ok: true, rev: 1 }]);
     const p2 = { marks: { c: { two: { state: 'done', levels: [90], accuracy: 90 } } }, xp: 10, days: ['2026-1-1'] };
+    // 不带 rev 的裸进度或缺少 rev 字段的请求会被拒绝，不会覆盖已有进度
+    assert.equal((await req(port, 'PUT', '/api/progress', p2)).status, 400);
+    assert.equal((await req(port, 'PUT', '/api/progress', { progress: p2 })).status, 400);
+    assert.deepEqual((await req(port, 'GET', '/api/progress')).json.progress.marks, p1.marks);
     const r2 = await req(port, 'PUT', '/api/progress', { progress: p2, rev: 0 });
     assert.equal(r2.status, 409);
     assert.equal(r2.json.rev, 1);
