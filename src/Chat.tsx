@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type ClipboardEvent, type ReactNode } from 'react';
 import { labelText, levelName, type Message } from '../shared/course.ts';
 import { lang, t } from '../shared/i18n/index.ts';
+import { Figure } from './Figure.tsx';
 import { Fruit } from './Fruit.tsx';
 import { Rich } from './Rich.tsx';
 import { ArrowUp } from 'lucide-react';
@@ -72,6 +73,7 @@ function Bubble({ m, about }: { m: Message; about?: string }) {
       <div>
         {about && <small>{t`关于「${about}」`}</small>}
         {m.text.split(/\n+/).map((p, k) => <p key={k}><Rich text={p} /></p>)}
+        {m.figure && <Figure svg={m.figure} />}
         {m.course && <Button variant="outline" size="sm" className="mt-2 w-fit" onClick={() => { location.hash = `c-${m.course}`; }}>{t`打开子本`}</Button>}
       </div>
     </div>

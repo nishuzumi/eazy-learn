@@ -275,7 +275,7 @@ app.post('/api/courses/:id/ask', async c => {
     const steps = n > 1 || again ? await level(course, concept, n, again ? { n: again, missed: [] } : undefined) : undefined;
     const answer = await coach(generateObject, course, q.data, steps, await loadChat(course.id), await originalOf(course, allConcepts(course).filter(k => k.id === concept)));
     // 等回复的时候课程可能已经删了，别再留下一份对话
-    const saved = !!visit && !!(await load(course.id)) && await appendChat(course.id, ...toMessages(course, q.data, answer.reply, steps)).then(() => true, e => { console.error('对话没有存上:', e); return false; });
+    const saved = !!visit && !!(await load(course.id)) && await appendChat(course.id, ...toMessages(course, q.data, answer.reply, steps, answer.figure)).then(() => true, e => { console.error('对话没有存上:', e); return false; });
     return c.json({ ...answer, saved });
   } catch (e) {
     console.error(e);

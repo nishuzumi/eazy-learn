@@ -188,6 +188,80 @@ test('助教：觉得太难时给出难点；难点说漏答案就只写知识�
   assert.ok(!('hard' in onLead) && onLead.prompt.includes('下标从零数起') && !onLead.prompt.includes('取第一个元素'));
 });
 
+test('助教：上下文带入当前整章完整内容（含前面卡片的配图、代码与同章前置知识点），不带其他章和本节未做题', async () => {
+  const q: Course = Course.parse(JSON.parse(readFileSync('examples/quantum-101.json', 'utf8')));
+  let prompt = '';
+  await coach(async (o: any) => { prompt = o.prompt; return { reply: '看图' } as never; }, q, {
+    concept: 'hgate',
+    level: 1,
+    step: 3,
+    state: 'open',
+    chat: [{ role: 'user', text: '和前面那个图有什么直观联系？' }],
+  });
+  // 包含本章名、同章前面知识点的配图 SVG，以及当前知识点前面卡片的配图 SVG、代码与比方
+  assert.ok(prompt.includes('本章：单量子比特'));
+  assert.ok(prompt.includes('X 门让横纵坐标互换，沿对角线翻过去'));
+  assert.ok(prompt.includes('H 门把 |0⟩ 转到 45°，测得 0 和 1 各一半'));
+  assert.ok(prompt.includes('ket0 = [1, 0]'));
+  assert.ok(prompt.includes('像把一个布尔值送进抛硬币函数'));
+  // 不包含其他章内容，也不包含本节尚未做到的后面题目
+  assert.ok(!prompt.includes('0.6i 的概率是长度的平方'));
+  assert.ok(!prompt.includes('从 $|0\\rangle$ 出发做两次 H 再测量'));
+});
+
+test('助教：按需直接画图，校验格式、防泄题并支持重画与历史回看', async () => {
+  const main: Exercise = { kind: 'choice', prompt: '取第一个元素', options: ['xs[0]', 'xs[1]'], answer: 0, explain: '从零开始' };
+  const c = course([{ id: 'm', name: '列表', objective: '掌握下标', concepts: [{ ...concept('a'), name: '索引', lesson: [{ kind: 'card', title: '下标', body: '从 0 开始' }, main] }] }]);
+  const goodSvg = `<svg viewBox='0 0 320 160'><title>从 0 开始编号</title><rect x='40' y='40' width='80' height='60' rx='12' fill='blue'/><text x='80' y='76' font-size='16' text-anchor='middle' fill='on'>0</text></svg>`;
+  const badSvg = `<svg viewBox='0 0 320 160'><rect x='0' y='0' width='10' height='10'/></svg>`;
+  const leakSvg = `<svg viewBox='0 0 320 160'><title>答案是 xs[0]</title><rect x='40' y='40' width='80' height='60' rx='12' fill='blue'/></svg>`;
+
+  // 1) 首画非法时重画一次并成功返回，toMessages 保留 figure
+  const calls: any[] = [];
+  const draws = [badSvg, goodSvg];
+  const res = await coach(async (o: any) => {
+    calls.push(o);
+    if (o.role === 'draw') return { svg: draws.shift() } as never;
+    return { reply: '看示意图理解下标位置。', draw: '画一排方格标出 0、1、2 编号' } as never;
+  }, c, { concept: 'a', level: 1, step: 0, state: 'open', visit: 'v1', chat: [{ role: 'user', text: '能画个图吗' }] });
+  assert.equal(res.figure, goodSvg);
+  assert.deepEqual(calls.map(x => x.role), [undefined, 'draw', 'draw']);
+  const saved = toMessages(c, { concept: 'a', level: 1, step: 0, state: 'open', visit: 'v1', chat: [{ role: 'user', text: '能画个图吗' }] }, res.reply, undefined, res.figure);
+  assert.equal(saved[1].figure, goodSvg);
+
+  // 2) 下一轮对话能看到上一轮自己画的图
+  let nextPrompt = '';
+  await coach(async (o: any) => { nextPrompt = o.prompt; return { reply: '蓝格表示第 0 位' } as never; }, c, {
+    concept: 'a', level: 1, step: 0, state: 'open',
+    chat: [{ role: 'user', text: '能画个图吗' }, { role: 'agent', text: res.reply, figure: goodSvg }, { role: 'user', text: '蓝格是什么' }],
+  });
+  assert.ok(nextPrompt.includes('[配图（SVG）：') && nextPrompt.includes('从 0 开始编号'));
+
+  // 3) 未提交答案时：draw 自身泄题则不画；画出的 SVG 泄题则重画，仍泄题则丢弃配图但保留文字回复
+  let drawCalled = 0;
+  const leakedPlan = await coach(async (o: any) => {
+    if (o.role === 'draw') { drawCalled++; return { svg: goodSvg } as never; }
+    return { reply: '想想下标从几开始', draw: '标出 xs[0] 是第一项' } as never;
+  }, c, { concept: 'a', level: 1, step: 1, state: 'open', chat: [{ role: 'user', text: '画图讲讲' }] });
+  assert.equal(drawCalled, 0);
+  assert.equal(leakedPlan.figure, undefined);
+
+  const leakedTwice = await coach(async (o: any) => {
+    if (o.role === 'draw') return { svg: leakSvg } as never;
+    return { reply: '想想下标从几开始', draw: '画一个通用编号示意图' } as never;
+  }, c, { concept: 'a', level: 1, step: 1, state: 'open', chat: [{ role: 'user', text: '画图讲讲' }] });
+  assert.equal(leakedTwice.reply, '想想下标从几开始');
+  assert.equal(leakedTwice.figure, undefined);
+
+  // 4) 画图出错时不拦着回复
+  const drawFailed = await coach(async (o: any) => {
+    if (o.role === 'draw') throw new Error('boom');
+    return { reply: '先把规则记住', draw: '画一个方格' } as never;
+  }, c, { concept: 'a', level: 1, step: 0, state: 'open', chat: [{ role: 'user', text: '画图' }] });
+  assert.equal(drawFailed.reply, '先把规则记住');
+  assert.equal(drawFailed.figure, undefined);
+});
+
 test('铺垫题：只收有效的题，带出原题答案的不要，重出还不行就报错，不存盘', async () => {
   const q = (statement: string): Exercise => ({ kind: 'judge', statement, answer: true, explain: '' });
   const main: Exercise = { kind: 'choice', prompt: '取第一个元素', options: ['xs[0]', 'xs[1]'], answer: 0, explain: '' };

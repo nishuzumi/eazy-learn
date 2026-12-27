@@ -43,17 +43,17 @@ export function Tutor({ scene, earlier, hidden, onSaved, onAdapted, canLead, onL
     setChat(next);
     setWaiting(true);
     // 不等结果：让输入框马上清空，回复到了再补上
-    void ask(course, { ...where, chat: next.slice(-12).map(({ role, text }) => ({ role, text })) })
+    void ask(course, { ...where, chat: next.slice(-12).map(({ role, text, figure }) => ({ role, text, ...(figure && { figure }) })) })
       .then(r => { setLost(!!earlier && !r.saved); onSaved(); return r; }, (e): Coached => ({ reply: t`回复失败：${why(e)}` }))
-      .then(({ reply, hard, remake }) => {
-        tell(reply, undefined, at);
+      .then(({ reply, figure, hard, remake }) => {
+        tell(reply, undefined, at, figure);
         // 整门课都要改了，就不再问要不要调整题目
         setHard(h => (remake ? null : hard ? { text: hard, step: scene.step } : h));
         if (remake) return rework(remake);
       })
       .finally(() => setWaiting(false));
   };
-  const tell = (text: string, course?: string, at = here()) => setChat(c => [...c, { role: 'agent', text, ...at, ...(course && { course }) }]);
+  const tell = (text: string, course?: string, at = here(), figure?: string) => setChat(c => [...c, { role: 'agent', text, ...at, ...(figure && { figure }), ...(course && { course }) }]);
   /** 助教判断这门课不适合他：照它的方案改，另存为子本，改完说明改了什么。 */
   const rework = async (wish: string) => {
     if (!onAdapted) return tell(t`当前账号无法保存改编后的课程。`);
