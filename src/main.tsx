@@ -113,7 +113,7 @@ function App() {
             <p className="note">{t`登录可保存进度、创建课程`}</p>
             <Button size="md" onClick={() => login()}>{t`登录`}</Button>
           </div>}
-          {status?.engine && <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => setSetting(true)}><Settings />{t`设置`}</Button>}
+          {status?.engine && <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => setSetting(true)}><Settings />{t`设置`}{status.updateAvailable && <span className="update-dot" aria-label={t`有可用更新`} />}</Button>}
           <Button variant="ghost" size="sm" className="w-full justify-start" lang={other} onClick={switchLang}><Languages />{LANGS[other]}</Button>
           <input ref={file} type="file" accept="application/json,.json" hidden onChange={e => {
             const f = e.target.files?.[0];
@@ -133,7 +133,7 @@ function App() {
           : <Start need={need} canAttach={!!status.canAttach} onOpen={open} />}
       </main>
       {entering && <EnterCode onClose={() => setEntering(false)} onOpen={cid => { setEntering(false); goCourse(cid, 'read'); void reload(); }} />}
-      {setting && <SettingsDialog onClose={() => setSetting(false)} onSaved={() => { void readStatus(); void reload(); }} />}
+      {setting && <SettingsDialog canUpdate={!!status?.canUpdate} updateAvailable={!!status?.updateAvailable} onClose={() => setSetting(false)} onSaved={() => { void readStatus(); void reload(); }} />}
     </div>
   );
 }

@@ -1,13 +1,14 @@
-import { Blocks, Database, Languages, Sparkles, User, Wand } from 'lucide-react';
+import { Blocks, Database, Languages, RefreshCw, Sparkles, User, Wand } from 'lucide-react';
 import { Tabs as T } from 'radix-ui';
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { lang, t, type Lang } from '../shared/i18n/index.ts';
 import { tidyUrl, type Found } from '../shared/detect.ts';
 import { CLAUDE_MODELS, EFFORTS, effortsOf, ENGINES, PROTOCOLS, settingsProblem, urlProblem, type Engine, type SettingsInput, type SettingsView } from '../shared/settings.ts';
+import type { UpdateState } from '../shared/update.ts';
 import { PLUGINS } from '../shared/plugins.ts';
 import { install, uninstall, usePlugins } from './plugins.ts';
 import { ModelPicker } from './ModelPicker.tsx';
-import { backup, deleteAccount, detectModels, getSettings, saveFile, saveSettings, signOut, testSettings } from './api.ts';
+import { applyUpdate, backup, checkUpdate, deleteAccount, detectModels, getSettings, getUpdate, rollbackUpdate, saveFile, saveSettings, signOut, testSettings } from './api.ts';
 import { LANGS, switchLang } from './lang.ts';
 import { always, setAlways } from './motion.ts';
 import { Button } from './ui/button.tsx';
@@ -40,10 +41,11 @@ const Pane = ({ value, title, children }: { value: string; title: string; childr
 );
 
 /** 设置：左边选分类，右边是内容。只有「AI 模型」要点保存，其余马上生效。「测试」用的是眼前填的内容，不用先保存。 */
-export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+export function SettingsDialog({ canUpdate = false, updateAvailable = false, onClose, onSaved }: { canUpdate?: boolean; updateAvailable?: boolean; onClose: () => void; onSaved: () => void }) {
   const { canInstall } = usePlugins();
   const [full, setFull] = useState(always);
   const [s, setS] = useState<SettingsView | null>(null);
+  const [hasUpdate, setHasUpdate] = useState(updateAvailable);
   const [key, setKey] = useState<string>();
   const [busy, setBusy] = useState<'test' | 'save' | null>(null);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
@@ -142,6 +144,7 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
           <Tab value="motion" icon={<Wand />}>{t`动效`}</Tab>
           <Tab value="lang" icon={<Languages />}>{t`语言`}</Tab>
           {canInstall && <Tab value="plugins" icon={<Blocks />}>{t`插件`}</Tab>}
+          {canUpdate && <Tab value="update" icon={<RefreshCw />}>{t`更新`}{hasUpdate && <span className="update-dot" />}</Tab>}
           {s && <Tab value="more" icon={s.web ? <User /> : <Database />}>{s.web ? t`账号` : t`数据`}</Tab>}
         </T.List>
 
@@ -230,6 +233,14 @@ export function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSa
           </Pane>
         )}
 
+        {canUpdate && (
+          <Pane value="update" title={t`更新`}>
+            <div className="settings-body">
+              <Updater onHasUpdate={v => { setHasUpdate(v); onSaved(); }} />
+            </div>
+          </Pane>
+        )}
+
         {s && (
           <Pane value="more" title={s.web ? t`账号` : t`数据`}>
             <div className="settings-body">
@@ -285,6 +296,148 @@ function Plugins({ shared, onError }: { /** 网站版：影响所有用户。 */
         );
       })}
       {shared && <small className="note">{t`仅管理员可见，对所有用户生效`}</small>}
+    </>
+  );
+}
+
+const shortSha = (sha?: string) => (sha ? sha.slice(0, 7) : '—');
+
+/** 原生部署的版本检查与一键更新重启。 */
+function Updater({ onHasUpdate }: { onHasUpdate: (has: boolean) => void }) {
+  const [u, setU] = useState<UpdateState | null>(null);
+  const [waiting, setWaiting] = useState(false);
+  const [reloading, setReloading] = useState(false);
+  const [err, setErr] = useState('');
+  const beforeRef = useRef('');
+  const offlineRef = useRef(false);
+  const aliveRef = useRef(true);
+
+  useEffect(() => {
+    aliveRef.current = true;
+    void getUpdate().then(async st => {
+      if (!aliveRef.current) return;
+      setU(st);
+      onHasUpdate(st.hasUpdate);
+      if (st.phase === 'restarting') {
+        beforeRef.current = st.current;
+        setWaiting(true);
+      } else if (st.checkedAt === null && st.phase === 'idle') {
+        const checked = await checkUpdate().catch(() => null);
+        if (checked && aliveRef.current) {
+          setU(checked);
+          onHasUpdate(checked.hasUpdate);
+        }
+      }
+    }, e => { if (aliveRef.current) setErr(e.message); });
+    return () => { aliveRef.current = false; };
+  }, []);
+
+  const busy = !!u && u.phase !== 'idle' && u.phase !== 'error';
+
+  useEffect(() => {
+    if (!busy && !waiting) return;
+    const since = Date.now();
+    const id = setInterval(() => {
+      void getUpdate().then(st => {
+        if (!aliveRef.current) return;
+        setU(st);
+        onHasUpdate(st.hasUpdate);
+        if (st.phase === 'restarting') {
+          setWaiting(true);
+          return;
+        }
+        if (waiting && (st.phase === 'idle' || st.phase === 'error')) {
+          const changed = !!beforeRef.current && !!st.current && st.current !== beforeRef.current;
+          if (offlineRef.current || changed) {
+            setWaiting(false);
+            setReloading(true);
+            setTimeout(() => location.reload(), 500);
+          }
+        }
+      }, () => {
+        if (!aliveRef.current) return;
+        if (waiting || u?.phase === 'restarting') {
+          offlineRef.current = true;
+          if (Date.now() - since > 90_000) {
+            setWaiting(false);
+            setErr(t`等待服务重启超时，请手动刷新页面`);
+          }
+        }
+      });
+    }, waiting ? 1500 : 1000);
+    return () => clearInterval(id);
+  }, [busy, waiting, u?.phase]);
+
+  const doCheck = () => {
+    setErr('');
+    setU(old => old && { ...old, phase: 'checking', error: undefined });
+    void checkUpdate().then(st => {
+      if (!aliveRef.current) return;
+      setU(st);
+      onHasUpdate(st.hasUpdate);
+    }, e => { if (aliveRef.current) setErr(e.message); });
+  };
+
+  const doApply = () => {
+    setErr('');
+    beforeRef.current = u?.current ?? '';
+    offlineRef.current = false;
+    void applyUpdate().then(st => {
+      if (!aliveRef.current) return;
+      setU(st);
+      if (st.phase === 'restarting') setWaiting(true);
+    }, e => { if (aliveRef.current) setErr(e.message); });
+  };
+
+  const doRollback = () => {
+    setErr('');
+    beforeRef.current = u?.current ?? '';
+    offlineRef.current = false;
+    void rollbackUpdate().then(st => {
+      if (!aliveRef.current) return;
+      setU(st);
+      if (st.phase === 'restarting') setWaiting(true);
+    }, e => { if (aliveRef.current) setErr(e.message); });
+  };
+
+  if (!u) return <p className={err ? 'error' : 'note'}>{err || t`加载中…`}</p>;
+
+  const working = busy || waiting || reloading;
+  const headline = reloading ? t`更新完成，正在刷新页面…`
+    : waiting || u.phase === 'restarting' ? t`正在重启服务，请稍候…`
+    : u.phase === 'downloading' ? t`正在下载更新…`
+    : u.phase === 'installing' ? t`正在安装依赖…`
+    : u.phase === 'building' ? t`正在构建新版本…`
+    : u.phase === 'checking' ? t`正在检查更新…`
+    : u.hasUpdate ? t`发现新版本 ${shortSha(u.latest)}`
+    : t`已是最新版本`;
+
+  const checkedTime = u.checkedAt ? new Date(u.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+  const detail = u.hasUpdate
+    ? t`当前版本 ${shortSha(u.current)}，可更新至 ${shortSha(u.latest)}`
+    : checkedTime ? t`当前版本 ${shortSha(u.current)} · 上次检查 ${checkedTime}` : t`当前版本 ${shortSha(u.current)}`;
+
+  return (
+    <>
+      <div className="plugin">
+        <span><b>{headline}</b><small>{detail}</small></span>
+        {u.hasUpdate
+          ? <Button type="button" size="sm" disabled={working} onClick={doApply}>{t`更新并重启`}</Button>
+          : <Button type="button" variant="secondary" size="sm" disabled={working} onClick={doCheck}>{t`检查更新`}</Button>}
+      </div>
+      {u.hasUpdate && !working && (
+        <div className="acts">
+          <Button type="button" variant="link" onClick={doCheck}>{t`重新检查`}</Button>
+        </div>
+      )}
+      {u.canRollback && u.previous && (
+        <div className="plugin">
+          <span><b>{t`上一版本`}</b><small>{t`出现异常时可回退至 ${shortSha(u.previous)}`}</small></span>
+          <Button type="button" variant="secondary" size="sm" disabled={working} onClick={doRollback}>{t`回退并重启`}</Button>
+        </div>
+      )}
+      {(err || u.error) && <p className="error" role="alert">{err || u.error}</p>}
+      <small className="note">{t`更新期间会短暂重启服务，课程、对话和学习进度不会丢失。`}</small>
     </>
   );
 }

@@ -4,11 +4,12 @@ import type { Making } from '../shared/tutor.ts';
 import { docsProblem, type Doc, type Fetched } from '../shared/source.ts';
 import type { Found } from '../shared/detect.ts';
 import type { Endpoint, SettingsInput, SettingsView } from '../shared/settings.ts';
+import type { UpdateState } from '../shared/update.ts';
 import { absorb, connect, merge, type Store } from './progress.ts';
 import { retry } from './retry.ts';
 import type { Again, Exam, Exercise, Step, Course, Listed, Session } from '../shared/course.ts';
 
-export type Status = { canCreate: boolean; canAsk: boolean; canPublish: boolean; planner?: string; /** 现在用谁来生成；没有就是不能在这里改。 */ engine?: string; /** 网站版没登录：只能看和学，不能生成，进度不保存。 */ guest?: boolean; /** 网站版登录了但没填自己的模型：能学、能导入，不能新建课程。 */ needModel?: boolean; /** 能用分享码。 */ codes?: boolean; /** 已安装的插件。 */ plugins?: string[]; /** 能安装和卸载插件：本地版是主人，网站版是管理员。 */ canInstall?: boolean; /** 建课时能附资料，只有本地版支持。 */ canAttach?: boolean };
+export type Status = { canCreate: boolean; canAsk: boolean; canPublish: boolean; planner?: string; /** 现在用谁来生成；没有就是不能在这里改。 */ engine?: string; /** 网站版没登录：只能看和学，不能生成，进度不保存。 */ guest?: boolean; /** 网站版登录了但没填自己的模型：能学、能导入，不能新建课程。 */ needModel?: boolean; /** 能用分享码。 */ codes?: boolean; /** 已安装的插件。 */ plugins?: string[]; /** 能安装和卸载插件：本地版是主人，网站版是管理员。 */ canInstall?: boolean; /** 建课时能附资料，只有本地版支持。 */ canAttach?: boolean; /** 原生部署支持在设置中检查并更新重启。 */ canUpdate?: boolean; /** 后台巡检发现有新版本。 */ updateAvailable?: boolean };
 /** 我的课有没有分享码；stale 表示分享之后课程又改过。 */
 export type ShareState = { code: string | null; stale: boolean };
 export type Example = Pick<Course, 'id' | 'title' | 'audience'>;
@@ -89,6 +90,10 @@ export const saveSettings = (s: SettingsInput) => call<SettingsView>('PUT', '/se
 export const detectModels = (q: Endpoint) => call<Found>('POST', '/settings/detect', q);
 /** 用还没保存的设置真问一句。 */
 export const testSettings = (s: SettingsInput) => call<{ ms: number }>('POST', '/settings/test', s);
+export const getUpdate = () => call<UpdateState>('GET', '/settings/update');
+export const checkUpdate = () => call<UpdateState>('POST', '/settings/update/check');
+export const applyUpdate = () => call<UpdateState>('POST', '/settings/update/apply', {}, [409]);
+export const rollbackUpdate = () => call<UpdateState>('POST', '/settings/update/rollback', {}, [409]);
 
 /** 先接上存在本机文件里的进度再显示。读不到就先用浏览器里的，不往回写，免得盖掉文件；后台接着读，读到了再合并。 */
 export function boot(start: () => void) {

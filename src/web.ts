@@ -7,6 +7,7 @@ import { EFFORT_DEFAULTS, ENGINES, oneEach, PING, REVIEW_EFFORT_DEFAULTS, settin
 import { StopError } from '../shared/tutor.ts';
 import { z } from 'zod';
 import type { Listed } from '../shared/course.ts';
+import type { UpdateState } from '../shared/update.ts';
 import type { ShareState, Status } from './api.ts';
 import { codeOf } from '../shared/share.ts';
 import { createBrowser, type Db, type Doc, type Snap } from './browser.ts';
@@ -187,6 +188,11 @@ export const adapt = withModel(core.adapt);
 const localOnly = async (): Promise<never> => { throw new Error(t`仅本地版支持添加资料`); };
 export const attachFile = (_: File): Promise<Material> => localOnly();
 export const attachUrl = (_: string): Promise<Material> => localOnly();
+const noUpdate = async (): Promise<UpdateState> => ({ enabled: false, repo: '', branch: '', current: '', latest: '', hasUpdate: false, checkedAt: null, phase: 'idle', canRollback: false });
+export const getUpdate = noUpdate;
+export const checkUpdate = noUpdate;
+export const applyUpdate = noUpdate;
+export const rollbackUpdate = noUpdate;
 
 /* 分享码 */
 /** 自己的课标上是否在分享。读不到就不标，不影响列表。 */
