@@ -20,6 +20,15 @@ import { BadSettings, keyFor, loadSettings, saveSettings, viewSettings, withKey 
 import { PLUGINS } from '../shared/plugins.ts';
 import { deeptutorConfigured, draftOutline } from './deeptutor.ts';
 import { allLevels, appendChat, installedPlugins, list, listExamples, load, loadChat, loadLevels, loadProgress, loadProgressRev, loadSource, remove, save, saveLevels, saveProgress, saveSource, setPlugin } from './store.ts';
+import { createUpdater } from './updater.ts';
+
+let activeServer: ReturnType<typeof serve> | null = null;
+const updater = createUpdater({
+  onRestart: () => {
+    activeServer?.close();
+    setTimeout(() => process.exit(0), 200).unref();
+  },
+});
 
 const { originalOf, thinking, isBuilding, startTurn, startBuild, choosePlugins, unlearn, view, level, exam, levelProgress, adjust, lead, adapt, forOthers } = createTutor({
   generate: generateObject,
@@ -104,7 +113,7 @@ const missing = () => ({ error: t`课程不存在` });
 
 app.get('/api/status', async c => {
   const engine = await loadSettings().then(s => (s.engine === 'custom' ? s.models.custom : ENGINES[s.engine].name), () => t`设置无效`);
-  return c.json({ canCreate: isOwner(c), canAsk: isOwner(c), canPublish: false, planner: deeptutorConfigured ? 'DeepTutor' : engine, plugins: await installedPlugins(), canInstall: isOwner(c), canAttach: isOwner(c) && isLocalhost(c), ...(isOwner(c) && { engine }) });
+  return c.json({ canCreate: isOwner(c), canAsk: isOwner(c), canPublish: false, planner: deeptutorConfigured ? 'DeepTutor' : engine, plugins: await installedPlugins(), canInstall: isOwner(c), canAttach: isOwner(c) && isLocalhost(c), ...(isOwner(c) && { engine, ...updater.summary() }) });
 });
 
 /**
@@ -135,6 +144,16 @@ app.put('/api/settings', async c => {
   if (!settings) return c.json({ error }, 400);
   await saveSettings(settings);
   return c.json(viewSettings(settings));
+});
+app.get('/api/settings/update', c => c.json(updater.state()));
+app.post('/api/settings/update/check', async c => c.json(await updater.check()));
+app.post('/api/settings/update/apply', c => {
+  const r = updater.apply();
+  return c.json(r.state, r.started ? 202 : 409);
+});
+app.post('/api/settings/update/rollback', async c => {
+  const r = await updater.rollback();
+  return c.json(r.state, r.started ? 202 : 409);
 });
 
 /** 认出接口的协议，取回模型列表。 */
@@ -422,6 +441,9 @@ const alreadyOpen = (port: number) =>
 
 function listen(port: number, tries: number) {
   const server = serve({ fetch: app.fetch, port, hostname: HOST }, () => {
+    activeServer = server;
+    updater.markHealthy();
+    updater.startAutoCheck();
     console.log(`轻松学已启动：http://localhost:${port}\n${deeptutorConfigured ? '大纲：DeepTutor，' : ''}AI 引擎可在「设置」中更改，按 Ctrl+C 退出`);
     openBrowser(`http://localhost:${port}`);
   });

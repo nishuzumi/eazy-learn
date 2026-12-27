@@ -8,6 +8,7 @@ import { StopError } from '../shared/tutor.ts';
 import type { Doc } from '../shared/source.ts';
 import type { Found } from '../shared/detect.ts';
 import type { Endpoint, SettingsInput, SettingsView } from '../shared/settings.ts';
+import type { UpdateState } from '../shared/update.ts';
 import type { ShareState, Status } from './api.ts';
 import { createBrowser, type Db } from './browser.ts';
 import { draft } from './Chat.tsx';
@@ -92,6 +93,10 @@ export const testSettings = (_: SettingsInput): Promise<{ ms: number }> => fixed
 /** 附资料只有本地版支持；status 里没有 canAttach，界面也不显示入口。 */
 export const attachFile = (_: File): Promise<Doc> => fixed();
 export const attachUrl = (_: string): Promise<Doc> => fixed();
+export const getUpdate = (): Promise<UpdateState> => fixed();
+export const checkUpdate = (): Promise<UpdateState> => fixed();
+export const applyUpdate = (): Promise<UpdateState> => fixed();
+export const rollbackUpdate = (): Promise<UpdateState> => fixed();
 
 export const signOut = async (): Promise<void> => {};
 export const deleteAccount = async (): Promise<void> => {};
