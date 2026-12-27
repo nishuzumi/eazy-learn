@@ -151,7 +151,7 @@ export type Course = z.infer<typeof Course>;
 /** 上课时说的话出自哪里。visit 是哪一次进的关卡；name、label 照当时的样子记着，课程改过也认得出。 */
 export type InLesson = { visit: string; name: string; level: number; again: number; step: number; label: string; time: number };
 /** focus 是在说哪个知识点；有 lesson 的是上课时问的。 */
-export type Message = { role: 'user' | 'agent'; text: string; focus?: string; lesson?: InLesson; /** 这条消息改编出的子本的 id。 */ course?: string };
+export type Message = { role: 'user' | 'agent'; text: string; /** 可选示意图（SVG 原文），白名单解析后显示。 */ figure?: string; focus?: string; lesson?: InLesson; /** 这条消息改编出的子本的 id。 */ course?: string };
 
 /** 步骤名：讲解，或第几题。存进对话，也会随对话给模型看，所以总是中文；显示时用 labelText。 */
 export const stepLabel = (steps: Step[], i: number) => (steps[i].kind === 'card' ? '讲解' : `第 ${steps.slice(0, i + 1).filter(s => s.kind !== 'card').length} 题`);

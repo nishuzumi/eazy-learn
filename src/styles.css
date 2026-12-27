@@ -154,6 +154,10 @@ li:hover .del, .del:focus-visible { opacity: 1; }
 .messages { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 16px; padding-bottom: 16px; }
 .msg { display: flex; gap: 10px; }
 .msg > div { display: grid; gap: 6px; overflow-wrap: anywhere; }
+.msg.agent > div { flex: 1; min-width: 0; }
+.msg .figure { margin-top: 4px; padding: 12px 12px 10px; gap: 8px; border-radius: 16px; }
+.msg .figure svg { max-width: 300px; }
+.msg .figure figcaption { font-size: 13px; }
 .msg small { color: var(--soft); }
 .msg.user { justify-self: end; max-width: 88%; padding: 10px 16px; border-radius: 18px 18px 4px 18px; background: var(--field); }
 .visit { border: 2px solid var(--line); border-radius: 14px; padding: 0 14px; } .visit summary { padding: 10px 0; font-weight: 500; } .visit summary small { display: block; color: var(--soft); font-size: 14px; } .visit > div { display: grid; gap: 12px; padding: 2px 0 14px; } .history { display: grid; gap: 8px; }

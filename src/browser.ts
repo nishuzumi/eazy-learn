@@ -239,7 +239,7 @@ async function ask(id: string, q: Ask): Promise<Answer> {
   const steps = q.level > 1 || q.again ? await level(course, q.concept, q.level, q.again ? { n: q.again, missed: [] } : undefined) : undefined;
   const answer = await coach(host.generate, course, q, steps, mine.has(id) ? await host.loadChat(id).catch(() => []) : []);
   // 等回复的时候课程可能已经删了，别再留下一份对话
-  const saved = !!q.visit && mine.has(id) && await host.appendChat(id, ...toMessages(course, q, answer.reply, steps)).then(() => true, e => { console.warn('对话没有存上:', e.message); return false; });
+  const saved = !!q.visit && mine.has(id) && await host.appendChat(id, ...toMessages(course, q, answer.reply, steps, answer.figure)).then(() => true, e => { console.warn('对话没有存上:', e.message); return false; });
   return { ...answer, saved };
 }
 
