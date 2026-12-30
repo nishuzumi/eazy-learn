@@ -1,7 +1,7 @@
 import { LANGUAGE } from './language.ts';
 import { z } from 'zod';
 import { gives, type Hurdle } from './coach.ts';
-import { Card, NEEDS, bare, finished, masterOf, outlineOf, stampOf, allConcepts, cleanPrereqs, Concept, Course, Keyword, Step, stepProblem, dropBadFigure, readable, unsourced, examName, EXAM_MAX, REVIEW_MAX, LEVELS, setName, type Exam, type Exercise, type Again, type Learned, type Message, type MoreLevels } from './course.ts';
+import { Card, NEEDS, bare, finished, masterOf, outlineOf, stampOf, allConcepts, cleanPrereqs, Concept, Course, Keyword, Step, stepProblem, dropBadFigure, readable, unsourced, examName, EXAM_MAX, REVIEW_MAX, REVIEW_PER, LEVELS, setName, type Exam, type Exercise, type Again, type Learned, type Message, type MoreLevels } from './course.ts';
 import { createCrew } from './crew.ts';
 import { langOf, t } from './i18n/index.ts';
 import { askedBefore, recall, type Shelf } from './library.ts';
@@ -623,7 +623,8 @@ export function createTutor(given: Host) {
     const all = allConcepts(course);
     const picked = ids.flatMap(id => all.find(c => c.id === id) ?? []).slice(0, review ? REVIEW_MAX : EXAM_MAX);
     if (!picked.length) return Promise.reject(new Error(t`知识点不存在`));
-    const per = picked.length === 1 ? 5 : picked.length === 2 || (picked.length === 3 && !review) ? 3 : 2;
+    // 复习每个都是 2 题，不随一组几个变：不然没出成题的那个单独再来时会突然变多
+    const per = review ? REVIEW_PER : picked.length === 1 ? 5 : picked.length <= 3 ? 3 : 2;
     const key = `${course.id}/${examName(picked.map(c => c.id), !!review)}/1`;
     return once(key, async () => {
       const olds = await Promise.all(picked.map(async c => {
@@ -652,8 +653,8 @@ ${picked.map((c, i) => [
       });
       const good = picked.map(c => {
         const mine = parts.filter(p => p.concept === c.id).flatMap(p => p.steps).filter((s): s is Exercise => s.kind !== 'card' && !stepProblem(s)).slice(0, per);
-        // 题太少说明不了问题，这一个就当没考
-        if (mine.length >= Math.min(per, 3)) return mine;
+        // 跳关测试题太少说明不了问题，这一个就当没考；复习只调整间隔，有一题就行
+        if (mine.length >= (review ? 1 : Math.min(per, 3))) return mine;
         console.warn(`[${course.id}] ${c.name}: 有效题太少`);
         return [];
       });

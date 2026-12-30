@@ -767,6 +767,29 @@ test('复习出题：按学到的等级、打散混着出，考过的题下次�
   assert.ok(prompts[1].includes(`${a.id}-1-1`) && !prompts[1].includes(`${b.id}-1-1`));
 });
 
+test('复习出题：不管一次复习几个，每个都是 2 题；坏了一题就用剩下的，全坏才算失败', async () => {
+  const c: Course = Course.parse(JSON.parse(readFileSync('examples/quantum-101.json', 'utf8')));
+  const [a, b, d, e] = allConcepts(c);
+  let valid: Record<string, number> = {};
+  let prompt = '';
+  const t = createTutor({
+    generate: async (o: any) => { prompt = o.prompt; return { parts: [a, b, d, e].map(x => ({ concept: x.id, steps: [1, 2, 3, 4, 5].slice(0, Number(/每个知识点出 (\d)/.exec(prompt)![1])).map(i => ({ kind: 'judge', statement: i <= (valid[x.id] ?? 9) ? `${x.id}-${i}` : '', answer: true, explain: '' })) })) }; },
+    load: async () => c, save: async () => {}, loadChat: async () => [], appendChat: async () => {}, loadLevels: async () => null, saveLevels: async () => {}, concurrency: 1,
+  } as any);
+  const count = async (ids: string[], review?: number[]) => { const { owners } = await t.exam(c, ids, review); return ids.map(id => owners.filter(o => o === id).length); };
+  for (const ids of [[a.id], [a.id, b.id], [a.id, b.id, d.id], [a.id, b.id, d.id, e.id]]) assert.deepEqual(await count(ids, ids.map(() => 1)), ids.map(() => 2));
+
+  valid = { [a.id]: 1, [b.id]: 0 };
+  assert.deepEqual(await count([a.id, b.id, d.id], [1, 1, 1]), [1, 0, 2]);
+  assert.deepEqual(await count([a.id], [1]), [1]);
+  await assert.rejects(count([b.id], [1]), /有效题目太少/);
+
+  // 跳关测试要能说明问题，题数和要求不变
+  valid = { [b.id]: 2 };
+  assert.deepEqual(await count([a.id]), [5]);
+  assert.deepEqual(await count([a.id, b.id]), [3, 0]);
+});
+
 test('插件：大纲能建议，选了才告诉模型用，云端版不建议', async () => {
   let stored = course([]);
   const seen: string[] = [];
