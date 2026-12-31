@@ -57,7 +57,7 @@ export function twins(shelf: Shelf, courseId: string, conceptId: string): Place[
   if (!concept) return [];
   const self = { course, concept, level: 0 };
   const root = keyOf(rootOf(shelf, self));
-  return places(shelf).filter(p => keyOf(p) !== keyOf(self) && keyOf(rootOf(shelf, p)) === root);
+  return places(shelf).filter(p => p.course.id !== courseId && keyOf(rootOf(shelf, p)) === root);
 }
 
 /** 词条：学过的知识点里的一个术语。at 是讲过它的各处，related 是同一处讲的其他词条的 key。 */

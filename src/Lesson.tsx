@@ -13,7 +13,7 @@ import { Rich } from './Rich.tsx';
 import { Confetti, Count } from './Cheer.tsx';
 import { Term } from './Term.tsx';
 import { Tutor } from './Tutor.tsx';
-import { CircleCheck, CircleX, X } from 'lucide-react';
+import { CircleCheck, CircleMinus, CircleX, X } from 'lucide-react';
 import { Button } from './ui/button.tsx';
 import { Dialog, DialogClose } from './ui/dialog.tsx';
 import { Progress } from './ui/surface.tsx';
@@ -109,14 +109,16 @@ export function Placement({ course, ids, proven, review, learned, onGraded, onLe
   const scores = grade(missed);
   const failed = scores.filter(s => s.accuracy < PASS);
   const when = (id: string) => { const n = daysLeft(progress, course.id, id) ?? 1; return n <= 1 ? t`明天复习` : t`${n} 天后复习`; };
-  if (review) return (
+  if (review) {
+    const need = scores.filter(s => s.total && s.accuracy < PASS);
+    return (
     <div className="lesson finish">
       <main>
         <Button variant="ghost" size="icon" className="leave" aria-label={t`退出`} onClick={onExit}><X /></Button>
-        <h1>{failed.length ? t`复习完成，${failed.length} 个需要巩固` : t`复习完成，全部掌握`}</h1>
+        <h1>{need.length ? t`复习完成，${need.length} 个需要巩固` : t`复习完成，全部掌握`}</h1>
         <p><b>{t`已根据本次结果调整复习时间，等级不变`}</b></p>
         <ul className="recap marks">{scores.map(s => (
-          <li key={s.id}>{s.accuracy >= PASS ? <CircleCheck className="good" /> : <CircleX className="bad" />}<b>{s.name}</b><span>{s.total ? t`${s.right} / ${s.total}，${when(s.id)}` : t`题目生成失败，下次复习`}</span></li>
+          <li key={s.id}>{!s.total ? <CircleMinus className="text-muted-foreground" /> : s.accuracy >= PASS ? <CircleCheck className="good" /> : <CircleX className="bad" />}<b>{s.name}</b><span>{s.total ? t`${s.right} / ${s.total}，${when(s.id)}` : t`题目生成失败，下次复习`}</span></li>
         ))}</ul>
       </main>
       <footer><div className="foot">
@@ -124,7 +126,8 @@ export function Placement({ course, ids, proven, review, learned, onGraded, onLe
         <Button autoFocus onClick={onExit}>{t`继续`}</Button>
       </div></footer>
     </div>
-  );
+    );
+  }
   return (
     <div className="lesson finish">
       <main>
@@ -297,7 +300,7 @@ export function Lesson({ course, concept, level, again, exam, steps, canAsk, can
     )}
     <div className="lesson">
       <header>
-        <Button variant="ghost" size="icon" aria-label={t`退出本节`} onClick={() => (at ? setLeaving(true) : onExit())}>
+        <Button variant="ghost" size="icon" aria-label={t`退出本节`} onClick={() => (at || checked ? setLeaving(true) : onExit())}>
           <X />
         </Button>
         <Progress aria-label={t`本节进度`} value={at} max={queue.length} />

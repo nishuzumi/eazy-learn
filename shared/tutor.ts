@@ -653,8 +653,8 @@ ${picked.map((c, i) => [
       });
       const good = picked.map(c => {
         const mine = parts.filter(p => p.concept === c.id).flatMap(p => p.steps).filter((s): s is Exercise => s.kind !== 'card' && !stepProblem(s)).slice(0, per);
-        // 跳关测试题太少说明不了问题，这一个就当没考；复习只调整间隔，有一题就行
-        if (mine.length >= (review ? 1 : Math.min(per, 3))) return mine;
+        // 题太少说明不了问题，这一个就当没考
+        if (mine.length >= Math.min(per, 3)) return mine;
         console.warn(`[${course.id}] ${c.name}: 有效题太少`);
         return [];
       });

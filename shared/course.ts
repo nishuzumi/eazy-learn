@@ -368,7 +368,7 @@ export type Again = { level: number; n: number; missed: number[] };
 /** 跳关测试：owners[i] 是第 i 题考的知识点。一次最多测 EXAM_MAX 关。 */
 export type Exam = { steps: Exercise[]; owners: string[] };
 export const EXAM_MAX = 6;
-/** 一组复习最多几个知识点，每个几题。 */
+/** 一组复习最多几个知识点；每个知识点出 REVIEW_PER 题。 */
 export const REVIEW_MAX = 4;
 export const REVIEW_PER = 2;
 /** 查出题进度时，跳关测试和复习用的名字。 */
