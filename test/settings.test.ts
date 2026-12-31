@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { z } from 'zod';
-import { readJson } from '../shared/json.ts';
+import { readJson, readReply } from '../shared/json.ts';
 import { detect, tidyUrl } from '../shared/detect.ts';
 import { EFFORT_DEFAULTS, ENGINES, forRole, isAdaptive, NO_MODELS, oneEach, REVIEW_EFFORT_DEFAULTS, settingsProblem, type Engine } from '../shared/settings.ts';
 import { createRelay } from '../server/relay.ts';
@@ -24,6 +24,17 @@ test('读 JSON：围栏、前后的话、没转义的公式', () => {
   assert.deepEqual(readJson('好的：\n```json\n{"a":1}\n```'), { a: 1 });
   assert.deepEqual(readJson(String.raw`{"a":"$\sqrt{2}$ \"x\" \\alpha 换行\n"}`), { a: '$\\sqrt{2}$ "x" \\alpha 换行\n' });
   assert.throws(() => readJson('没有'));
+});
+
+test('读分段的回复：以最后一段为准，草稿不算；拆开写的接起来', () => {
+  const read = (...parts: string[]) => readReply(parts, x => z.object({ a: z.string() }).parse(x));
+  assert.deepEqual(read('{"a":"好"}'), { a: '好' });
+  assert.deepEqual(read('{"a":"换一段更专', '{"a":"新"}'), { a: '新' }, '没写完就重写');
+  assert.deepEqual(read('{"a":"占位"}', '上面那份是草稿，以下面为准：{"a":"新"}'), { a: '新' }, '写完又作废');
+  assert.deepEqual(read('{"a":"前', '后"}'), { a: '前后' });
+  assert.deepEqual(read('{"a":"好"}', '写完了。'), { a: '好' });
+  assert.throws(() => read('{"a":"坏', '{"b":1}'));
+  assert.throws(() => read());
 });
 
 test('设置：密钥不给界面，不填沿用，换了服务器就不带过去', async () => {
