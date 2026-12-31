@@ -16,14 +16,17 @@ let source: () => Lang = () => 'zh';
 export const setLangSource = (f: () => Lang) => { source = f; };
 export const lang = () => source();
 
-/** 每次调用时才决定语言。shared/、server/、site/ 会同时服务两种语言，不要在模块顶层调用；src/ 切换语言时整页重新加载，可以。 */
-export function t(parts: TemplateStringsArray, ...args: (string | number)[]): string {
+/** 指定语言时固定用它，否则每次调用时才读取界面语言。 */
+export const translator = (language?: Lang) => (parts: TemplateStringsArray, ...args: (string | number)[]): string => {
   const text = args.map(String);
   const fill = (s: string) => s.replace(/\{(\d+)\}/g, (_, i) => text[+i]);
   const key = parts.reduce((s, p, i) => `${s}{${i - 1}}${p}`);
-  const en = lang() === 'en' ? EN[key] : undefined;
+  const en = (language ?? lang()) === 'en' ? EN[key] : undefined;
   return typeof en === 'function' ? en(...text) : fill(en ?? key);
-}
+};
+
+/** 每次调用时才决定语言。shared/、server/、site/ 会同时服务两种语言，不要在模块顶层调用；src/ 切换语言时整页重新加载，可以。 */
+export const t = translator();
 
 /** 从浏览器的语言设置里挑：中文用中文，其他都用英文。 */
 export const pickLang = (wanted: string | undefined): Lang => (!wanted || wanted === '*' || /^\s*zh\b/i.test(wanted) ? 'zh' : 'en');

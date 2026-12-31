@@ -2,16 +2,22 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { PGliteDialect } from 'kysely';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import sampleEn from '../examples/photo-101-en.json' with { type: 'json' };
 import sample from '../examples/quantum-101.json' with { type: 'json' };
 import { Hono } from 'hono';
 import { inLang, withLang } from '../server/lang.ts';
 import { allConcepts, Course, labelText, levelName, readable, readableHere, stepLabel, type Exercise, type Message } from '../shared/course.ts';
 import { cited } from '../shared/source.ts';
+import { t } from '../shared/i18n/index.ts';
 import { EFFORTS, ENGINES } from '../shared/settings.ts';
 import { createTutor } from '../shared/tutor.ts';
 import { createSite } from '../site/app.ts';
 import { resend } from '../site/mail.ts';
 import { pages } from '../site/pages.ts';
+import { courseLang, QUICK } from '../src/quick.ts';
+import { Tutor } from '../src/Tutor.tsx';
 
 const HAN = /[\u4e00-\u9fff]/;
 const url = 'http://localhost:8788';
@@ -85,3 +91,54 @@ test('语言：同时给模型和界面用的文字，给模型的总是中文',
   assert.equal(cited(['《Notes》第 2 页', '《Notes》第 3 页', '《Web》Intro', '《Photo》'].map(at => ({ at }))), '“Notes” pp. 2–3, “Web” Intro, “Photo”');
   assert.deepEqual([levelName(2, true), ENGINES.custom.name, EFFORTS.low], ['Intermediate retake', 'Custom', 'Low']);
 }));
+
+test('语言：课程标题、副标题、章节名或知识点名中有汉字就用中文', () => {
+  const en = Course.parse(sampleEn);
+  const zh = Course.parse(sample);
+  const base = { ...en, title: 'Python', subtitle: 'Learn Python', modules: [] };
+  const intro = { ...en.modules[0], name: 'Basics', concepts: [] };
+  const loop = { ...en.modules[0].concepts[0], name: 'Loops' };
+  assert.equal(courseLang(en), 'en');
+  assert.equal(courseLang(zh), 'zh');
+  assert.equal(courseLang({ ...zh, title: 'Quantum 101' }), 'zh');
+  assert.equal(courseLang(base), 'en');
+  assert.equal(courseLang({ ...base, title: 'Python 入门' }), 'zh');
+  assert.equal(courseLang({ ...base, subtitle: '从零学 Python' }), 'zh');
+  assert.equal(courseLang({ ...base, modules: [{ ...intro, name: '基础' }] }), 'zh');
+  assert.equal(courseLang({ ...base, modules: [{ ...intro, concepts: [loop] }] }), 'en');
+  assert.equal(courseLang({ ...base, modules: [intro, { ...intro, concepts: [loop, { ...loop, name: '循环' }] }] }), 'zh');
+});
+
+test('语言：上课和地图的快捷提问跟随课程，其余界面文案跟随界面语言', () => {
+  const zh = { ...Course.parse(sample), title: 'Quantum 101' };
+  const en = Course.parse(sampleEn);
+  for (const ui of ['zh', 'en'] as const) inLang(ui, () => {
+    assert.deepEqual(QUICK[courseLang(zh)], {
+      study: ['降低难度', '增加实战章节'],
+      card: ['换种方式解释', '举例说明', '内容太难'],
+      open: ['给出提示', '解释题意', '题目太难'],
+      right: ['解析答案', '常见错误'],
+      wrong: ['分析错误', '解析答案', '题目太难'],
+    });
+    assert.deepEqual(QUICK[courseLang(en)], {
+      study: ['Make it easier', 'Add a hands-on module'],
+      card: ['Explain differently', 'Give an example', 'Too difficult'],
+      open: ['Give a hint', 'Explain the question', 'Question too hard'],
+      right: ['Explain the answer', 'Common mistakes'],
+      wrong: ['Analyze my mistake', 'Explain the answer', 'Question too hard'],
+    });
+    assert.equal(t`助教`, ui === 'zh' ? '助教' : 'Tutor');
+  });
+});
+
+test('语言：助教组件在跨语言环境下，界面用界面语言、快捷按钮用课程语言', () => {
+  const noop = async () => false;
+  const scene = (card: boolean, state: 'open' | 'right' | 'wrong') => ({ visit: 'v', name: 'Topic', label: '讲解', course: 'c', concept: 'k', level: 1, again: 0, step: 0, card, state });
+  for (const [ui, lang, heading] of [['en', 'zh', 'Tutor'], ['zh', 'en', '助教']] as const) inLang(ui, () => {
+    for (const [kind, card, state] of [['card', true, 'open'], ['open', false, 'open'], ['right', false, 'right'], ['wrong', false, 'wrong']] as const) {
+      const html = renderToStaticMarkup(createElement(Tutor, { lang, scene: scene(card, state), hidden: 0, onSaved: () => {}, canLead: false, onLead: noop, onAdjust: async () => {}, onClose: () => {} }));
+      assert.ok(html.includes(`<h2>${heading}</h2>`));
+      for (const q of QUICK[lang][kind]) assert.ok(html.includes(`>${q}</button>`), `${ui}/${lang}/${kind}: ${q}`);
+    }
+  });
+});

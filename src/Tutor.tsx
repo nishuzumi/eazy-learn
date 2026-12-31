@@ -3,7 +3,8 @@ import type { Exercise, Message } from '../shared/course.ts';
 import { adapt, ask, getSession, say } from './api.ts';
 import { Composer, Messages, Talk } from './Chat.tsx';
 import type { Coached } from '../shared/coach.ts';
-import { t } from '../shared/i18n/index.ts';
+import { t, type Lang } from '../shared/i18n/index.ts';
+import { QUICK } from './quick.ts';
 import { Rich } from './Rich.tsx';
 import { X } from 'lucide-react';
 import { Button } from './ui/button.tsx';
@@ -12,17 +13,10 @@ type Scene = { /** 这一次进关卡的编号。 */ visit: string; name: string
 
 const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-const QUICK = {
-  card: [t`换种方式解释`, t`举例说明`, t`内容太难`],
-  open: [t`给出提示`, t`解释题意`, t`题目太难`],
-  right: [t`解析答案`, t`常见错误`],
-  wrong: [t`分析错误`, t`解析答案`, t`题目太难`],
-};
-
 /** 上课时的助教。自己的课，问答记进课程的对话；别人的课没有地方存，退出就没了。
  * earlier 是以前在这个知识点上的问答，没有就是不保存。hidden 是其中还不能看的：会透露没做的题。
  * 学习者觉得太难时，助教说出难点，由他决定要不要加铺垫题（onLead，返回是否加上了）、调整后面的题（onAdjust）；助教判断整门课不适合他时，自己定方案改成子本。 */
-export function Tutor({ scene, earlier, hidden, onSaved, onAdapted, canLead, onLead, onAdjust, onClose }: { scene: Scene; earlier?: Message[]; hidden: number; onSaved: () => void; /** 改出子本后告诉外面；不给就是不能另存。 */ onAdapted?: () => void; canLead: boolean; onLead: (hard: string) => Promise<boolean>; onAdjust: (hard: string) => Promise<void>; onClose: () => void }) {
+export function Tutor({ lang, scene, earlier, hidden, onSaved, onAdapted, canLead, onLead, onAdjust, onClose }: { lang: Lang; scene: Scene; earlier?: Message[]; hidden: number; onSaved: () => void; /** 改出子本后告诉外面；不给就是不能另存。 */ onAdapted?: () => void; canLead: boolean; onLead: (hard: string) => Promise<boolean>; onAdjust: (hard: string) => Promise<void>; onClose: () => void }) {
   const [chat, setChat] = useState<Message[]>([]);
   const [waiting, setWaiting] = useState(false);
   const [lost, setLost] = useState(false);
@@ -109,7 +103,7 @@ export function Tutor({ scene, earlier, hidden, onSaved, onAdapted, canLead, onL
         )}
       </Messages>
       {lost && <p className="error" role="alert">{t`最近的对话未能保存`}</p>}
-      <div className="quick">{QUICK[scene.card ? 'card' : scene.state].map(q => <Button key={q} variant="outline" size="sm" className="rounded-full" disabled={waiting} onClick={() => void send(q)}>{q}</Button>)}</div>
+      <div className="quick">{QUICK[lang][scene.card ? 'card' : scene.state].map(q => <Button key={q} variant="outline" size="sm" className="rounded-full" disabled={waiting} onClick={() => void send(q)}>{q}</Button>)}</div>
       <Composer temporary disabled={waiting} placeholder={scene.card ? t`针对讲解提问` : t`针对本题提问`} onSend={send} />
     </aside>
   );
