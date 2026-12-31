@@ -11,6 +11,7 @@ import { Badge } from './Levels.tsx';
 import { againOf, conceptAfter, finish, levelsNeeded, daysLeft, levelsOf, nextStep, passExam, retakeOf, reviewed, useProgress, gradeOf, type Store } from './progress.ts';
 import { Rich } from './Rich.tsx';
 import { Confetti, Count } from './Cheer.tsx';
+import { courseLang } from './quick.ts';
 import { Term } from './Term.tsx';
 import { Tutor } from './Tutor.tsx';
 import { CircleCheck, CircleMinus, CircleX, X } from 'lucide-react';
@@ -293,7 +294,7 @@ export function Lesson({ course, concept, level, again, exam, steps, canAsk, can
     {canAsk && (
       // 收起时只是藏起来，对话还在
       <div className="aside" hidden={!asking}>
-        <Tutor onClose={() => toggle(false)} earlier={shown} hidden={hidden} onSaved={() => onAsked?.()}
+        <Tutor lang={courseLang(course)} onClose={() => toggle(false)} earlier={shown} hidden={hidden} onSaved={() => onAsked?.()}
           canLead={!isCard && !isLead && !checked && !led.includes(queue[at])} onLead={addLeads} onAdjust={adjustNext} onAdapted={onAdapted}
           scene={{ visit, name: concept.name, label: stepLabel(steps, main), course: course.id, concept: concept.id, level, again: again?.n ?? 0, step: main, lead: isLead ? (step as Exercise) : undefined, order: isCard ? undefined : order, card: isCard, state: checked ? (verdict ? 'right' : 'wrong') : 'open' }} />
       </div>

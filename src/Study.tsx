@@ -15,6 +15,7 @@ import { Trail } from './Outline.tsx';
 import { Probe } from './Probe.tsx';
 import { canInstall, install, installed } from './plugins.ts';
 import { available } from './python/kernel.ts';
+import { courseLang, QUICK } from './quick.ts';
 import { Rich } from './Rich.tsx';
 import { againOf, counts, due, fruitState, gradeOf, levelsOf, nextConcept, nextStep, skip, unskip, useProgress } from './progress.ts';
 import { Lock, MessageCircle, Network, Route, Share2, X } from 'lucide-react';
@@ -31,9 +32,6 @@ const onWide = (f: () => void) => { WIDE.addEventListener('change', f); return (
 
 /** 列举时的分隔。 */
 const COMMA = t`、`;
-
-/** 助教在地图上的快捷要求。只填进输入框，发不发由学习者定。 */
-const QUICK = [t`降低难度`, t`增加实战章节`];
 
 export type View = 'graph' | 'read';
 
@@ -170,7 +168,7 @@ export function Study({ id, at, courses, view, onView, status, onChanged }: { id
         <section className="chat" aria-label={tutor ? t`助教` : t`对话`}>
           {tutor && <header><div><h2>{t`助教`}</h2><p>{t`解答疑问，调整课程`}</p></div></header>}
           <Messages count={chat.length} thinking={thinking} empty={t`可提问，或调整课程。`}><CourseTalk chat={chat} nameOf={nameOf} /></Messages>
-          {grown && <div className="quick">{QUICK.map(q => <Button key={q} variant="outline" size="sm" className="rounded-full" disabled={thinking !== null} onClick={() => { draft.text = [draft.text.trim(), q].filter(Boolean).join('\n'); setFilled(filled + 1); }}>{q}</Button>)}</div>}
+          {grown && <div className="quick">{QUICK[courseLang(course)].study.map(q => <Button key={q} variant="outline" size="sm" className="rounded-full" disabled={thinking !== null} onClick={() => { draft.text = [draft.text.trim(), q].filter(Boolean).join('\n'); setFilled(filled + 1); }}>{q}</Button>)}</div>}
           <Composer key={filled} disabled={thinking !== null} autoFocus={!grown || filled > 0}
             placeholder={concept ? t`针对「${concept.name}」提问，或调整课程` : grown ? t`提问，或调整课程` : t`输入消息`}
             tag={concept && <button type="button" className="focus" onClick={() => setSelected(null)}>{t`当前：${concept.name}`}<span aria-label={t`取消`}>×</span></button>}
