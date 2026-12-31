@@ -16,17 +16,17 @@ const done = { levels: [90] };
 test('知识库：只收学过的，同一件事合成一条；原课删了、改了就断开', () => {
   const x = point('x', '节拍');
   const a = course('aaa', [x, point('y'), point('z')]);
-  const b = course('bbb', [point('x2', '拍子', '另一种说法', link(a, x)), point('w')]);
-  const shelf: Shelf = { courses: [b, a], marks: { aaa: { x: done, z: {} }, bbb: { x2: { levels: [80, 85] }, w: done } } };
+  const b = course('bbb', [point('x2', '拍子', '另一种说法', link(a, x)), point('x3', '节拍二', '同课同源', link(a, x)), point('w')]);
+  const shelf: Shelf = { courses: [b, a], marks: { aaa: { x: done, z: {} }, bbb: { x2: { levels: [80, 85] }, x3: done, w: done } } };
   const all = entries(shelf);
-  assert.deepEqual(all.map(e => [e.main.concept.id, e.places.map(p => `${p.course.id}/${p.level}`)]), [['x', ['aaa/1', 'bbb/2']], ['w', ['bbb/1']]], '没学的、跳过的不收');
-  assert.deepEqual(twins(shelf, 'aaa', 'x').map(p => p.concept.id), ['x2'], '两边都认得对方');
-  assert.deepEqual(twins(shelf, 'bbb', 'x2').map(p => p.concept.id), ['x']);
+  assert.deepEqual(all.map(e => [e.main.concept.id, e.places.map(p => `${p.course.id}/${p.level}`)]), [['x', ['aaa/1', 'bbb/2', 'bbb/1']], ['w', ['bbb/1']]], '没学的、跳过的不收');
+  assert.deepEqual(twins(shelf, 'aaa', 'x').map(p => p.concept.id), ['x2', 'x3'], '两边都认得对方');
+  assert.deepEqual(twins(shelf, 'bbb', 'x2').map(p => p.concept.id), ['x'], '同课里的不互相算 twin');
 
   const linked = allConcepts(b)[0];
   assert.equal(sourceOf(shelf, linked)?.concept.id, 'x');
   assert.equal(sourceOf({ ...shelf, courses: [b] }, linked), undefined, '原课删了');
-  assert.deepEqual(entries({ ...shelf, courses: [b] }).map(e => e.main.concept.id), ['x2', 'w'], '在这门课学过的还在');
+  assert.deepEqual(entries({ ...shelf, courses: [b] }).map(e => e.main.concept.id), ['x2', 'x3', 'w'], '在这门课学过的还在');
   assert.equal(sourceOf({ ...shelf, marks: {} }, linked), undefined, '没学过');
   assert.equal(sourceOf({ ...shelf, courses: [course('aaa', [point('x', '节拍', '改成讲别的了')])] }, linked), undefined, '原知识点改了');
   assert.equal(sourceOf(shelf, { ...linked, learned: { ...linked.learned!, off: 'no' } }), undefined, '取消过标记');
