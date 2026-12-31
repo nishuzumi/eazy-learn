@@ -5,8 +5,10 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { HarnessAgent } from '@ai-sdk/harness/agent';
 import { z } from 'zod';
 import { readJson, readReply } from '../shared/json.ts';
+import { StopError } from '../shared/tutor.ts';
 import { detect, tidyUrl } from '../shared/detect.ts';
 import { EFFORT_DEFAULTS, ENGINES, forRole, isAdaptive, NO_MODELS, oneEach, REVIEW_EFFORT_DEFAULTS, settingsProblem, type Engine } from '../shared/settings.ts';
 import { createRelay } from '../server/relay.ts';
@@ -61,6 +63,52 @@ const base: Saved = {
   models: { claude: '', codex: '', opencode: '', pi: '', custom: 'claude-opus-5-5' },
   reviewers: NO_MODELS,
 };
+
+const interrupted = [
+  { type: 'text-start' }, { type: 'text-delta', text: '{"ok":true,' },
+  { type: 'finish-step', finishReason: 'content-filter' },
+];
+const stop = { type: 'finish', finishReason: 'stop' };
+
+test('回复被拦截后又补了说明，仍提示安全检查，不暂停整门课', async t => {
+  const fullStream = [...interrupted, { type: 'text-start' }, { type: 'text-delta', text: '这一节没有生成完。' }, stop];
+  const stream = t.mock.method(HarnessAgent.prototype, 'stream', async () => ({ fullStream }));
+  await assert.rejects(generateWith(base, ask), e => {
+    assert.ok(e instanceof Error && !(e instanceof StopError));
+    assert.match(e.message, /安全检查.*拦截.*误判.*设置.*更换模型.*其他内容/);
+    return true;
+  });
+  assert.equal(stream.mock.callCount(), 1);
+});
+
+test('回复被拦截后从头写完，用新的一段，进度也从头算', async t => {
+  let fullStream: unknown[] = [...interrupted, { type: 'text-start' }, { type: 'text-delta', text: '{"ok":false,' }, { type: 'text-delta', text: '"say":"新"}' }, { type: 'finish-step', finishReason: 'stop' }, stop];
+  t.mock.method(HarnessAgent.prototype, 'stream', async () => ({ fullStream }));
+  const progress: string[] = [];
+  assert.deepEqual(await generateWith(base, { ...ask, onText: s => progress.push(s) }), { ok: false, say: '新' });
+  assert.deepEqual(progress, ['{"ok":true,', '{"ok":false,', '{"ok":false,"say":"新"}']);
+
+  // 拦截后重写完又跟了说明或空白段，或重写本身分成两段，不应被前面截断的草稿破坏
+  for (const tail of [
+    [{ type: 'text-start' }, { type: 'text-delta', text: '{"ok":false,"say":"新"}' }, { type: 'text-start' }, { type: 'text-delta', text: '写完了。' }],
+    [{ type: 'text-start' }, { type: 'text-delta', text: '{"ok":false,"say":"新"}' }, { type: 'text-start' }],
+    [{ type: 'text-start' }, { type: 'text-delta', text: '{"ok":false,' }, { type: 'text-start' }, { type: 'text-delta', text: '"say":"新"}' }],
+  ]) {
+    fullStream = [...interrupted, ...tail, { type: 'finish-step', finishReason: 'stop' }, stop];
+    assert.deepEqual(await generateWith(base, ask), { ok: false, say: '新' });
+  }
+});
+
+test('只有最终结束原因时也能识别拦截，不凭回复里的文字猜', async t => {
+  let fullStream: unknown[] = [{ type: 'text-start' }, { type: 'text-delta', text: '无法继续' }, { type: 'finish', finishReason: 'content-filter' }];
+  t.mock.method(HarnessAgent.prototype, 'stream', async () => ({ fullStream }));
+  await assert.rejects(generateWith(base, ask), /内容被模型的安全检查拦截/);
+  fullStream = [{ type: 'text-start' }, { type: 'text-delta', text: '被安全检查拦截' }, stop];
+  await assert.rejects(generateWith(base, ask), /模型返回格式错误/);
+  // 流里同时有鉴权错误时仍按原错误中断，不被安全检查提示吞掉
+  fullStream = [...interrupted, { type: 'error', error: new Error('401 Unauthorized') }, stop];
+  await assert.rejects(generateWith(base, ask), e => e instanceof StopError && /密钥无效/.test(e.message));
+});
 
 test('自定义接口报错即使回显了密钥，也不把它传给界面', () => {
   const apiKey = 'sk-test-only-secret';

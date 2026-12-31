@@ -181,6 +181,7 @@ export const core: Dictionary = {
   '模型响应超时': 'The model timed out',
   '模型返回格式错误，请重试': 'The model returned an invalid format. Try again',
   '模型返回格式错误，请重试或更换模型': 'The model returned an invalid format. Try again or use another model',
+  '内容被模型的安全检查拦截，可能是误判。可以在「设置」中更换模型，或先学其他内容': 'The model’s safety check blocked this content, possibly by mistake. You can switch models in Settings or study something else for now',
   'Claude Code 未登录或登录已过期，请在终端运行 claude auth login': 'Claude Code is signed out or its session expired. Run claude auth login in a terminal',
   'Codex 未登录或登录已过期，请在终端运行 codex login': 'Codex is signed out or its session expired. Run codex login in a terminal',
   'OpenCode 未登录或登录已过期，请在终端运行 opencode auth login': 'OpenCode is signed out or its session expired. Run opencode auth login in a terminal',

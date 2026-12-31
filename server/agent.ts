@@ -47,6 +47,7 @@ export async function generateWith<T>(saved: Saved, o: Request<T>): Promise<T> {
 
   // 模型可能写到一半停下来思考，再另起一段从头写，所以分段记
   const reply: string[] = [];
+  let filteredAt = -1;
   try {
     const session = await agent.createSession({ sandboxId: 'local' });
     // 不是每个 harness 都支持结构化输出，所以统一把格式写进提示，回来再校验。
@@ -60,6 +61,8 @@ export async function generateWith<T>(saved: Saved, o: Request<T>): Promise<T> {
     let failure: unknown;
     for await (const part of result.fullStream) {
       if (part.type === 'error') failure = part.error;
+      // 被拦截后模型可能又补一段说明，最后正常结束，所以每一步都看。
+      if ((part.type === 'finish-step' || part.type === 'finish') && part.finishReason === 'content-filter') filteredAt = reply.length;
       if (part.type === 'text-start') reply.push('');
       if (part.type === 'text-delta') {
         reply.push((reply.pop() ?? '') + part.text);
@@ -74,9 +77,14 @@ export async function generateWith<T>(saved: Saved, o: Request<T>): Promise<T> {
     await rm(dir, { recursive: true, force: true }).catch(() => {});
   }
 
+  const parse = (x: unknown) => o.schema.parse(mendTex(x));
   try {
-    return readReply(reply, x => o.schema.parse(mendTex(x)));
+    if (filteredAt > 0 && filteredAt < reply.length) {
+      try { return readReply(reply.slice(filteredAt), parse); } catch {}
+    }
+    return readReply(reply, parse);
   } catch (e) {
+    if (filteredAt >= 0) throw new Error(t`内容被模型的安全检查拦截，可能是误判。可以在「设置」中更换模型，或先学其他内容`);
     console.warn('回复不合格式:', e instanceof Error ? e.message : e, reply.join('\n⏎\n').slice(0, 4000));
     throw new Error(t`模型返回格式错误，请重试或更换模型`);
   }
