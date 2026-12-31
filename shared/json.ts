@@ -15,3 +15,13 @@ export function readJson(reply: string): unknown {
     return JSON.parse(body.replace(/\\(?:(["\\/bfnrt]|u[0-9a-fA-F]{4})|)/g, (m, ok) => (ok ? m : '\\\\')));
   }
 }
+
+/** 回复分成几段时取哪段：前面的可能是没写完或作废的草稿，以最后一段为准；最后一段读不出来，才当成一份拆开写的，接起来读。 */
+export function readReply<T>(parts: string[], parse: (json: unknown) => T): T {
+  try {
+    return parse(readJson(parts.at(-1) ?? ''));
+  } catch (e) {
+    if (parts.length < 2) throw e;
+    try { return parse(readJson(parts.join(''))); } catch { throw e; }
+  }
+}

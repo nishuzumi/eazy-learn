@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { HarnessAgent } from '@ai-sdk/harness/agent';
 import type { z } from 'zod';
 import { t } from '../shared/i18n/index.ts';
-import { jsonOnly, readJson } from '../shared/json.ts';
+import { jsonOnly, readReply } from '../shared/json.ts';
 import { forRole, type Effort, type Role } from '../shared/settings.ts';
 import { mendTex } from '../src/math.ts';
 import type { Picture } from '../shared/source.ts';
@@ -45,7 +45,8 @@ export async function generateWith<T>(saved: Saved, o: Request<T>): Promise<T> {
     getSandboxSession: async () => local,
   });
 
-  let reply = '';
+  // 模型可能写到一半停下来思考，再另起一段从头写，所以分段记
+  const reply: string[] = [];
   try {
     const session = await agent.createSession({ sandboxId: 'local' });
     // 不是每个 harness 都支持结构化输出，所以统一把格式写进提示，回来再校验。
@@ -59,9 +60,10 @@ export async function generateWith<T>(saved: Saved, o: Request<T>): Promise<T> {
     let failure: unknown;
     for await (const part of result.fullStream) {
       if (part.type === 'error') failure = part.error;
+      if (part.type === 'text-start') reply.push('');
       if (part.type === 'text-delta') {
-        reply += part.text;
-        o.onText?.(reply);
+        reply.push((reply.pop() ?? '') + part.text);
+        o.onText?.(reply.at(-1)!);
       }
     }
     if (failure) throw failure;
@@ -73,9 +75,9 @@ export async function generateWith<T>(saved: Saved, o: Request<T>): Promise<T> {
   }
 
   try {
-    return o.schema.parse(mendTex(readJson(reply)));
+    return readReply(reply, x => o.schema.parse(mendTex(x)));
   } catch (e) {
-    console.warn('回复不合格式:', e instanceof Error ? e.message : e, reply.slice(0, 500));
+    console.warn('回复不合格式:', e instanceof Error ? e.message : e, reply.join('\n⏎\n').slice(0, 4000));
     throw new Error(t`模型返回格式错误，请重试或更换模型`);
   }
 }
